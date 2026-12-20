@@ -1,0 +1,414 @@
+# Decision log
+
+Each entry gives **what** we chose, **what else** we considered, **why**, and the **sources**. All sources were read on **2026-12-20** unless another date is given.
+
+Status values:
+- **proposed:** waiting for plan approval
+- **pending-measurement:** Phase 1 decides it from numbers taken on this Mac
+
+---
+
+## D-00 Environment facts (measured on this Mac, 2026-12-20)
+
+**Hardware and OS**
+- MacBook Air, Mac16,12, Apple M4, 24 GB RAM.
+- macOS 26.7.3 (build 25G342). The Mac is a CH/A region model.
+- Internal disk: 46 GB free.
+
+**Developer tools**
+- Xcode 26.6 (17F113), which ships the **MacOSX26.5 SDK**. Swift 6.3.3.
+- One valid "Apple Development" code-signing identity.
+- llama.cpp via Homebrew: `llama-server` 1.1.1, build 12977, commit 1579b0254. Its default port is 9931.
+- uv 0.13.15. Python 3.15.3 is the default; 3.13 and 3.11 are also present.
+
+**Keyboard**
+- `com.apple.keyboard.fnState = 1`, so the F-keys act as standard function keys.
+
+**Already running**
+- LM Studio, Ollama on :11434, and the OpenClaw gateway on :18789.
+- Launch agents include `ai.openclaw.gateway` and `sh.brew.ollama`.
+
+**Already downloaded**
+- `LiquidAI/LFM3-Omni-2B-GGUF` (Q4_K_M + mmproj), on the **SSD** at `/Volumes/ VideoGames/AI/cache/huggingface/`.
+
+**Probes run**
+- `SpeechTranscriber.isAvailable == true`. All 9 English locales are installed. `bestAvailableAudioFormat` = 16 kHz, mono, Int16.
+- Foundation Models: `SystemLanguageModel.default.availability == unavailable(deviceNotEligible)`.
+
+---
+
+## D-01 On-demand lifecycle: only the Swift app stays resident *(proposed)*
+
+**Chosen**
+- Timmy.app (Swift) is the only always-running piece. It is needed for the hotkeys and the dot.
+- On the first request it spawns `timmy-core`, which starts llama-server and Chromium lazily.
+- Each part exits after it has been idle for a while:
+
+  | Part | Exits after idle |
+  |---|---|
+  | core | 10 min |
+  | tool model | 5 min |
+  | chat model | 15 min |
+  | browser | 5 min |
+
+**Alternatives**
+- A resident Python daemon, as Prowl did. Rejected: it costs idle RAM.
+- Launching everything per request. Rejected: it adds several seconds of cold start to every request.
+
+**Why:** you said "don't make this always on". A Swift accessory app with no running animations costs roughly nothing.
+
+## D-02 Model runtime: llama.cpp router mode, budget and idle owned by Timmy *(proposed)*
+
+**Chosen**
+- Run one `llama-server --models-preset config/models.ini --host 127.0.0.1 --models-max 2`, started by core on demand.
+- Models load by `model` name on their first request (autoload).
+- Settings in the preset file:
+  - pinned `ctx-size` per model
+  - `cache-type-k/v = q8_0`
+  - `flash-attn = on`
+  - `parallel = 1`
+  - `cache-ram = 512`
+- Timmy runs its own idle timers, which call `POST /models/unload`.
+- Monitoring GETs always add `&autoload=false`.
+- Timmy retries once on a proxy HTTP 500.
+
+**Why not rely on llama.cpp's own budget and sleep features**
+- `--models-memory-margin` reads Metal's per-process "free" memory. That number cannot see other apps (it reports about 18 GB free on this Mac), so it cannot enforce our 8 GB budget.
+- With `--sleep-idle-seconds`, a sleeping worker can keep its memory footprint (issue #25570). `POST /models/unload` kills the worker cleanly.
+- `--fit` (on by default) sizes the context to the memory it thinks is free. So `-c` must be pinned.
+- `cache-ram` defaults to 8192 MiB.
+- `GET /metrics?model=X` autoloads the model (issue #35289).
+
+**Alternatives**
+- One `llama-server` per role. This was the spec's default. It works, but means more processes to babysit.
+- MLX (`mlx_vlm.server`). It has streaming tool calls and json_schema, but only manual `/unload` and one model at a time, and its default host is 0.0.0.0. **Benchmarked in Phase 1 as a challenger.**
+
+**Sources**
+- llama.cpp `tools/server/README.md` at tag b12977 ("Using multiple models", "Model presets", "Memory-based unloading", "Sleeping on Idle"): https://github.com/ggml-org/llama.cpp/blob/b12977/tools/server/README.md
+- Metal free-memory code: https://github.com/ggml-org/llama.cpp/blob/b12977/ggml/src/ggml-metal/ggml-metal-device.m
+- Issues: https://github.com/ggml-org/llama.cpp/issues/25570, https://github.com/ggml-org/llama.cpp/issues/35289, https://github.com/ggml-org/llama.cpp/issues/35274
+- MLX: https://github.com/ml-explore/mlx-lm/blob/main/mlx_lm/SERVER.md, https://github.com/Blaizzy/mlx-vlm
+- Local `llama-server --help` (saved in Phase 1 to `docs/measurements/`)
+
+## D-03 Tool model: Qwen3.5-4B, thinking off for tool turns *(pending-measurement)*
+
+**Facts**
+- Repo `Qwen/Qwen3.5-4B`, released 2026-03-02, Apache-2.0.
+- 4B parameters with a built-in vision encoder. 262K native context.
+- There is no separate Instruct checkpoint: one hybrid model switches between thinking and non-thinking.
+- **There is no official Qwen GGUF.** We use `unsloth/Qwen3.5-4B-GGUF`:
+  - `Qwen3.5-4B-Q4_K_M.gguf`, 2.74 GB
+  - `mmproj-F16.gguf`, 0.67 GB
+
+**Tool-call format**
+- XML in the Qwen3-Coder style:
+
+  ```
+  <tool_call><function=NAME><parameter=ARG>…</parameter></function></tool_call>
+  ```
+
+- llama.cpp ships `models/templates/Qwen3.5-4B.jinja` and parses it natively.
+
+**Thinking control**
+- Thinking is **on by default** for the 4B.
+- Turn it off per request with `chat_template_kwargs: {"enable_thinking": false}` or `reasoning_effort: "none"`.
+- The `/think` and `/no_think` soft switches are **not supported**.
+
+**Sampling (from the model card)**
+
+| Mode | temp | top_p | top_k | presence_penalty |
+|---|---|---|---|---|
+| Non-thinking | 0.7 | 0.8 | 20 | 1.5 |
+| Thinking | 1.0 | 0.95 | 20 | 1.5 |
+
+**Known llama.cpp issues and how we work around them**
+- Thinking-on can put the tool call inside the reasoning block, so no call is emitted (#20837). Workaround: thinking off on tool turns.
+- `tool_choice: "required"` makes Qwen3.5 ramble (#32348). Workaround: never use it.
+- Keep `--ctx-checkpoints` above 0 (#32316).
+- Avoid KV cache quantization below q8 for tool calling.
+
+**Published scores (Qwen's own)**
+- BFCL-V4 50.3
+- TAU2 79.9
+- ScreenSpot-Pro 60.3
+- OSWorld-Verified 35.6
+
+**Challenger: LFM3-1.7B** (`LiquidAI/LFM3-1.7B-GGUF`, 1.10 GB)
+- Uses the same XML tool format, so one parser covers both.
+- The vendor claims BFCL-V4 71.4 against 55.1 for Qwen3.5-4B. This is unverified, and we measure it ourselves.
+
+**Sources**
+- https://huggingface.co/Qwen/Qwen3.5-4B (card, LICENSE, chat_template.jinja)
+- https://github.com/QwenLM/Qwen3.5
+- https://huggingface.co/unsloth/Qwen3.5-4B-GGUF
+- https://huggingface.co/LiquidAI/LFM3-1.7B
+- https://github.com/ggml-org/llama.cpp/blob/b12977/docs/function-calling.md
+- Issues #20837, #32348, #32316
+
+## D-04 Vision: shared with the tool model by default *(pending-measurement)*
+
+**Default:** Qwen3.5-4B with its mmproj. This adds no extra weights.
+
+**Challengers**
+
+| Model | License | Size (model + mmproj) | ScreenSpot-Pro | Source of score |
+|---|---|---|---|---|
+| `LiquidAI/LFM3-VL-2B-GGUF` | LFM Open License | 1.30 GB | 55.5 | vendor |
+| `Hcompany/Holo2-4B` (GGUF by mradermacher) | Apache-2.0 | 3.17 GB | 57.2 | vendor |
+
+**How we decide:** accuracy per GB on our own screenshot set in Phase 1. Your answer A was "shared", so a challenger replaces Qwen only if it fits the budget and wins clearly.
+
+**Excluded**
+- Fara1.5-4B: browser-only, with its own harness.
+- Sico-GUI: Android only.
+- 2024-era models (ShowUI, OS-Atlas, UI-TARS-2B): superseded.
+
+**Sources**
+- https://huggingface.co/LiquidAI/LFM3-VL-2B
+- https://huggingface.co/Hcompany/Holo2-4B
+- https://huggingface.co/microsoft/Fara1.5-4B
+
+## D-05 Chat and router model *(pending-measurement)*
+
+**Candidates**
+- **LFM3-Omni-2B**: already downloaded, so we **copy** it from the SSD to `~/.timmy/models`. It takes text, image and audio in, and has 32K context. LFM Open License v1.0.
+- **Qwen3.5-0.8B**: 0.53 GB, Apache-2.0, non-thinking by default.
+
+**Rejected**
+- Gemma 4 E2B: about 3.1 GB plus 1 GB at 4-bit, and weak at tool use.
+- SmolLM: nothing newer than 2025.
+- Apple Foundation Models: `deviceNotEligible` on this CH/A Mac (see D-00). Revisit if you move to macOS 27.3+.
+
+**Router design:** rules first. If the rules aren't sure, the model returns JSON constrained by `response_format: json_schema`, which llama-server supports per request.
+
+**Sources**
+- https://huggingface.co/LiquidAI/LFM3-Omni-2B
+- https://huggingface.co/Qwen/Qwen3.5-0.8B
+- https://developer.apple.com/documentation/foundationmodels/systemlanguagemodel
+- https://support.apple.com/en-us/121115
+
+## D-06 STT: Apple SpeechTranscriber first, whisper.cpp as A/B *(pending-measurement)*
+
+**Apple side**
+- `SpeechAnalyzer` and `SpeechTranscriber` (macOS 26.0+) give live partial results (`volatileResults`, `fastResults`).
+- `SpeechDetector` provides voice activity detection.
+- The model runs **outside our process**, and English is already installed.
+
+**Gotcha:** the capture helpers `CaptureInputSequenceProvider` and `AnalyzerInputConverter` require **macOS 27**. We have to write the glue ourselves: AVAudioEngine → AVAudioConverter (16 kHz mono Int16) → `AnalyzerInput` stream.
+
+**Fallback and A/B test**
+- whisper.cpp 1.9.6 from Homebrew (MIT), with `base.en`/`small.en` in q5_1 (60 / 190 MB).
+- Silero VAD v6.2.0 built in (MIT).
+
+**Prowl lesson:** the microphone must be owned by a signed `.app`. That `.app` is Timmy.app itself.
+
+**Sources**
+- https://developer.apple.com/documentation/speech/speechanalyzer
+- https://developer.apple.com/documentation/speech/speechtranscriber
+- https://developer.apple.com/documentation/speech/speechdetector
+- https://developer.apple.com/documentation/speech/assetinventory
+- https://developer.apple.com/videos/play/wwdc2025/277/
+- https://github.com/ggml-org/whisper.cpp
+- https://github.com/snakers4/silero-vad
+- `~/prowl/prowl/voice/stt.py`
+
+## D-07 TTS: Kokoro-82M via kokoro-onnx, AVSpeechSynthesizer fallback *(pending-measurement)*
+
+**Default:** Kokoro-82M via kokoro-onnx.
+- Kokoro-82M is Apache-2.0 and has 54 voices. kokoro-onnx is MIT and supports Python < 3.14.
+- We use the int8 model (114 MB) plus the voices file (28 MB).
+- It streams sentence by sentence.
+
+**Caveats**
+- Kokoro's American male voices are graded only C+, which matters for a funny "Timmy".
+- espeak-ng (GPL-3.0) comes in through `phonemizer` and `espeakng-loader`. That is fine for personal use and matters only if Timmy is ever redistributed.
+
+**Challengers in the Phase 5 listening test**
+- Kyutai Pocket TTS: CC-BY-4.0, gated (you accept its terms yourself). It claims about 6× real-time on an M4 Air.
+- Gradium Phonon-31m-en: Apache-2.0.
+
+**Zero-cost fallback:** AVSpeechSynthesizer. Only 2 Enhanced English voices are installed and no Premium ones; you can add more in System Settings.
+
+**Sources**
+- https://huggingface.co/hexgrad/Kokoro-82M
+- https://github.com/thewh1teagle/kokoro-onnx
+- https://huggingface.co/kyutai/pocket-tts
+- https://huggingface.co/gradium/phonon-31m-en
+- https://developer.apple.com/documentation/avfaudio/avspeechsynthesizer
+
+## D-08 Python 3.13 via uv *(proposed)*
+
+**Why 3.13**
+- kokoro-onnx needs < 3.14.
+- readability-lxml needs < 3.15.
+- Playwright officially lists 3.10–3.14.
+- The `mcp` SDK and trafilatura support 3.15, and mlx ships wheels for it, but the lowest common version wins.
+
+**Why not 3.12:** 3.13 satisfies everything above and is newer.
+
+**Sources:** PyPI JSON for playwright 1.66.1, mcp 2.4.0, trafilatura 2.4.0, readability-lxml 0.9, kokoro-onnx 0.6.1, mlx 0.33.0.
+
+## D-09 Swift app: accessory app, non-activating panels, Liquid Glass with a fallback *(proposed)*
+
+**APIs (from the macOS 26.5 SDK)**
+- SwiftUI: `glassEffect(_:in:)`, `Glass.regular/.clear/.tint/.interactive`, `GlassEffectContainer(spacing:)`, `glassEffectID(_:in:)`, `glassEffectUnion`, `glassEffectTransition`.
+- AppKit: `NSGlassEffectView` and `NSGlassEffectContainerView`.
+- Reduce Transparency, Reduce Motion and Increase Contrast are handled by the system automatically.
+
+**Panel recipe (from Apple DTS)**
+- `.accessory` activation policy.
+- `NSPanel` with `.nonactivatingPanel`.
+- `level = .screenSaver`.
+- `collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .stationary]`.
+- `orderFrontRegardless()`.
+
+**Notch:** position using `NSScreen.safeAreaInsets` and `auxiliaryTopLeftArea`/`auxiliaryTopRightArea`.
+
+**Risks**
+- Glass in a non-key panel can render "inactive" (forums 818901).
+- A borderless glass view stopped refreshing on 26.2 (forums 810314).
+- Mitigation: the Phase 6 spike goes first, with a fallback to `NSVisualEffectView` material.
+
+**Status item:** don't rely on right-click alone. Tahoe misses top-edge right-clicks (forums 811718), so the right-click menu is also reachable from the panel.
+
+**Sources**
+- https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views
+- https://developer.apple.com/videos/play/wwdc2025/219/
+- https://developer.apple.com/videos/play/wwdc2025/310/
+- https://developer.apple.com/forums/thread/826308
+- Forum threads 818901, 810314, 811718
+
+## D-10 Hotkeys: listen-only CGEventTap *(proposed)*
+
+**Mechanism**
+- A listen-only `CGEventTap` handles both ⌘F5 and double-tap ⌘. It needs **Input Monitoring** (`CGRequestListenEventAccess`).
+- Double-⌘ is detected from `flagsChanged` events.
+- Carbon `RegisterEventHotKey` needs no permission, but it can't express double-tap gestures. We may use it for the stop hotkey (⌃⌥⎋) so the stop key still works without permissions.
+
+**⌘F5 conflict**
+- ⌘F5 is still the VoiceOver toggle. With fnState=1 it fires directly.
+- Onboarding sends you to System Settings › Keyboard › Keyboard Shortcuts › Accessibility › "Turn VoiceOver on or off". The exact checkbox gets verified on this Mac in Phase 6.
+- Fallback voice hotkey: ⌃⌥Space.
+
+**Sources**
+- https://developer.apple.com/forums/thread/857997
+- https://developer.apple.com/forums/thread/828052
+- https://support.apple.com/guide/voiceover/turn-voiceover-on-or-off-vo2682/mac
+- https://github.com/sindresorhus/KeyboardShortcuts
+
+## D-11 Search through Timmy's own browser *(proposed)*
+
+**Order of preference**
+1. DuckDuckGo `html.`/`lite.` in Timmy's Chromium. One query at a time, started by you, a few seconds apart.
+2. Direct sites: docs, GitHub, Wikipedia pages, read with trafilatura.
+3. For Google or Bing results, open the query **visibly for you** in the panel.
+4. Any challenge page triggers a handover to you.
+
+**Honest status**
+- **Google:** `robots.txt` disallows `/search`, and its terms forbid automated access against robots rules.
+- **Bing:** disallowed in `robots.txt` and in Microsoft's terms.
+- **Mojeek:** forbidden explicitly.
+- **DuckDuckGo:** its html and lite hosts allow `/` in robots, but `duckduckgo.com/robots.txt` disallows them. The terms don't address automation. So this is the least-restricted option, but grey rather than explicitly allowed.
+- **SearXNG:** rejected. It is AGPL and scrapes the same engines, so it fixes nothing.
+- **Brave Search API:** the sanctioned paid route, about 1,000 free queries a month, card required. Available later if you want it.
+
+**Sources**
+- https://www.google.com/robots.txt
+- https://policies.google.com/terms
+- https://www.bing.com/robots.txt
+- https://mojeek.com/about/terms.html
+- https://html.duckduckgo.com/robots.txt
+- https://duckduckgo.com/robots.txt
+- https://docs.searxng.org/admin/searx.limiter.html
+- https://brave.com/search/api/
+
+## D-12 Tools: small core plus Agent Skills drawers plus MCP *(proposed)*
+
+**Core:** about 10 always-visible tools.
+
+**Agent Skills drawers**
+- Standard: https://agentskills.io/specification. Each skill is a folder with a `SKILL.md`.
+  - Required frontmatter: `name` (1–64 chars, a–z, 0–9 and hyphens) and `description` (up to 1024 chars).
+  - Optional frontmatter: `license`, `compatibility`, `metadata`, `allowed-tools`.
+- The skill catalog sits in the system prompt.
+- `activate_skill(name: enum)` returns the skill body wrapped in `<skill_content>`.
+- A skill may declare tool groups, which become visible only while the skill is active.
+
+**MCP**
+- MCP servers mount through `mcp` 2.4.0 (MIT): `Client(StdioServerParameters(...))`.
+- A server starts on skill activation and stops when the skill is closed.
+
+**Why so few visible tools**
+- Anthropic's guidance (for Claude) is that tool selection degrades beyond 30–50 tools; a 4B model degrades sooner.
+- llama.cpp's grammar build fails above about 58 tools (#25895).
+
+**Sources**
+- https://agentskills.io/specification
+- https://agentskills.io/integrate-skills
+- https://pypi.org/pypi/mcp/json
+- https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool.md
+
+## D-13 Browser: Playwright in-process, own profile, screencast live view *(proposed)*
+
+**Launch:** Playwright 1.66.1 (Apache-2.0), `launch_persistent_context("~/.timmy/browser", channel="chromium")`. Chromium is about 281 MB, stored via `PLAYWRIGHT_BROWSERS_PATH=~/.timmy/ms-playwright`.
+
+**Model view**
+- `page.aria_snapshot(mode="ai")` / `aria_snapshot_json` (v1.59/1.63), filtered to interactive elements.
+- Actions go through `page.get_by_ref()` (v1.64).
+
+**Live view and takeover**
+- `page.screencast.start(on_frame=…)` (v1.59), or CDP `Page.startScreencast` with an ack per frame.
+- Takeover uses CDP `Input.dispatchMouseEvent`, `Input.dispatchKeyEvent` and `Input.insertText`.
+- The wire format copies agent-browser's stream protocol (Apache-2.0, reference only).
+
+**No stealth or evasion plugins.**
+
+**Alternatives**
+- agent-browser CLI (Rust, needs npm or brew): kept as a fallback.
+- Playwright MCP: too verbose for a 4B model as the main browser, but available as a skill.
+- browser-use and Stagehand: too heavy to be the brain.
+
+**Sources**
+- https://playwright.dev/python/docs/api/class-page
+- https://playwright.dev/python/docs/api/class-screencast
+- https://playwright.dev/python/docs/browsers
+- https://agent-browser.dev/streaming
+- https://github.com/ChromeDevTools/devtools-protocol
+
+## D-14 Permissions: maximum OS grants, tiers unchanged, optional trust mode *(proposed, needs your OK)*
+
+**OS grants:** Timmy.app requests Accessibility, Input Monitoring, Screen Recording, Microphone, Automation, and optionally Full Disk Access.
+
+**Proposed changes**
+- **Reads:** Tier 0 anywhere under `~`, except a blocklist (`~/.ssh`, `~/Library/Keychains`, browser profiles, Mail and Messages databases, `~/.timmy/audit`).
+- **Trust mode:** a per-session switch that auto-approves Tier 2. Tier 3 still always needs a click.
+- **Hard rules unchanged:** no sudo, no CAPTCHA solving, no entering passwords or codes.
+
+**Why:** this follows your "as much permission as possible" note without letting a web page talk a 4B model into deleting or sending things.
+
+## D-15 Signing and permission attribution *(proposed)*
+
+- Signing identity: Apple Development. Bundle ID `io.github.mrpythoneer.timmy`, kept fixed so permission grants survive rebuilds (TN3127).
+- The Python core is a **direct child** of Timmy.app, never started by launchd.
+- All privileged calls go through Swift anyway. Each permission is tested separately in Phase 2, because Apple DTS only confirmed child inheritance for Input Monitoring.
+- Hardened-runtime entitlements:
+  - `com.apple.security.device.audio-input`
+  - `com.apple.security.automation.apple-events`, plus the `NSAppleEventsUsageDescription` and `NSMicrophoneUsageDescription` strings
+
+**Sources**
+- https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements
+- https://developer.apple.com/forums/thread/805245
+- https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.audio-input
+
+## D-16 Stay on macOS 26 during the build *(recommendation)*
+
+macOS 27.3 moves event-posting apps to "System & App Protection Override". Reports describe a PostEvent bug in the 27.3 betas and missing listen-access dialogs. Upgrading mid-build would break computer use until it is reworked.
+
+## D-17 Retire Bob, Jarvis and OpenClaw in Phase 9 *(proposed)*
+
+You said to replace them. Each step gets your confirmation at the time:
+- Turning off launch agents (`ai.openclaw.gateway`).
+- Stopping processes.
+- Archiving repos. **Nothing is deleted.**
+
+Ollama and LM Studio are separate decisions, because other projects (Refract OS) use LM Studio.

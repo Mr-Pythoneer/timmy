@@ -250,6 +250,11 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         onSubmit?(text)
     }
 
+    /// `-debugInput YES`: log the field's length (never its text) to check typing reaches it.
+    func controlTextDidChange(_ obj: Notification) {
+        if UserDefaults.standard.bool(forKey: "debugInput") { alog("debug: text input has \(field.stringValue.count) chars") }
+    }
+
     func control(_ control: NSControl, textView: NSTextView, doCommandBy sel: Selector) -> Bool {
         if sel == #selector(NSResponder.cancelOperation(_:)) {
             cancelInput()

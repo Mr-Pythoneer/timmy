@@ -167,9 +167,7 @@ final class CoreClient {
     }
 
     private func spawnCore(coreDir: String, extraArgs: [String]) -> CoreError? {
-        let home = Paths.home
-        guard let uv = ["/opt/homebrew/bin/uv", home + "/.local/bin/uv", "/usr/local/bin/uv"]
-            .first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else {
+        guard let uv = CoreCLI.uvPath else {
             return CoreError(code: "unavailable", message: "uv not found (looked in /opt/homebrew/bin, ~/.local/bin, /usr/local/bin)")
         }
         guard FileManager.default.fileExists(atPath: coreDir + "/pyproject.toml") else {
@@ -189,7 +187,7 @@ final class CoreClient {
         p.arguments = ["run", "--project", coreDir, "timmy-core", "serve"] + extraArgs
         p.currentDirectoryURL = URL(fileURLWithPath: coreDir)
         var env = ProcessInfo.processInfo.environment
-        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:\(home)/.local/bin"
+        env["PATH"] = CoreCLI.childPath
         p.environment = env
         p.standardInput = FileHandle.nullDevice
         p.standardOutput = logFH

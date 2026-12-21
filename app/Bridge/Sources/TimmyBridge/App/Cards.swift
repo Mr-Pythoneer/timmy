@@ -9,6 +9,7 @@ class Card: NSObject {
     let stack = NSStackView()
     let width: CGFloat = 440
     var onClosed: (() -> Void)?
+    var humanButtons: [HumanOnlyButton] = []
 
     override init() {
         (panel, fx) = makeTransientPanel(size: NSSize(width: 440, height: 160))
@@ -43,8 +44,16 @@ class Card: NSObject {
         return row
     }
 
-    func button(_ title: String, primary: Bool = false, action: Selector) -> NSButton {
-        let b = FirstClickButton(title: title, target: self, action: action)
+    func button(_ title: String, primary: Bool = false, humanOnly: Bool = false, action: Selector) -> NSButton {
+        let b: NSButton
+        if humanOnly {
+            let h = HumanOnlyButton(title: title, target: self, action: action)
+            h.onRejected = { why in alog("card: ignored \(title) (\(why))") }
+            humanButtons.append(h)
+            b = h
+        } else {
+            b = FirstClickButton(title: title, target: self, action: action)
+        }
         b.bezelStyle = .push
         b.controlSize = .large
         if primary { b.hasDestructiveAction = false; b.bezelColor = .controlAccentColor }
@@ -59,6 +68,8 @@ class Card: NSObject {
         let top = (belowY.map { $0 - 10 } ?? transientTop(on: screen)) - offset
         panel.setFrame(NSRect(x: round(screen.frame.midX - width / 2), y: round(top - h), width: width, height: h), display: true)
         panel.orderFrontRegardless()
+        let now = Date()
+        for b in humanButtons { b.shownAt = now }
     }
 
     func close() {
@@ -74,7 +85,9 @@ class Card: NSObject {
 /// becomes key, so no keystroke (and no voice) can press Allow.
 final class ConfirmCard: Card {
     let confirmID: String
-    var onAnswer: ((Bool) -> Void)?
+    /// (allow, remember). `remember` is only ever true with allow and a ticked "Always allow" box.
+    var onAnswer: ((Bool, Bool) -> Void)?
+    private var rememberBox: NSButton?
     private let countdown = makeLabel("", size: 11, weight: .medium, color: .secondaryLabelColor, wraps: false)
     private var deadline: Date
     private var timer: Timer?
@@ -93,7 +106,7 @@ final class ConfirmCard: Card {
         var head = "Timmy needs your OK"
         if let tier { head += " · Tier \(tier)" }
         addRow(makeLabel(head.uppercased(), size: 11, weight: .semibold, color: .secondaryLabelColor, wraps: false))
-        addRow(makeLabel(data["plain"] as? String ?? "Allow this step?", size: 15, weight: .semibold))
+        addPlain(data["plain"] as? String ?? "Allow this step?")
 
         if let tool = data["tool"] as? String {
             var detail = tool
@@ -117,14 +130,59 @@ final class ConfirmCard: Card {
             addRow(makeLabel("Timmy always asks before this kind of step.", size: 12, color: .secondaryLabelColor))
         }
         denyButton = button("Deny", action: #selector(deny))
-        allowButton = button("Allow", primary: true, action: #selector(allow))
+        allowButton = button("Allow", primary: true, humanOnly: true, action: #selector(allow))
         allowButton.keyEquivalent = ""
         denyButton.keyEquivalent = ""
         addRow(buttonRow([denyButton, allowButton], leading: countdown))
+        // "Always allow this kind": only when the core says the rule can be remembered,
+        // and never for Tier 3 or a step that follows untrusted content (the core refuses those anyway).
+        let rememberable = (data["rememberable"] as? Bool) ?? false
+        let untrusted = !((data["source"] as? String) ?? "").isEmpty
+        if rememberable && !requireClick && !untrusted {
+            let box = NSButton(checkboxWithTitle: "Always allow this kind", target: nil, action: nil)
+            box.state = .off
+            rememberBox = box
+            addRow(box)
+            let what = (data["reason"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (data["rule"] as? String ?? "this kind of step")
+            addRow(makeLabel("Timmy won't ask again for: " + EventText.clip(what, 200), size: 11, color: .secondaryLabelColor))
+        }
         tick()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
         timer?.tolerance = 0.2
         panel.setAccessibilityLabel("Timmy confirmation")
+    }
+
+    private func addPlain(_ plain: String) {
+        let lines = plain.components(separatedBy: "\n").count
+        if lines <= 6 && plain.count <= 400 {
+            addRow(makeLabel(plain, size: 15, weight: .semibold))
+            return
+        }
+        let scroll = NSScrollView()
+        scroll.hasVerticalScroller = true
+        scroll.drawsBackground = false
+        scroll.borderType = .noBorder
+        let tv = NSTextView()
+        tv.isEditable = false
+        tv.isSelectable = true
+        tv.drawsBackground = false
+        tv.textContainerInset = .zero
+        tv.textContainer?.lineFragmentPadding = 0
+        tv.isVerticallyResizable = true
+        tv.autoresizingMask = [.width]
+        tv.textContainer?.widthTracksTextView = true
+        tv.string = plain
+        tv.font = .systemFont(ofSize: 13, weight: .medium)
+        tv.textColor = .labelColor
+        scroll.documentView = tv
+        let w = width - 32
+        tv.frame = NSRect(x: 0, y: 0, width: w, height: 10)
+        tv.layoutManager?.ensureLayout(for: tv.textContainer!)
+        let used = tv.layoutManager?.usedRect(for: tv.textContainer!).height ?? 200
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.widthAnchor.constraint(equalToConstant: w).isActive = true
+        scroll.heightAnchor.constraint(equalToConstant: min(220, ceil(used) + 4)).isActive = true
+        addRow(scroll)
     }
 
     private func tick() {
@@ -145,10 +203,13 @@ final class ConfirmCard: Card {
     @objc private func deny() { answer(false) }
 
     private func answer(_ allow: Bool) {
+        timer?.invalidate()
+        timer = nil
         allowButton.isEnabled = false
         denyButton.isEnabled = false
         countdown.stringValue = allow ? "Allowed" : "Denied"
-        onAnswer?(allow)
+        rememberBox?.isEnabled = false
+        onAnswer?(allow, allow && rememberBox?.state == .on)
     }
 
     override func close() {
@@ -178,7 +239,7 @@ final class TakeoverCard: Card {
         }
         addRow(makeLabel("Do it in the browser window, then tell Timmy you're done.", size: 12, color: .secondaryLabelColor))
         giveUpButton = button("Give up", action: #selector(giveUp))
-        doneButton = button("I'm done", primary: true, action: #selector(done))
+        doneButton = button("I'm done", primary: true, humanOnly: true, action: #selector(done))
         addRow(buttonRow([giveUpButton, doneButton]))
     }
 

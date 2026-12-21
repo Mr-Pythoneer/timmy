@@ -75,6 +75,46 @@ final class AppSettings {
     }
 }
 
+/// `uv run --project <coreDir> timmy-core …` (same uv lookup and PATH as the core spawn, contract §2).
+enum CoreCLI {
+    static var uvPath: String? {
+        ["/opt/homebrew/bin/uv", Paths.home + "/.local/bin/uv", "/usr/local/bin/uv"]
+            .first(where: { FileManager.default.isExecutableFile(atPath: $0) })
+    }
+
+    static var childPath: String { "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:\(Paths.home)/.local/bin" }
+
+    /// Run a short CLI command off the main thread; `done(exitStatus, output)` on main.
+    static func run(_ args: [String], coreDir: String, done: @escaping (Int32, String) -> Void) {
+        guard let uv = uvPath else { done(-1, "uv not found (looked in /opt/homebrew/bin, ~/.local/bin, /usr/local/bin)"); return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: uv)
+            p.arguments = ["run", "--project", coreDir, "timmy-core"] + args
+            p.currentDirectoryURL = URL(fileURLWithPath: coreDir)
+            var env = ProcessInfo.processInfo.environment
+            env["PATH"] = childPath
+            p.environment = env
+            let pipe = Pipe()
+            p.standardOutput = pipe
+            p.standardError = pipe
+            p.standardInput = FileHandle.nullDevice
+            var out = ""
+            var status: Int32 = -1
+            do {
+                try p.run()
+                let data = pipe.fileHandleForReading.readDataToEndOfFile()
+                p.waitUntilExit()
+                out = String(decoding: data, as: UTF8.self)
+                status = p.terminationStatus
+            } catch {
+                out = "could not run timmy-core: \(error.localizedDescription)"
+            }
+            DispatchQueue.main.async { done(status, out) }
+        }
+    }
+}
+
 /// Launch at login via SMAppService.mainApp (contract §1: on by default).
 enum LoginItem {
     static var status: SMAppService.Status { SMAppService.mainApp.status }
@@ -137,6 +177,33 @@ func transientTop(on screen: NSScreen) -> CGFloat {
 /// Buttons in non-activating panels must work on the first click.
 final class FirstClickButton: NSButton {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// Approve-type buttons (Allow, I'm done): only a real click from the HID system
+/// counts, and only once the card has been visible for `armDelay`. A synthetic
+/// click (Timmy's own bridge `input_click`, a macro, a script) or a click that
+/// lands the instant a card pops up under the cursor is ignored, so the agent
+/// can never approve its own confirmation.
+final class HumanOnlyButton: NSButton {
+    static let armDelay: TimeInterval = 0.8
+    var shownAt = Date.distantPast
+    var onRejected: ((String) -> Void)?
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        // kCGEventSourceStateHIDSystemState == 1: the event came from real hardware.
+        let state = event.cgEvent?.getIntegerValueField(.eventSourceStateID) ?? -1
+        if state != Int64(CGEventSourceStateID.hidSystemState.rawValue) {
+            onRejected?("synthetic click (source state \(state))")
+            return
+        }
+        if Date().timeIntervalSince(shownAt) < HumanOnlyButton.armDelay {
+            onRejected?(String(format: "click %.2f s after the card appeared", Date().timeIntervalSince(shownAt)))
+            return
+        }
+        super.mouseDown(with: event)
+    }
 }
 
 func makeLabel(_ text: String, size: CGFloat = 13, weight: NSFont.Weight = .regular,

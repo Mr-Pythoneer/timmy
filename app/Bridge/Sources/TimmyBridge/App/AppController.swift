@@ -53,7 +53,10 @@ final class AppController: NSObject {
 
         bar.onSubmit = { [weak self] text in self?.send(text, modality: "text") }
         bar.onCancelInput = { alog("text input cancelled") }
-        bar.onInputKeyChange = { [weak self] key in self?.hotkeys.textFieldIsKey = key }
+        bar.onInputKeyChange = { [weak self] key in
+            if self?.hotkeys.textFieldIsKey != key { alog("text input \(key ? "is key" : "no longer key")") }
+            self?.hotkeys.textFieldIsKey = key
+        }
 
         activityPanel.onStop = { [weak self] in self?.stopEverything(source: "activity panel") }
 
@@ -81,6 +84,9 @@ final class AppController: NSObject {
             }
         }
 
+        if let path = UserDefaults.standard.string(forKey: "debugRenderDots") {
+            DebugRender.renderDots(to: Paths.expand(path))
+        }
         if let show = settings.debugShow {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.debugShow(show) }
         } else if !settings.onboardingDone {
@@ -334,10 +340,15 @@ final class AppController: NSObject {
     private func showConfirm(_ data: JSONDict) {
         guard let id = data["confirm_id"] as? String, confirmCards[id] == nil else { return }
         let card = ConfirmCard(data: data)
-        card.onAnswer = { [weak self, weak card] allow in
-            alog("confirm \(id) answered allow=\(allow)")
-            self?.client.call("confirm_reply", ["confirm_id": id, "allow": allow]) { r in
-                if case .failure(let e) = r {
+        card.onAnswer = { [weak self, weak card] allow, remember in
+            alog("confirm \(id) answered allow=\(allow)\(remember ? " remember=true" : "")")
+            var p: JSONDict = ["confirm_id": id, "allow": allow]
+            if remember { p["remember"] = true }
+            self?.client.call("confirm_reply", p) { r in
+                switch r {
+                case .success(let res):
+                    if remember { alog("confirm_reply \(id): remembered=\(res["remembered"] as? Bool ?? false)") }
+                case .failure(let e):
                     alog("confirm_reply \(id): \(e.code)")
                     card?.close()
                 }
@@ -492,8 +503,12 @@ final class AppController: NSObject {
     private func debugShow(_ what: String) {
         alog("debug: show \(what)")
         switch what {
-        case "onboarding": onboarding.show()
-        case "settings": settingsWindow.show()
+        case "onboarding":
+            onboarding.show()
+            if let p = UserDefaults.standard.string(forKey: "debugSnapshot") { onboarding.snapshot(to: Paths.expand(p)) }
+        case "settings":
+            settingsWindow.show()
+            if let p = UserDefaults.standard.string(forKey: "debugSnapshot") { settingsWindow.snapshot(to: Paths.expand(p)) }
         case "bar-input": bar.showInput()
         case "bar-listening": bar.showListening("what's my battery")
         case "bar-status": bar.showStatus("Using battery status…", caption: "TIMMY · WORKING")
@@ -501,6 +516,16 @@ final class AppController: NSObject {
         case "activity":
             activity = ["you (text): what's 2+2", "route: chat", "answer: 2 + 2 is 4."]
             toggleActivity()
+        case "confirm-list":
+            let paths = (1...14).map { "• ~/Downloads/old-installer-\($0).dmg" }.joined(separator: "\n")
+            let card = ConfirmCard(data: [
+                "confirm_id": "debug", "plain": "Move 14 items to the Trash:\n" + paths, "tier": 2, "require_click": false,
+                "tool": "fs_trash", "args": ["paths": "[14 paths]"], "reason": "deletes files (recoverable from the Trash)",
+                "rememberable": true, "rule": "fs.trash", "timeout_s": 600,
+            ])
+            card.onAnswer = { allow, remember in alog("debug confirm answered allow=\(allow) remember=\(remember) (not sent)") }
+            confirmCards["debug"] = card
+            card.present(belowY: nil)
         case "confirm", "confirm3":
             let tier3 = what == "confirm3"
             let card = ConfirmCard(data: [
@@ -510,9 +535,9 @@ final class AppController: NSObject {
                 "tool": tier3 ? "browser_click" : "fs_trash",
                 "args": tier3 ? ["ref": "12", "label": "Place order"] : ["path": "~/Desktop/old-notes.txt"],
                 "reason": tier3 ? "submits a form that spends money" : "deletes a file (recoverable from the Trash)",
-                "timeout_s": 600,
+                "timeout_s": 600, "rememberable": !tier3, "rule": tier3 ? "browser.submit" : "fs.trash",
             ])
-            card.onAnswer = { allow in alog("debug confirm answered allow=\(allow) (not sent)") }
+            card.onAnswer = { allow, remember in alog("debug confirm answered allow=\(allow) remember=\(remember) (not sent)") }
             confirmCards["debug"] = card
             card.present(belowY: nil)
         case "takeover":

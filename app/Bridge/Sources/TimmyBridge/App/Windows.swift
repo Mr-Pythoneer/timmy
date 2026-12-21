@@ -7,8 +7,27 @@ func makeWindow(title: String, size: NSSize) -> NSWindow {
                      backing: .buffered, defer: true)
     w.title = title
     w.isReleasedWhenClosed = false
+    // Open on the Space the user is on, even over a full-screen app.
+    w.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
     w.center()
     return w
+}
+
+/// Center on the screen the user is looking at (the one under the mouse).
+func centerOnActiveScreen(_ w: NSWindow) {
+    guard let s = activeScreen() else { w.center(); return }
+    let f = s.visibleFrame
+    w.setFrameOrigin(NSPoint(x: round(f.midX - w.frame.width / 2), y: round(f.midY - w.frame.height / 2 + f.height / 8)))
+}
+
+/// Draw a window's content into a PNG (works when the window is on another Space).
+func snapshotWindow(_ w: NSWindow, to path: String) {
+    guard let v = w.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
+    v.cacheDisplay(in: v.bounds, to: rep)
+    if let data = rep.representation(using: .png, properties: [:]) {
+        try? data.write(to: URL(fileURLWithPath: path))
+        alog("debug: snapshot \(w.title) to \(path)")
+    }
 }
 
 func vstack(_ views: [NSView], spacing: CGFloat = 8) -> NSStackView {
@@ -66,7 +85,7 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
         ("accessibility", "Accessibility", "Read and press buttons in apps; type and click for you.", "Privacy_Accessibility"),
         ("input_monitoring", "Input Monitoring", "Hear the hotkeys (Timmy only listens for its own keys and never records typing).", "Privacy_ListenEvent"),
         ("screen_recording", "Screen Recording", "See the screen when you ask about it. Screenshots stay on this Mac.", "Privacy_ScreenCapture"),
-        ("microphone", "Microphone", "Hear spoken requests, only while you hold a conversation with it. Audio is never saved.", "Privacy_Microphone"),
+        ("microphone", "Microphone", "Hear spoken requests, only while you're talking to it. Audio is never saved.", "Privacy_Microphone"),
         ("automation", "Automation", "Script apps like Safari or Reminders. macOS asks per app the first time.", "Privacy_Automation"),
     ]
 
@@ -80,8 +99,10 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
 
     private func build() {
         var views: [NSView] = []
-        views.append(makeLabel("Timmy lives in the menu bar as a small dot. It runs on this Mac, and it asks before doing anything risky.",
-                               size: 13))
+        let intro = makeLabel("Timmy lives in the menu bar as a small dot. It runs on this Mac, and it asks before doing anything risky.",
+                              size: 13)
+        intro.preferredMaxLayoutWidth = 500
+        views.append(intro)
         views.append(sectionTitle("Permissions"))
         for row in Self.rows {
             let name = makeLabel(row.name, size: 13, weight: .medium, wraps: false)
@@ -139,7 +160,7 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
         refresh()
         window.layoutIfNeeded()
         window.setContentSize(window.contentView?.fittingSize ?? NSSize(width: 560, height: 620))
-        window.center()
+        centerOnActiveScreen(window)
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         timer?.invalidate()
@@ -147,7 +168,7 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
         timer?.tolerance = 0.3
     }
 
-    var windowNumber: Int { window.windowNumber }
+    func snapshot(to path: String) { refresh(); snapshotWindow(window, to: path) }
 
     private func refresh() {
         let mic = Permissions.microphone
@@ -243,6 +264,11 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         coreField.widthAnchor.constraint(equalToConstant: 330).isActive = true
         let choose = NSButton(title: "Choose…", target: self, action: #selector(chooseCore))
         let onboarding = NSButton(title: "Show the welcome window again", target: self, action: #selector(showOnboarding))
+        let showAllowed = NSButton(title: "Show", target: self, action: #selector(showAllowed))
+        let forgetAllowed = NSButton(title: "Forget all", target: self, action: #selector(forgetAllowed))
+        let allowedNote = makeLabel("Steps you ticked “Always allow this kind” for. Timmy doesn't ask again for these.",
+                                    size: 11, color: .secondaryLabelColor)
+        allowedNote.preferredMaxLayoutWidth = 460
 
         let views: [NSView] = [
             sectionTitle("Voice hotkey"),
@@ -251,6 +277,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             muteBox, silentBox,
             sectionTitle("Start up"),
             hstack([launchBox, launchStatus]),
+            sectionTitle("Always-allowed actions"),
+            allowedNote,
+            hstack([showAllowed, forgetAllowed]),
             sectionTitle("Core folder"),
             hstack([coreField, choose]),
             onboarding,
@@ -274,11 +303,12 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         refresh()
         window.layoutIfNeeded()
         window.setContentSize(window.contentView?.fittingSize ?? NSSize(width: 520, height: 420))
+        if !window.isVisible { centerOnActiveScreen(window) }
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }
 
-    var windowNumber: Int { window.windowNumber }
+    func snapshot(to path: String) { refresh(); snapshotWindow(window, to: path) }
 
     func refresh() {
         let c = hotkeys()
@@ -337,4 +367,39 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
 
     @objc private func showOnboarding() { onShowOnboarding?() }
+
+    @objc private func showAllowed() {
+        CoreCLI.run(["allowed", "list"], coreDir: settings.coreDir) { [weak self] status, out in
+            alog("settings: allowed list exit=\(status)")
+            self?.showOutput(title: "Always-allowed actions", text: out.isEmpty ? "(none)" : out)
+        }
+    }
+
+    @objc private func forgetAllowed() {
+        let a = NSAlert()
+        a.messageText = "Forget all always-allowed actions?"
+        a.informativeText = "Timmy will ask again before each of those steps."
+        a.addButton(withTitle: "Forget all")
+        a.addButton(withTitle: "Cancel")
+        guard a.runModal() == .alertFirstButtonReturn else { return }
+        CoreCLI.run(["allowed", "forget-all"], coreDir: settings.coreDir) { [weak self] status, out in
+            alog("settings: allowed forget-all exit=\(status)")
+            self?.showOutput(title: status == 0 ? "Forgotten" : "Couldn't forget them", text: out.isEmpty ? "Done." : out)
+        }
+    }
+
+    private func showOutput(title: String, text: String) {
+        let a = NSAlert()
+        a.messageText = title
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 440, height: 200))
+        scroll.hasVerticalScroller = true
+        let tv = NSTextView(frame: scroll.bounds)
+        tv.isEditable = false
+        tv.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+        tv.string = text
+        tv.autoresizingMask = [.width]
+        scroll.documentView = tv
+        a.accessoryView = scroll
+        a.beginSheetModal(for: window)
+    }
 }

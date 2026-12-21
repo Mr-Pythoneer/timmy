@@ -72,7 +72,7 @@ final class DotView: NSView {
         switch state {
         case .idle:
             circle(dot, 7)
-            dot.fillColor = color(label.withAlphaComponent(0.5))
+            dot.fillColor = color(label).copy(alpha: 0.5)
             dot.strokeColor = nil
         case .listening:
             circle(dot, 8)

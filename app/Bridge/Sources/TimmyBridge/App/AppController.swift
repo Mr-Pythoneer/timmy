@@ -164,6 +164,7 @@ final class AppController: NSObject {
 
     private func startListening() {
         guard !sm.speaking else { return }   // the mic is never open while Timmy speaks
+        if bar.mode == .input { bar.cancelInput() }   // voice replaces an open text field
         let capture: VoiceCapturing
         if settings.voiceDryRun {
             capture = DryRunVoice()

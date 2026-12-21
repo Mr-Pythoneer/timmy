@@ -414,3 +414,24 @@ You said to replace them. Each step gets your confirmation at the time:
 - Archiving repos. **Nothing is deleted.**
 
 Ollama and LM Studio are separate decisions, because other projects (Refract OS) use LM Studio.
+
+## D-18 Runtime: llama.cpp, not MLX *(measured 2026-12-20)*
+
+Qwen3.5-4B tool calling: MLX scored 97% against 94% on llama.cpp, which is within noise. But MLX took a median 7.8 s per case against 2.8 s. The mlx-vlm server re-reads the full system prompt and tool list every request, while llama.cpp reuses its cached prefix. Agent loops resend that prefix every turn, so llama.cpp wins. The MLX backend stays in the code, unused.
+Source: `docs/measurements/2026-12-20-PHASE1-REPORT.md`.
+
+## D-19 Eyes: a separate LFM3-VL-2B for screen grounding *(proposal, needs your OK, because it changes answer A)*
+
+On 50 grounding targets: LFM3-VL-2B 100% at 3.9 s; Holo2-4B 96% at 2.1 s; Qwen3.5-4B's own vision 86% at 11 s, with 0/6 on the spreadsheet screen. Qwen text plus LFM3-VL uses 5.3 GB, against 4.3 GB for Qwen with vision. The test pages are clean renders, so this is re-checked on real screenshots in Phase 4.
+
+## D-20 Router off until one reaches 90% *(measured 2026-12-20)*
+
+All three small classifiers scored 70–72%. The best still sent 8 "do something" requests to chat. Until a router passes 90% with at most 3 tool→chat errors, every request goes to the tool model, which answered every no-tool case correctly without calling tools. Phase 2 retries with a few-shot prompt.
+
+## D-21 Chat voice: LFM3-1.7B *(measured 2026-12-20)*
+
+With the same "funny Timmy" prompt, LFM3-1.7B was the only candidate that was both coherent and funny. It is also the fastest (47 tok/s) and uses 1.4 GB. While the router is off, it is used only where a reply is plainly chat (for example small talk detected by rules) and for persona polish.
+
+## D-22 Checker corrections are logged, never silent
+
+Three tool-call checks (s10, x05, s11) rejected valid answers. They were loosened after reading the failures, and the saved outputs were re-scored without re-running any model. Every future correction goes in the report the same way.

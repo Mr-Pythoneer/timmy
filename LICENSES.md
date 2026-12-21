@@ -1,4 +1,4 @@
-# Licenses (v0, checked 2026-12-20)
+# Licenses (v1, checked 2026-12-20; updated after the Phase 1 downloads)
 
 Every model and library Timmy might use, with its license and where it was checked. Each one gets checked again on the day it is actually downloaded.
 
@@ -17,7 +17,7 @@ Every model and library Timmy might use, with its license and where it was check
 | LFM3-1.7B, LFM3-VL-2B, LFM3-Omni-2B (Liquid AI) | LFM Open License v1.0 | Commercial use only for entities under $10M revenue a year; keep the NOTICE. Fine for personal use. | candidate | https://huggingface.co/LiquidAI/LFM3-1.7B |
 | Holo2-4B (H Company) | Apache-2.0 | The 30B sibling is research-only, so not relevant here | candidate | https://huggingface.co/Hcompany/Holo2-4B |
 | Kokoro-82M | Apache-2.0 | — | candidate | https://huggingface.co/hexgrad/Kokoro-82M |
-| Kyutai Pocket TTS | CC-BY-4.0, gated | Attribution required. You accept the gate terms yourself. | candidate (listening test) | https://huggingface.co/kyutai/pocket-tts |
+| Kyutai Pocket TTS | CC-BY-4.0, gated | Attribution required. You accept the gate terms yourself. | not downloaded (gated; skipped in Phase 1) | https://huggingface.co/kyutai/pocket-tts |
 | Gradium Phonon-31m-en | Apache-2.0 | Its 40M multilingual sibling is CC-BY-NC | candidate (listening test) | https://huggingface.co/gradium/phonon-31m-en |
 | Whisper ggml models (`ggerganov/whisper.cpp`) | MIT | — | candidate (STT A/B) | https://huggingface.co/ggerganov/whisper.cpp |
 | Silero VAD v6 | MIT | One stray README badge says CC BY-NC; the LICENSE file says MIT | candidate | https://github.com/snakers4/silero-vad |
@@ -27,11 +27,11 @@ Every model and library Timmy might use, with its license and where it was check
 
 | Component | License | Notes | Status | Checked at |
 |---|---|---|---|---|
-| llama.cpp (llama-server) | MIT | Homebrew build 12977 | planned | https://github.com/ggml-org/llama.cpp |
+| llama.cpp (llama-server) | MIT | Homebrew 1.1.1, build 12977 | chosen runtime (D-18) | https://github.com/ggml-org/llama.cpp |
 | whisper.cpp | MIT | Homebrew formula `whisper.cpp` | candidate | https://github.com/ggml-org/whisper.cpp |
-| mlx / mlx-lm / mlx-vlm / mlx-audio | MIT (mlx-audio checked; others **to verify** at install) | — | candidate (runtime A/B) | https://github.com/Blaizzy/mlx-audio |
+| mlx 0.33.0 / mlx-lm 0.32.2 / mlx-vlm 0.8.5 / mlx-audio | MIT (verified from installed package metadata) | Lost the runtime A/B (D-18) | benchmark only | https://github.com/Blaizzy/mlx-audio |
 | kokoro-onnx 0.6.1 | MIT | Pulls in onnxruntime, phonemizer and espeakng-loader | candidate | https://github.com/thewh1teagle/kokoro-onnx |
-| espeak-ng (through espeakng-loader / phonemizer-fork) | **GPL-3.0** | Fine for private use. Redistributing Timmy would carry GPL obligations. | candidate (indirect) | https://github.com/espeak-ng/espeak-ng |
+| espeak-ng (bundled by espeakng-loader, which declares no license; used through phonemizer 3.6.0, GPL-3.0-or-later) | **GPL-3.0** | Fine for private use. Redistributing Timmy would carry GPL obligations. | candidate (indirect) | https://github.com/espeak-ng/espeak-ng |
 | Playwright for Python 1.66.1 | Apache-2.0 | Chromium is downloaded separately (about 281 MB) | planned | https://pypi.org/project/playwright/ |
 | mcp (Python SDK) 2.4.0 | MIT | — | planned | https://pypi.org/pypi/mcp/json |
 | trafilatura 2.4.0 | Apache-2.0 | — | planned | https://pypi.org/pypi/trafilatura/json |

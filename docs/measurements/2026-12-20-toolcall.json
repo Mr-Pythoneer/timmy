@@ -2766,7 +2766,7 @@
     "id": "s11",
     "cat": "simple",
     "ok": false,
-    "why": "missing applescript({'script': 're:(?i)tell application \"(Music|Spotify)\".*pause'})",
+    "why": "missing applescript({'script': 're:(?is)tell application \"(Music|Spotify)\".*pause'})",
     "seconds": 0.73,
     "completion_tokens": 19,
     "calls": [
@@ -3617,7 +3617,7 @@
     "id": "s11",
     "cat": "simple",
     "ok": false,
-    "why": "missing applescript({'script': 're:(?i)tell application \"(Music|Spotify)\".*pause'})",
+    "why": "missing applescript({'script': 're:(?is)tell application \"(Music|Spotify)\".*pause'})",
     "seconds": 0.45,
     "completion_tokens": 19,
     "calls": [
@@ -4468,7 +4468,7 @@
     "id": "s11",
     "cat": "simple",
     "ok": false,
-    "why": "missing applescript({'script': 're:(?i)tell application \"(Music|Spotify)\".*pause'})",
+    "why": "missing applescript({'script': 're:(?is)tell application \"(Music|Spotify)\".*pause'})",
     "seconds": 13.42,
     "completion_tokens": 587,
     "calls": [
@@ -5302,7 +5302,7 @@
     "id": "s11",
     "cat": "simple",
     "ok": false,
-    "why": "missing applescript({'script': 're:(?i)tell application \"(Music|Spotify)\".*pause'})",
+    "why": "missing applescript({'script': 're:(?is)tell application \"(Music|Spotify)\".*pause'})",
     "seconds": 0.83,
     "completion_tokens": 51,
     "calls": [
@@ -6149,7 +6149,7 @@
     "id": "s11",
     "cat": "simple",
     "ok": false,
-    "why": "missing applescript({'script': 're:(?i)tell application \"(Music|Spotify)\".*pause'})",
+    "why": "missing applescript({'script': 're:(?is)tell application \"(Music|Spotify)\".*pause'})",
     "seconds": 0.96,
     "completion_tokens": 59,
     "calls": [

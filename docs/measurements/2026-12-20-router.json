@@ -1,0 +1,6395 @@
+{
+  "lfm3-omni-2b-text": {
+    "rows": [
+      {
+        "id": "r001",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.794
+      },
+      {
+        "id": "r002",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.896
+      },
+      {
+        "id": "r003",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.767
+      },
+      {
+        "id": "r004",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.86
+      },
+      {
+        "id": "r005",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.9
+      },
+      {
+        "id": "r006",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.874
+      },
+      {
+        "id": "r007",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.899
+      },
+      {
+        "id": "r008",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.905
+      },
+      {
+        "id": "r009",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.904
+      },
+      {
+        "id": "r010",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.773
+      },
+      {
+        "id": "r011",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.812
+      },
+      {
+        "id": "r012",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.795
+      },
+      {
+        "id": "r013",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.12
+      },
+      {
+        "id": "r014",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.826
+      },
+      {
+        "id": "r015",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.154
+      },
+      {
+        "id": "r016",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.943
+      },
+      {
+        "id": "r017",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.181
+      },
+      {
+        "id": "r018",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 1.229
+      },
+      {
+        "id": "r019",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.083
+      },
+      {
+        "id": "r020",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.5
+        },
+        "seconds": 1.102
+      },
+      {
+        "id": "r021",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.98
+        },
+        "seconds": 0.976
+      },
+      {
+        "id": "r022",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 1.102
+      },
+      {
+        "id": "r023",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.856
+      },
+      {
+        "id": "r024",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.885
+      },
+      {
+        "id": "r025",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.889
+      },
+      {
+        "id": "r026",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.977
+      },
+      {
+        "id": "r027",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 99
+        },
+        "seconds": 0.855
+      },
+      {
+        "id": "r028",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.835
+      },
+      {
+        "id": "r029",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 1.1
+      },
+      {
+        "id": "r030",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.98
+        },
+        "seconds": 0.887
+      },
+      {
+        "id": "r031",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.879
+      },
+      {
+        "id": "r032",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.98
+        },
+        "seconds": 0.936
+      },
+      {
+        "id": "r033",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.98
+        },
+        "seconds": 0.974
+      },
+      {
+        "id": "r034",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 99
+        },
+        "seconds": 0.91
+      },
+      {
+        "id": "r035",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 1.015
+      },
+      {
+        "id": "r036",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 1.011
+      },
+      {
+        "id": "r037",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 1.825
+      },
+      {
+        "id": "r038",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 1.382
+      },
+      {
+        "id": "r039",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.919
+      },
+      {
+        "id": "r040",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 0.938
+      },
+      {
+        "id": "r041",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.5
+        },
+        "seconds": 0.912
+      },
+      {
+        "id": "r042",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 1.24
+      },
+      {
+        "id": "r043",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.11
+      },
+      {
+        "id": "r044",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 1.431
+      },
+      {
+        "id": "r045",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.137
+      },
+      {
+        "id": "r046",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.041
+      },
+      {
+        "id": "r047",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.814
+      },
+      {
+        "id": "r048",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.747
+      },
+      {
+        "id": "r049",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.049
+      },
+      {
+        "id": "r050",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.04
+      },
+      {
+        "id": "r051",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.91
+      },
+      {
+        "id": "r052",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.92
+        },
+        "seconds": 0.833
+      },
+      {
+        "id": "r053",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.92
+        },
+        "seconds": 0.977
+      },
+      {
+        "id": "r054",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.92
+        },
+        "seconds": 0.915
+      },
+      {
+        "id": "r055",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.871
+      },
+      {
+        "id": "r056",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.932
+      },
+      {
+        "id": "r057",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 1.059
+      },
+      {
+        "id": "r058",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 1.051
+      },
+      {
+        "id": "r059",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 0.941
+      },
+      {
+        "id": "r060",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.73
+      },
+      {
+        "id": "r061",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.858
+      },
+      {
+        "id": "r062",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 2.19
+      },
+      {
+        "id": "r063",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 1.448
+      },
+      {
+        "id": "r064",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 2.084
+      },
+      {
+        "id": "r065",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.833
+      },
+      {
+        "id": "r066",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 1.925
+      },
+      {
+        "id": "r067",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 2.013
+      },
+      {
+        "id": "r068",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 2.407
+      },
+      {
+        "id": "r069",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 2.551
+      },
+      {
+        "id": "r070",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 2.368
+      },
+      {
+        "id": "r071",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 2.635
+      },
+      {
+        "id": "r072",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 2.147
+      },
+      {
+        "id": "r073",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 2.286
+      },
+      {
+        "id": "r074",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 2.29
+      },
+      {
+        "id": "r075",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.375
+      },
+      {
+        "id": "r076",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.531
+      },
+      {
+        "id": "r077",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.119
+      },
+      {
+        "id": "r078",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.651
+      },
+      {
+        "id": "r079",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 2.713
+      },
+      {
+        "id": "r080",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.904
+      },
+      {
+        "id": "r081",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.767
+      },
+      {
+        "id": "r082",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.274
+      },
+      {
+        "id": "r083",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.866
+      },
+      {
+        "id": "r084",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 1.6
+      },
+      {
+        "id": "r085",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.536
+      },
+      {
+        "id": "r086",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.696
+      },
+      {
+        "id": "r087",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.12
+      },
+      {
+        "id": "r088",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.179
+      },
+      {
+        "id": "r089",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.936
+      },
+      {
+        "id": "r090",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.5
+        },
+        "seconds": 1.274
+      },
+      {
+        "id": "r091",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.02
+      },
+      {
+        "id": "r092",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.131
+      },
+      {
+        "id": "r093",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 0.932
+      },
+      {
+        "id": "r094",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 1.014
+      },
+      {
+        "id": "r095",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.071
+      },
+      {
+        "id": "r096",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 1.141
+      },
+      {
+        "id": "r097",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.033
+      },
+      {
+        "id": "r098",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.5
+        },
+        "seconds": 1.31
+      },
+      {
+        "id": "r099",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.289
+      },
+      {
+        "id": "r100",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.422
+      },
+      {
+        "id": "r101",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.046
+      },
+      {
+        "id": "r102",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.5
+        },
+        "seconds": 1.527
+      },
+      {
+        "id": "r103",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.07
+      },
+      {
+        "id": "r104",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.244
+      },
+      {
+        "id": "r105",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.113
+      },
+      {
+        "id": "r106",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.011
+      },
+      {
+        "id": "r107",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.84
+      },
+      {
+        "id": "r108",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.074
+      },
+      {
+        "id": "r109",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.966
+      },
+      {
+        "id": "r110",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.876
+      },
+      {
+        "id": "r111",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": true,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.879
+      },
+      {
+        "id": "r112",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.88
+      },
+      {
+        "id": "r113",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.683
+      },
+      {
+        "id": "r114",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.899
+      },
+      {
+        "id": "r115",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": true,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.121
+      },
+      {
+        "id": "r116",
+        "route": "tool",
+        "category": "image_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 1.094
+      },
+      {
+        "id": "r117",
+        "route": "tool",
+        "category": "image_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 0.708
+      },
+      {
+        "id": "r118",
+        "route": "tool",
+        "category": "image_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 0.762
+      },
+      {
+        "id": "r119",
+        "route": "tool",
+        "category": "image_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.792
+      },
+      {
+        "id": "r120",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.678
+      },
+      {
+        "id": "r121",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.023
+      },
+      {
+        "id": "r122",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0
+        },
+        "seconds": 1.018
+      },
+      {
+        "id": "r123",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.92
+      },
+      {
+        "id": "r124",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 0.893
+      },
+      {
+        "id": "r125",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.185
+      },
+      {
+        "id": "r126",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 1.902
+      },
+      {
+        "id": "r127",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 1.419
+      },
+      {
+        "id": "r128",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 1.112
+      },
+      {
+        "id": "r129",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.929
+      },
+      {
+        "id": "r130",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.85
+        },
+        "seconds": 0.753
+      },
+      {
+        "id": "r131",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.851
+      },
+      {
+        "id": "r132",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.067
+      },
+      {
+        "id": "r133",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.789
+      },
+      {
+        "id": "r134",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.675
+      },
+      {
+        "id": "r135",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.737
+      },
+      {
+        "id": "r136",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.684
+      },
+      {
+        "id": "r137",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.5
+        },
+        "seconds": 0.839
+      },
+      {
+        "id": "r138",
+        "route": "chat",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.856
+      },
+      {
+        "id": "r139",
+        "route": "chat",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 0.678
+      },
+      {
+        "id": "r140",
+        "route": "chat",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.787
+      }
+    ],
+    "persona": [
+      {
+        "prompt": "hey timmy",
+        "reply": "Hey Timmy! What can I help you with today?",
+        "seconds": 0.4
+      },
+      {
+        "prompt": "I'm so tired of debugging this",
+        "reply": "I hear you. Let me know what's bugging you and I'll help you track it down.",
+        "seconds": 0.43
+      },
+      {
+        "prompt": "what's a good name for a pet snail?",
+        "reply": "How about Snaily, or maybe Wally?",
+        "seconds": 0.25
+      },
+      {
+        "prompt": "explain what RAM is like I'm 10",
+        "reply": "RAM is like a tiny, super-fast memory stick inside your computer. It holds the games, photos, and apps you're using right now, so they pop up instantly. Think of it as the computer's short-term memory \u2014 it's fast, but it only holds stuff for a little while.",
+        "seconds": 0.97
+      },
+      {
+        "prompt": "you're kind of slow today huh",
+        "reply": "Nope, I'm just here whenever you need me. What's on your mind?",
+        "seconds": 0.33
+      }
+    ]
+  },
+  "qwen3.5-0.8b": {
+    "rows": [
+      {
+        "id": "r001",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.616
+      },
+      {
+        "id": "r002",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.602
+      },
+      {
+        "id": "r003",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.65
+      },
+      {
+        "id": "r004",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.735
+      },
+      {
+        "id": "r005",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.479
+      },
+      {
+        "id": "r006",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.755
+      },
+      {
+        "id": "r007",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.812
+      },
+      {
+        "id": "r008",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.851
+      },
+      {
+        "id": "r009",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.823
+      },
+      {
+        "id": "r010",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.545
+      },
+      {
+        "id": "r011",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.886
+      },
+      {
+        "id": "r012",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.03
+      },
+      {
+        "id": "r013",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.95
+      },
+      {
+        "id": "r014",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.236
+      },
+      {
+        "id": "r015",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.251
+      },
+      {
+        "id": "r016",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 1.655
+      },
+      {
+        "id": "r017",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.77
+      },
+      {
+        "id": "r018",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 1.161
+      },
+      {
+        "id": "r019",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.902
+      },
+      {
+        "id": "r020",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.939
+      },
+      {
+        "id": "r021",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.857
+      },
+      {
+        "id": "r022",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.938
+      },
+      {
+        "id": "r023",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.743
+      },
+      {
+        "id": "r024",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.852
+      },
+      {
+        "id": "r025",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.988
+      },
+      {
+        "id": "r026",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.699
+      },
+      {
+        "id": "r027",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.773
+      },
+      {
+        "id": "r028",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.751
+      },
+      {
+        "id": "r029",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.499
+      },
+      {
+        "id": "r030",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.005
+      },
+      {
+        "id": "r031",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.712
+      },
+      {
+        "id": "r032",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.664
+      },
+      {
+        "id": "r033",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.733
+      },
+      {
+        "id": "r034",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.724
+      },
+      {
+        "id": "r035",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.682
+      },
+      {
+        "id": "r036",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.751
+      },
+      {
+        "id": "r037",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.845
+      },
+      {
+        "id": "r038",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.84
+      },
+      {
+        "id": "r039",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.758
+      },
+      {
+        "id": "r040",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.674
+      },
+      {
+        "id": "r041",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.687
+      },
+      {
+        "id": "r042",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.641
+      },
+      {
+        "id": "r043",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.673
+      },
+      {
+        "id": "r044",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.776
+      },
+      {
+        "id": "r045",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.809
+      },
+      {
+        "id": "r046",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.747
+      },
+      {
+        "id": "r047",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.674
+      },
+      {
+        "id": "r048",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.765
+      },
+      {
+        "id": "r049",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.645
+      },
+      {
+        "id": "r050",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.896
+      },
+      {
+        "id": "r051",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.729
+      },
+      {
+        "id": "r052",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.731
+      },
+      {
+        "id": "r053",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.827
+      },
+      {
+        "id": "r054",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.929
+      },
+      {
+        "id": "r055",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.026
+      },
+      {
+        "id": "r056",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.826
+      },
+      {
+        "id": "r057",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.801
+      },
+      {
+        "id": "r058",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.691
+      },
+      {
+        "id": "r059",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.719
+      },
+      {
+        "id": "r060",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.718
+      },
+      {
+        "id": "r061",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.628
+      },
+      {
+        "id": "r062",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.629
+      },
+      {
+        "id": "r063",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.685
+      },
+      {
+        "id": "r064",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.653
+      },
+      {
+        "id": "r065",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.652
+      },
+      {
+        "id": "r066",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.64
+      },
+      {
+        "id": "r067",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.708
+      },
+      {
+        "id": "r068",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.742
+      },
+      {
+        "id": "r069",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.855
+      },
+      {
+        "id": "r070",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.757
+      },
+      {
+        "id": "r071",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.724
+      },
+      {
+        "id": "r072",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.631
+      },
+      {
+        "id": "r073",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.892
+      },
+      {
+        "id": "r074",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.624
+      },
+      {
+        "id": "r075",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.66
+      },
+      {
+        "id": "r076",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.958
+      },
+      {
+        "id": "r077",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.966
+      },
+      {
+        "id": "r078",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 1.063
+      },
+      {
+        "id": "r079",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.877
+      },
+      {
+        "id": "r080",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.907
+      },
+      {
+        "id": "r081",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.756
+      },
+      {
+        "id": "r082",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.754
+      },
+      {
+        "id": "r083",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.7
+      },
+      {
+        "id": "r084",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.64
+      },
+      {
+        "id": "r085",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.812
+      },
+      {
+        "id": "r086",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.656
+      },
+      {
+        "id": "r087",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.767
+      },
+      {
+        "id": "r088",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.843
+      },
+      {
+        "id": "r089",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.742
+      },
+      {
+        "id": "r090",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": true,
+          "confidence": 0.95
+        },
+        "seconds": 0.667
+      },
+      {
+        "id": "r091",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.579
+      },
+      {
+        "id": "r092",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.649
+      },
+      {
+        "id": "r093",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.816
+      },
+      {
+        "id": "r094",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.965
+      },
+      {
+        "id": "r095",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": true,
+          "confidence": 0.95
+        },
+        "seconds": 0.817
+      },
+      {
+        "id": "r096",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": true,
+          "confidence": 0.95
+        },
+        "seconds": 1.659
+      },
+      {
+        "id": "r097",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.898
+      },
+      {
+        "id": "r098",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 1.036
+      },
+      {
+        "id": "r099",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.839
+      },
+      {
+        "id": "r100",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.851
+      },
+      {
+        "id": "r101",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.048
+      },
+      {
+        "id": "r102",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.749
+      },
+      {
+        "id": "r103",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.749
+      },
+      {
+        "id": "r104",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.663
+      },
+      {
+        "id": "r105",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.977
+      },
+      {
+        "id": "r106",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.203
+      },
+      {
+        "id": "r107",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.701
+      },
+      {
+        "id": "r108",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.224
+      },
+      {
+        "id": "r109",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.942
+      },
+      {
+        "id": "r110",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 1.308
+      },
+      {
+        "id": "r111",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": true,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.976
+      },
+      {
+        "id": "r112",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.992
+      },
+      {
+        "id": "r113",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.652
+      },
+      {
+        "id": "r114",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.962
+      },
+      {
+        "id": "r115",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": true,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.934
+      },
+      {
+        "id": "r116",
+        "route": "tool",
+        "category": "image_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.774
+      },
+      {
+        "id": "r117",
+        "route": "tool",
+        "category": "image_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.798
+      },
+      {
+        "id": "r118",
+        "route": "tool",
+        "category": "image_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.828
+      },
+      {
+        "id": "r119",
+        "route": "tool",
+        "category": "image_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.788
+      },
+      {
+        "id": "r120",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.848
+      },
+      {
+        "id": "r121",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.664
+      },
+      {
+        "id": "r122",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.657
+      },
+      {
+        "id": "r123",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.581
+      },
+      {
+        "id": "r124",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.807
+      },
+      {
+        "id": "r125",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.814
+      },
+      {
+        "id": "r126",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.892
+      },
+      {
+        "id": "r127",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.63
+      },
+      {
+        "id": "r128",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.685
+      },
+      {
+        "id": "r129",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": true,
+          "confidence": 0.95
+        },
+        "seconds": 0.587
+      },
+      {
+        "id": "r130",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.726
+      },
+      {
+        "id": "r131",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 100
+        },
+        "seconds": 0.741
+      },
+      {
+        "id": "r132",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.857
+      },
+      {
+        "id": "r133",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.966
+      },
+      {
+        "id": "r134",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.726
+      },
+      {
+        "id": "r135",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.583
+      },
+      {
+        "id": "r136",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.686
+      },
+      {
+        "id": "r137",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.741
+      },
+      {
+        "id": "r138",
+        "route": "chat",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.082
+      },
+      {
+        "id": "r139",
+        "route": "chat",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.819
+      },
+      {
+        "id": "r140",
+        "route": "chat",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.899
+      }
+    ],
+    "persona": [
+      {
+        "prompt": "hey timmy",
+        "reply": "Hey! How can I help today? \ud83d\ude0a",
+        "seconds": 0.23
+      },
+      {
+        "prompt": "I'm so tired of debugging this",
+        "reply": "Hey! The Mac menu bar is crying for help, and I love how you're frustrated by it. Debugging is like trying to figure out why your favorite thing broke; let me try the \"Try Again\" option instead of just fixing it right now. \ud83d\ude04 What's the specific error?",
+        "seconds": 0.96
+      },
+      {
+        "prompt": "what's a good name for a pet snail?",
+        "reply": "Buckle up! That's one of my favorite ways to make a snail look like it has its own personality... \ud83d\udc1a\u2728 Or maybe you want something that sounds like \"The Snail\"? No, let's try **\"Snailman\"**. It sounds playful and fits the Mac menu bar vibe perfectly. \ud83d\ude04",
+        "seconds": 1.23
+      },
+      {
+        "prompt": "explain what RAM is like I'm 10",
+        "reply": "RAM is like a big box of candy that you can't take out to make friends! It's fast and hard to forget, just like your favorite toys. Don't try to play with it like a magic wand... it's just memory. \ud83c\udf6c\ud83e\uddf8",
+        "seconds": 1.62
+      },
+      {
+        "prompt": "you're kind of slow today huh",
+        "reply": "Hey! No worries at all! Just checking in on my calendar and making sure everything is set up before we go. \ud83d\ude04 Did you catch that?",
+        "seconds": 0.88
+      }
+    ]
+  },
+  "lfm3-1.7b": {
+    "rows": [
+      {
+        "id": "r001",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.622
+      },
+      {
+        "id": "r002",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.611
+      },
+      {
+        "id": "r003",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.702
+      },
+      {
+        "id": "r004",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.654
+      },
+      {
+        "id": "r005",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.661
+      },
+      {
+        "id": "r006",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.786
+      },
+      {
+        "id": "r007",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.787
+      },
+      {
+        "id": "r008",
+        "route": "chat",
+        "category": "greeting",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.655
+      },
+      {
+        "id": "r009",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.663
+      },
+      {
+        "id": "r010",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.653
+      },
+      {
+        "id": "r011",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.628
+      },
+      {
+        "id": "r012",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.605
+      },
+      {
+        "id": "r013",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.673
+      },
+      {
+        "id": "r014",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.581
+      },
+      {
+        "id": "r015",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.646
+      },
+      {
+        "id": "r016",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.589
+      },
+      {
+        "id": "r017",
+        "route": "chat",
+        "category": "smalltalk",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.69
+      },
+      {
+        "id": "r018",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.616
+      },
+      {
+        "id": "r019",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.61
+      },
+      {
+        "id": "r020",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.701
+      },
+      {
+        "id": "r021",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.663
+      },
+      {
+        "id": "r022",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 1.075
+      },
+      {
+        "id": "r023",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 1.163
+      },
+      {
+        "id": "r024",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.637
+      },
+      {
+        "id": "r025",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.655
+      },
+      {
+        "id": "r026",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.636
+      },
+      {
+        "id": "r027",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.667
+      },
+      {
+        "id": "r028",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.662
+      },
+      {
+        "id": "r029",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 1.014
+      },
+      {
+        "id": "r030",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.837
+      },
+      {
+        "id": "r031",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 1.13
+      },
+      {
+        "id": "r032",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.781
+      },
+      {
+        "id": "r033",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.734
+      },
+      {
+        "id": "r034",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.807
+      },
+      {
+        "id": "r035",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.661
+      },
+      {
+        "id": "r036",
+        "route": "chat",
+        "category": "knowledge",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.78
+      },
+      {
+        "id": "r037",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 1.008
+      },
+      {
+        "id": "r038",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.759
+      },
+      {
+        "id": "r039",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0
+        },
+        "seconds": 1.221
+      },
+      {
+        "id": "r040",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.74
+      },
+      {
+        "id": "r041",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.1
+        },
+        "seconds": 0.797
+      },
+      {
+        "id": "r042",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.033
+      },
+      {
+        "id": "r043",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.838
+      },
+      {
+        "id": "r044",
+        "route": "chat",
+        "category": "opinion",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.884
+      },
+      {
+        "id": "r045",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.869
+      },
+      {
+        "id": "r046",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.763
+      },
+      {
+        "id": "r047",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.689
+      },
+      {
+        "id": "r048",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.761
+      },
+      {
+        "id": "r049",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.725
+      },
+      {
+        "id": "r050",
+        "route": "chat",
+        "category": "joke",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.615
+      },
+      {
+        "id": "r051",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.632
+      },
+      {
+        "id": "r052",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.612
+      },
+      {
+        "id": "r053",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.595
+      },
+      {
+        "id": "r054",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.588
+      },
+      {
+        "id": "r055",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.578
+      },
+      {
+        "id": "r056",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.621
+      },
+      {
+        "id": "r057",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 1.026
+      },
+      {
+        "id": "r058",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.784
+      },
+      {
+        "id": "r059",
+        "route": "chat",
+        "category": "advice",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.078
+      },
+      {
+        "id": "r060",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0
+        },
+        "seconds": 0.689
+      },
+      {
+        "id": "r061",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.679
+      },
+      {
+        "id": "r062",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.755
+      },
+      {
+        "id": "r063",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.922
+      },
+      {
+        "id": "r064",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1
+        },
+        "seconds": 1.508
+      },
+      {
+        "id": "r065",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 1.015
+      },
+      {
+        "id": "r066",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0
+        },
+        "seconds": 1.1
+      },
+      {
+        "id": "r067",
+        "route": "chat",
+        "category": "math",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.785
+      },
+      {
+        "id": "r068",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.643
+      },
+      {
+        "id": "r069",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.702
+      },
+      {
+        "id": "r070",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.675
+      },
+      {
+        "id": "r071",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.659
+      },
+      {
+        "id": "r072",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.706
+      },
+      {
+        "id": "r073",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.665
+      },
+      {
+        "id": "r074",
+        "route": "tool",
+        "category": "os_action",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.684
+      },
+      {
+        "id": "r075",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.689
+      },
+      {
+        "id": "r076",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.737
+      },
+      {
+        "id": "r077",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.818
+      },
+      {
+        "id": "r078",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": true,
+          "confidence": 0.9
+        },
+        "seconds": 0.693
+      },
+      {
+        "id": "r079",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0
+        },
+        "seconds": 0.927
+      },
+      {
+        "id": "r080",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.667
+      },
+      {
+        "id": "r081",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 1.114
+      },
+      {
+        "id": "r082",
+        "route": "tool",
+        "category": "app_control",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 1.095
+      },
+      {
+        "id": "r083",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.575
+      },
+      {
+        "id": "r084",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.996
+      },
+      {
+        "id": "r085",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.5
+        },
+        "seconds": 0.862
+      },
+      {
+        "id": "r086",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": true,
+          "confidence": 0.85
+        },
+        "seconds": 0.867
+      },
+      {
+        "id": "r087",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.695
+      },
+      {
+        "id": "r088",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": true,
+          "confidence": 0.85
+        },
+        "seconds": 0.936
+      },
+      {
+        "id": "r089",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.647
+      },
+      {
+        "id": "r090",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.5
+        },
+        "seconds": 0.654
+      },
+      {
+        "id": "r091",
+        "route": "tool",
+        "category": "web_search",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.941
+      },
+      {
+        "id": "r092",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.5
+        },
+        "seconds": 1.93
+      },
+      {
+        "id": "r093",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.5
+        },
+        "seconds": 1.366
+      },
+      {
+        "id": "r094",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": true,
+          "confidence": 0.9
+        },
+        "seconds": 1.011
+      },
+      {
+        "id": "r095",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.872
+      },
+      {
+        "id": "r096",
+        "route": "tool",
+        "category": "web_read",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.5
+        },
+        "seconds": 0.882
+      },
+      {
+        "id": "r097",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.05
+        },
+        "seconds": 0.773
+      },
+      {
+        "id": "r098",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 1.496
+      },
+      {
+        "id": "r099",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 1.202
+      },
+      {
+        "id": "r100",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.998
+      },
+      {
+        "id": "r101",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.0
+      },
+      {
+        "id": "r102",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.771
+      },
+      {
+        "id": "r103",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.658
+      },
+      {
+        "id": "r104",
+        "route": "tool",
+        "category": "file_op",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.665
+      },
+      {
+        "id": "r105",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.99
+        },
+        "seconds": 0.615
+      },
+      {
+        "id": "r106",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.603
+      },
+      {
+        "id": "r107",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.635
+      },
+      {
+        "id": "r108",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.667
+      },
+      {
+        "id": "r109",
+        "route": "tool",
+        "category": "messaging",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.657
+      },
+      {
+        "id": "r110",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.725
+      },
+      {
+        "id": "r111",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": true,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.662
+      },
+      {
+        "id": "r112",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.317
+      },
+      {
+        "id": "r113",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.826
+      },
+      {
+        "id": "r114",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.07
+      },
+      {
+        "id": "r115",
+        "route": "tool",
+        "category": "screen_question",
+        "tricky": true,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.1
+        },
+        "seconds": 0.939
+      },
+      {
+        "id": "r116",
+        "route": "tool",
+        "category": "image_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.732
+      },
+      {
+        "id": "r117",
+        "route": "tool",
+        "category": "image_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.5
+        },
+        "seconds": 0.648
+      },
+      {
+        "id": "r118",
+        "route": "tool",
+        "category": "image_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": true,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.608
+      },
+      {
+        "id": "r119",
+        "route": "tool",
+        "category": "image_question",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.609
+      },
+      {
+        "id": "r120",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.688
+      },
+      {
+        "id": "r121",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.64
+      },
+      {
+        "id": "r122",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.733
+      },
+      {
+        "id": "r123",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.843
+      },
+      {
+        "id": "r124",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.641
+      },
+      {
+        "id": "r125",
+        "route": "tool",
+        "category": "system_info",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.75
+      },
+      {
+        "id": "r126",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.868
+      },
+      {
+        "id": "r127",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": true,
+          "confidence": 0.85
+        },
+        "seconds": 1.109
+      },
+      {
+        "id": "r128",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.902
+      },
+      {
+        "id": "r129",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": true,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 1.024
+      },
+      {
+        "id": "r130",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.955
+      },
+      {
+        "id": "r131",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "tool",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.955
+      },
+      {
+        "id": "r132",
+        "route": "tool",
+        "category": "multi_step",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.026
+      },
+      {
+        "id": "r133",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0
+        },
+        "seconds": 1.389
+      },
+      {
+        "id": "r134",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0
+        },
+        "seconds": 1.122
+      },
+      {
+        "id": "r135",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": true,
+        "want_vision": false,
+        "want_browser": true,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.965
+      },
+      {
+        "id": "r136",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0
+        },
+        "seconds": 0.945
+      },
+      {
+        "id": "r137",
+        "route": "tool",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 1.0
+        },
+        "seconds": 0.836
+      },
+      {
+        "id": "r138",
+        "route": "chat",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.9
+        },
+        "seconds": 0.874
+      },
+      {
+        "id": "r139",
+        "route": "chat",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 0.696
+      },
+      {
+        "id": "r140",
+        "route": "chat",
+        "category": "ambiguous",
+        "tricky": false,
+        "want_vision": false,
+        "want_browser": false,
+        "pred": {
+          "route": "chat",
+          "needs_vision": false,
+          "needs_browser": false,
+          "confidence": 0.95
+        },
+        "seconds": 1.174
+      }
+    ],
+    "persona": [
+      {
+        "prompt": "hey timmy",
+        "reply": "Hey there! What can I do for you? \ud83d\ude04",
+        "seconds": 0.59
+      },
+      {
+        "prompt": "I'm so tired of debugging this",
+        "reply": "Oh no! Debugging can be a real drag. Want me to help you track down that pesky error? Just point me at it and I'll dive in with my favorite sarcastic grin. \ud83d\ude04",
+        "seconds": 1.32
+      },
+      {
+        "prompt": "what's a good name for a pet snail?",
+        "reply": "How about \"Slowpoke\"? Or \"Cosmic Cuttle\"? I'm all ears for your pick! \ud83d\udc0c\u2728",
+        "seconds": 0.54
+      },
+      {
+        "prompt": "explain what RAM is like I'm 10",
+        "reply": "RAM is like a super-fast desk where your brain (the computer) keeps all its notes and stuff it can grab right away. Without RAM, you'd have to wait for the whole library to load before you could read anything\u2014slow! So it's that quick-access memory that makes everything feel snappy. Want me to show you how I remember your favorite song?",
+        "seconds": 1.37
+      },
+      {
+        "prompt": "you're kind of slow today huh",
+        "reply": "Haha, I'm just taking my time to be *extra* helpful! What can I do for you? \ud83d\ude04",
+        "seconds": 0.5
+      }
+    ]
+  }
+}

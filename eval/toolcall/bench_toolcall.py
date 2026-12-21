@@ -173,7 +173,7 @@ def write_report(results: list[dict], tag: str = "") -> None:
         by[r["config"]].append(r)
     cats = ["simple", "parallel", "sequential", "no_tool", "edge"]
     lines = [f"# Tool calling — {stamp}", "",
-             "39 cases (`eval/toolcall/cases.yaml`), automatic checks, llama.cpp 1.1.1 router, q8 KV. "
+             "39 cases (`eval/toolcall/cases.yaml`), automatic checks, llama.cpp 1.1.1 router with q8 KV (configs marked @mlx: mlx-vlm 0.8.5 server, 8-bit KV). "
              "Thinking-off configs run each case twice (seeds 42, 43); thinking-on once.", "",
              "| config | overall | " + " | ".join(cats) + " | median s/case | leaked calls | bad JSON |",
              "|---|---|" + "---|" * len(cats) + "---|---|---|"]

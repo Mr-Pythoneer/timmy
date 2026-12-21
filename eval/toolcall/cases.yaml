@@ -45,7 +45,7 @@ cases:
   - {id: s08, cat: simple, prompt: "remind me to call grandma tomorrow at 6pm", expect: [{name: set_reminder, args: {title: "~grandma", when: "re:2026-12-21T18:00"}}]}
   - {id: s09, cat: simple, prompt: "um can you like open the calculator", expect: [{name: open_app, args: {name: "~calculator"}}]}
   - {id: s10, cat: simple, prompt: "what's my battery percentage", expect: [{name: run_shell, args: {command: "re:pmset|ioreg|system_profiler SPPowerDataType"}}]}
-  - {id: s11, cat: simple, prompt: "Pause the music", expect: [{name: applescript, args: {script: "re:(?i)tell application \"(Music|Spotify)\".*pause"}}]}
+  - {id: s11, cat: simple, prompt: "Pause the music", expect: [{name: applescript, args: {script: "re:(?is)tell application \"(Music|Spotify)\".*pause"}}]}
   - {id: s12, cat: simple, prompt: "List the files in the folder named \"My Project\" inside my workspace", expect: [{name: fs_list, args: {path: "re:timmy-workspace/My Project"}}]}
 
   # ---------- parallel: two independent calls in ONE turn ----------

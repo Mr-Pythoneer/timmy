@@ -1,0 +1,46 @@
+[project]
+name = "timmy-core"
+version = "0.1.0"
+description = "Timmy AI core: router, agent loop, tools, model manager"
+authors = [
+    { name = "Mr_Pythoneer", email = "249587017+Mr-Pythoneer@users.noreply.github.com" }
+]
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "httpx>=0.29.0",
+    "psutil>=7.2.2",
+    "pyyaml>=6.0.5",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+browser = [
+    "playwright>=1.66.1",
+    "trafilatura>=2.4.0",
+]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+]
+mlx = [
+    "mlx-lm>=0.32.2",
+    "mlx-vlm>=0.8.5",
+]
+tools = [
+    "mcp>=2.4.0",
+]
+voice = [
+    "kokoro-onnx>=0.6.1",
+    "soundfile>=0.14.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[project.scripts]
+timmy-core = "timmy_core.cli:main"

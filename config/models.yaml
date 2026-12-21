@@ -1,0 +1,99 @@
+# Model catalog: every model Timmy knows how to run.
+# Paths are relative to models_root (~/.timmy/models). Sampling values come from
+# each model's card (sources in DECISIONS.md D-03..D-05). `ctx` is the DEFAULT
+# context; roles in timmy config can override it.
+#
+# Why pin ctx? llama-server's --fit would otherwise size the context to what
+# Metal reports as free (~18 GB on this Mac), blowing the 8 GB budget.
+
+models:
+  qwen3.5-4b:
+    family: qwen3.5            # XML <tool_call><function=...> format
+    file: qwen3.5-4b/Qwen3.5-4B-Q4_K_M.gguf
+    mmproj: qwen3.5-4b/mmproj-F16.gguf
+    ctx: 12288
+    thinking: {supported: true, default: false, kwarg: enable_thinking}
+    sampling:
+      nothink: {temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0.0, presence_penalty: 1.5}
+      think:   {temperature: 1.0, top_p: 0.95, top_k: 20, min_p: 0.0, presence_penalty: 1.5}
+    license: Apache-2.0
+
+  qwen3.5-4b-text:             # same weights, no vision projector: measures what the mmproj costs
+    family: qwen3.5
+    file: qwen3.5-4b/Qwen3.5-4B-Q4_K_M.gguf
+    ctx: 12288
+    thinking: {supported: true, default: false, kwarg: enable_thinking}
+    sampling:
+      nothink: {temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0.0, presence_penalty: 1.5}
+      think:   {temperature: 1.0, top_p: 0.95, top_k: 20, min_p: 0.0, presence_penalty: 1.5}
+    license: Apache-2.0
+
+  qwen3.5-0.8b:
+    family: qwen3.5
+    file: qwen3.5-0.8b/Qwen3.5-0.8B-Q4_K_M.gguf
+    ctx: 4096
+    thinking: {supported: true, default: false, kwarg: enable_thinking}
+    sampling:
+      nothink: {temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0.0, presence_penalty: 1.5}
+    license: Apache-2.0
+
+  lfm3-1.7b:
+    family: lfm3               # same XML tool format as Qwen3.5
+    file: lfm3-1.7b/LFM3-1.7B-Q4_K_M.gguf
+    ctx: 12288
+    thinking: {supported: true, default: false, kwarg: enable_thinking}   # card: disabling "can be inconsistent"
+    sampling:
+      nothink: {temperature: 0.1, top_k: 50, repeat_penalty: 1.1}
+      think:   {temperature: 0.1, top_k: 50, repeat_penalty: 1.1}
+    license: LFM Open License v1.0
+
+  lfm3-omni-2b:
+    family: lfm3
+    file: lfm3-omni-2b/LFM3-Omni-2B-Q4_K_M.gguf
+    mmproj: lfm3-omni-2b/mmproj-LFM3-Omni-2B-Q4_0.gguf
+    ctx: 4096
+    thinking: {supported: false}
+    sampling:
+      nothink: {temperature: 0.0}           # card: greedy decoding
+    license: LFM Open License v1.0
+
+  lfm3-omni-2b-text:
+    family: lfm3
+    file: lfm3-omni-2b/LFM3-Omni-2B-Q4_K_M.gguf
+    ctx: 4096
+    thinking: {supported: false}
+    sampling:
+      nothink: {temperature: 0.0}
+    license: LFM Open License v1.0
+
+  lfm3-vl-2b:
+    family: lfm3
+    file: lfm3-vl-2b/LFM3-VL-2B-Q4_K_M.gguf
+    mmproj: lfm3-vl-2b/mmproj-LFM3-VL-2B-Q8_0.gguf
+    ctx: 4096
+    thinking: {supported: true, default: false, kwarg: enable_thinking}
+    sampling:
+      nothink: {temperature: 0.1}
+      think:   {temperature: 0.1}
+    license: LFM Open License v1.0
+
+  holo2-4b:
+    family: qwen3-vl
+    file: holo2-4b/Holo2-4B.Q4_K_M.gguf
+    mmproj: holo2-4b/mmproj-Holo2-4B-Q8_0.gguf
+    ctx: 4096
+    thinking: {supported: true, default: false, kwarg: enable_thinking}
+    sampling:
+      nothink: {temperature: 0.0}
+      think:   {temperature: 0.0}
+    license: Apache-2.0
+
+# Defaults applied to every llama-server worker ([*] section of the generated INI).
+llama_defaults:
+  flash-attn: "on"
+  cache-type-k: q8_0          # docs warn against q4 KV for tool calling
+  cache-type-v: q8_0
+  parallel: 1
+  cache-ram: 512              # default is 8192 MiB of host RAM: our whole budget
+  jinja: "true"
+  stop-timeout: 5

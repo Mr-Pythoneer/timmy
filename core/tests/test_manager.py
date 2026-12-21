@@ -1,0 +1,130 @@
+"""ModelManager rules, tested with a fake backend (no real models, runs in < 1 s)."""
+from __future__ import annotations
+
+import pytest
+
+from timmy_core.config import load_config
+from timmy_core.models.llamacpp import write_presets
+from timmy_core.models.manager import BudgetError, ModelManager
+
+GB = 1_000_000_000
+
+
+class FakeBackend:
+    name = "fake"
+
+    def __init__(self, sizes):
+        self.sizes, self.live, self.calls, self.stopped = sizes, set(), [], False
+
+    async def load(self, m):
+        self.calls.append(("load", m)); self.live.add(m)
+
+    async def unload(self, m):
+        self.calls.append(("unload", m)); self.live.discard(m)
+
+    async def stop(self):
+        self.stopped = True
+
+    def model_footprint(self, m):
+        return self.sizes[m] if m in self.live else 0
+
+
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+
+def make(tmp_path, sizes, budget_gb=8, available=20 * GB, throttle=None, roles=None):
+    cfg = load_config(user_path=tmp_path / "none.yaml", overrides={
+        "paths": {"home": str(tmp_path)},
+        "resources": {"ram_budget_gb": budget_gb, "safety_margin_gb": 1.5},
+        "roles": roles or {
+            "tool": {"model": "qwen3.5-4b", "idle_unload_min": 5},
+            "vision": {"model": "same-as-tool", "idle_unload_min": 5},
+            "chat": {"model": "qwen3.5-0.8b", "idle_unload_min": 15},
+        },
+    })
+    be = FakeBackend(sizes)
+    clock = Clock()
+    mgr = ModelManager(cfg, be, available_fn=lambda: available,
+                       throttle_fn=throttle or (lambda: {}), clock=clock)
+    mgr._sizes = dict(sizes)  # pretend these were measured before
+    return mgr, be, clock
+
+
+async def test_lazy_load_and_vision_shares_tool_model(tmp_path):
+    mgr, be, _ = make(tmp_path, {"qwen3.5-4b": 4 * GB, "qwen3.5-0.8b": 1 * GB})
+    assert be.calls == []                                  # nothing loads up front
+    assert await mgr.ensure("tool") == "qwen3.5-4b"
+    assert await mgr.ensure("vision") == "qwen3.5-4b"      # shared: no second load
+    assert be.calls == [("load", "qwen3.5-4b")]
+
+
+async def test_lru_unload_when_over_budget(tmp_path):
+    mgr, be, clock = make(tmp_path, {"qwen3.5-4b": 4 * GB, "qwen3.5-0.8b": 1 * GB, "holo2-4b": 3.5 * GB},
+                          roles={"tool": {"model": "qwen3.5-4b"}, "chat": {"model": "qwen3.5-0.8b"},
+                                 "vision": {"model": "holo2-4b"}})
+    await mgr.ensure("chat"); clock.t = 10
+    await mgr.ensure("tool"); clock.t = 20               # 5 GB used
+    await mgr.ensure("vision")                           # +3.5 GB > 8 GB: evict LRU = chat
+    assert ("unload", "qwen3.5-0.8b") in be.calls
+    assert set(mgr.loaded) == {"qwen3.5-4b", "holo2-4b"}
+
+
+async def test_busy_model_is_never_evicted(tmp_path):
+    mgr, be, _ = make(tmp_path, {"qwen3.5-4b": 5 * GB, "holo2-4b": 4 * GB},
+                      roles={"tool": {"model": "qwen3.5-4b"}, "vision": {"model": "holo2-4b"}})
+    await mgr.ensure("tool")
+    async with mgr.use("qwen3.5-4b"):
+        with pytest.raises(BudgetError):
+            await mgr.ensure("vision")
+    assert ("unload", "qwen3.5-4b") not in be.calls
+
+
+async def test_respects_macos_free_memory(tmp_path):
+    # Plenty of Timmy budget, but the Mac only has 3 GB free (e.g. LM Studio holds a model).
+    mgr, _, _ = make(tmp_path, {"qwen3.5-4b": 4 * GB}, available=3 * GB)
+    with pytest.raises(BudgetError, match="not enough free memory"):
+        await mgr.ensure("tool")
+
+
+async def test_refuses_model_bigger_than_budget(tmp_path):
+    mgr, _, _ = make(tmp_path, {"qwen3.5-4b": 9 * GB})
+    with pytest.raises(BudgetError, match="more than the whole budget"):
+        await mgr.ensure("tool")
+
+
+async def test_idle_unload_then_router_stops(tmp_path):
+    mgr, be, clock = make(tmp_path, {"qwen3.5-4b": 4 * GB, "qwen3.5-0.8b": 1 * GB})
+    await mgr.ensure("tool"); await mgr.ensure("chat")
+    clock.t = 5 * 60 + 1                                  # tool idle > 5 min, chat < 15 min
+    await mgr.reap_idle()
+    assert set(mgr.loaded) == {"qwen3.5-0.8b"}
+    clock.t = 15 * 60 + 2
+    await mgr.reap_idle()
+    assert mgr.loaded == {} and not be.stopped           # router waits a little longer
+    clock.t += 61
+    await mgr.reap_idle()
+    assert be.stopped                                     # idle Timmy = no model server at all
+
+
+async def test_low_power_halves_idle_timer(tmp_path):
+    mgr, _, clock = make(tmp_path, {"qwen3.5-4b": 4 * GB}, throttle=lambda: {"low_power": True})
+    await mgr.ensure("tool")
+    assert mgr.idle_limit("qwen3.5-4b") == 150            # 5 min / 2
+
+
+async def test_presets_ini_pins_context_and_thinking_off(tmp_path):
+    cfg = load_config(user_path=tmp_path / "none.yaml")
+    ini = write_presets(cfg, tmp_path / "models.ini").read_text()
+    assert "cache-ram = 512" in ini and "cache-type-k = q8_0" in ini
+    if (cfg.models_root / cfg.model("qwen3.5-4b")["file"]).exists():
+        sect = ini.split("[qwen3.5-4b]")[1].split("\n[")[0]
+        assert "ctx-size = 12288" in sect
+        assert '"enable_thinking": false' in sect
+        assert "mmproj = " in sect
+        text = ini.split("[qwen3.5-4b-text]")[1].split("\n[")[0]
+        assert "no-mmproj = true" in text

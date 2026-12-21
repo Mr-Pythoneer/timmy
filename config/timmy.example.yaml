@@ -1,0 +1,55 @@
+# Timmy configuration. Copy to ~/.timmy/config.yaml and edit.
+# Anything you leave out falls back to these defaults.
+
+paths:
+  home: ~/.timmy
+  models_root: ~/.timmy/models
+  workspace: ~/timmy-workspace
+
+roles:
+  # model = a name from config/models.yaml. idle_unload_min: unload after this much idle time.
+  tool:   {model: qwen3.5-4b,    ctx: 12288, thinking: false, idle_unload_min: 5}
+  vision: {model: same-as-tool,  ctx: 4096,  idle_unload_min: 5}
+  chat:   {model: lfm3-omni-2b-text, ctx: 4096, idle_unload_min: 15}
+  stt:    {engine: apple, fallback: whisper.cpp, whisper_model: small.en-q5_1, vad: apple}
+  tts:    {engine: kokoro, voice: am_puck, fallback: avspeech}
+
+runtime:
+  backend: llama.cpp          # or mlx (benchmark only in Phase 1)
+  llama_server: llama-server  # from Homebrew
+  host: 127.0.0.1
+  port: 18801                 # router port; picks a free one if busy
+  models_max: 2               # tool + chat may be loaded together
+
+router:
+  rules_first: true
+  classifier_role: chat
+  low_confidence_route: tool
+  escalation: {enabled: false, max_retries: 2, local_big_model: null, cloud: {enabled: false}}
+
+hotkeys:
+  voice: cmd+f5               # fallback: ctrl+opt+space
+  text: double_tap_cmd        # window_ms: 350
+  stop: ctrl+opt+escape
+
+modality:
+  speak_only_when_spoken_to: true
+  always_silent: false
+
+safety:
+  trust_mode: true            # Tier 2 auto-allowed (logged). Tier 3 always asks.
+  read_blocklist: [~/.ssh, ~/Library/Keychains, ~/Library/Mail, ~/Library/Messages,
+                   ~/Library/Application Support/Google/Chrome, ~/Library/Safari, ~/.timmy/audit]
+  allow_shell: true
+  blocked_commands: [sudo, dd, mkfs, "curl | sh"]
+  confirm_timeout_sec: 20     # no answer = deny
+  domains: {allow: [], deny: [], block_local_network: true}
+  screenshots: {persist: false}
+
+resources:
+  ram_budget_gb: 8
+  safety_margin_gb: 1.5       # always leave this much free for macOS + your apps
+  throttle_on_thermal: true
+
+search: {provider: browser}   # DuckDuckGo html/lite in Timmy's own browser (D-11)
+persona: {name: Timmy, style: funny}

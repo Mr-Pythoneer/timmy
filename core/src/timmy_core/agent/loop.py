@@ -26,6 +26,19 @@ Phase 3 (docs/phase3-contracts.md, "Agent loop additions"):
 - ``ctx.extras["models"] = (manager, backend)`` for the look tool, and the browser
   session in ``ctx.extras["browser"]`` is closed when the run ends.
 
+Phase 4 (docs/phase4-contracts.md §4, skills and MCP drawers):
+- ``skills``: a ``SkillManager`` (or True/False/None). None means on when the
+  registry is in use and ``skills.enabled`` isn't false, off with injected tools.
+- When on, ``activate_skill`` and ``find_tools`` are always offered: they take two
+  of the 10 slots (7 core tools + 2 meta + final_answer), and the skill catalog goes
+  in the system prompt. The catalog and the two meta schemas get their own token
+  allowance on top of SYSTEM_PROMPT_LIMIT (``skills.prompt_allowance``, default 450,
+  0 = strict), so core tools keep the budget they had; when trimming is needed,
+  core tools go lowest-priority first and the meta tools never do.
+- A skill's tools come in through ``data["suggest_tools"]`` → ``_offer_more``. A call
+  to a tool of a built-in skill that isn't open yet (``calc``) opens it first.
+- ``ctx.extras["skills"]`` holds the manager; its MCP servers stop when the run ends.
+
 The safety and tools modules are written in parallel. Their names are imported
 from the contract; if they can't be imported, small stand-ins with the same shape
 are used so the loop stays testable. The CLI refuses to run without the real ones
@@ -46,8 +59,8 @@ from types import SimpleNamespace
 from typing import Any, Callable
 
 from .prompt import (ACT_PROMPT, CHARS_PER_TOKEN, FINAL_ANSWER_SCHEMA, LOOP_NOTE, NUDGE_NOTE, PLAN_PROMPT,
-                     REPLAN_NOTE, SYSTEM_PROMPT_LIMIT, build_system_prompt, is_multi_step, pick_categories,
-                     system_tokens)
+                     REPLAN_NOTE, SYSTEM_PROMPT_LIMIT, build_system_prompt, estimate_tokens, is_multi_step,
+                     pick_categories, system_tokens)
 
 # ---------- contract imports (with stand-ins) ----------
 try:
@@ -140,6 +153,7 @@ def truncate(text: str, cap: int) -> str:
 
 
 _THINK = re.compile(r"<think>.*?</think>\s*", re.S)
+_META = ("activate_skill", "find_tools")    # always offered when skills are on (never trimmed)
 
 
 class Agent:
@@ -151,7 +165,7 @@ class Agent:
                  think_on_error: bool | None = None, tools: list | None = None, tool_ctx: Any = None,
                  bridge: Any = None, session: str | None = None, clock: Callable[[], float] = time.monotonic,
                  strict_untrusted: bool = False, tool_output_cap: int = 6000, max_tokens: int = 1536,
-                 plan: bool | None = None, takeover_broker: Any = None):
+                 plan: bool | None = None, takeover_broker: Any = None, skills: Any = None):
         self.cfg, self.backend, self.manager = cfg, backend, manager
         self.policy, self.audit, self.broker = policy, audit, broker
         self.workspace = Path(workspace).expanduser()
@@ -174,6 +188,50 @@ class Agent:
         confirm = (getattr(cfg, "data", {}) or {}).get("safety", {}) or {}
         self.confirm_timeout_s = float(confirm.get("confirm_timeout_sec", 20))
         self.takeover_broker = takeover_broker
+        self.skills = self._make_skills(skills)
+
+    # ---------- skills ----------
+    def _make_skills(self, skills: Any) -> Any:
+        if skills is None:
+            if self._injected_tools is not None:
+                return None
+            try:
+                from ..skills import skills_enabled
+                skills = skills_enabled(self.cfg)
+            except Exception:
+                return None
+        if skills is False:
+            return None
+        if skills is True:
+            try:
+                from ..skills import SkillManager
+                skills = SkillManager.from_config(self.cfg)
+            except Exception as e:  # no skills is better than no agent
+                self._skills_error = repr(e)
+                return None
+        try:
+            skills.on_event = lambda kind, data: self._emit(kind, **data)
+            skills.offered = lambda: {t.name for t in getattr(self, "_offered", [])}
+        except Exception:
+            pass
+        return skills
+
+    def _essential(self) -> list[Any]:
+        """The tools offered every turn besides final_answer: activate_skill and find_tools when skills are on."""
+        if self.skills is None:
+            return []
+        try:
+            return list(self.skills.meta_tools().values())
+        except Exception:
+            return []
+
+    async def _close_skills(self) -> None:
+        if self.skills is None:
+            return
+        try:
+            await self.skills.close()
+        except Exception as e:  # a stuck MCP server must not hide the answer
+            self._emit("error", where="skills_close", error=repr(e))
 
     # ---------- helpers ----------
     def _emit(self, kind: str, **data: Any) -> None:
@@ -210,6 +268,8 @@ class Agent:
                                             workspace=self.workspace, dry_run=self.dry_run, bridge=self.bridge,
                                             session=self.session)
         self._extras()["models"] = (self.manager, self.backend)   # the look tool uses the vision role
+        if self.skills is not None:
+            self._extras()["skills"] = self.skills
         return self._ctx
 
     def _extras(self) -> dict:
@@ -226,9 +286,21 @@ class Agent:
 
     def _all_tools(self) -> dict[str, Any]:
         if self._injected_tools is not None:
-            return {t.name: t for t in self._injected_tools}
-        from ..tools import ALL_TOOLS
-        return dict(ALL_TOOLS)
+            pool = {t.name: t for t in self._injected_tools}
+        else:
+            from ..tools import ALL_TOOLS
+            pool = dict(ALL_TOOLS)
+        if self.skills is None:
+            for n in _META:
+                if self._injected_tools is None:
+                    pool.pop(n, None)
+            return pool
+        try:
+            extra = self.skills.tools()      # bound meta tools + the tools of active skills
+        except Exception:
+            extra = {}
+        pool.update(extra)
+        return pool
 
     def _select_tools(self, request: str) -> list[Any]:
         """At most 10 tools for this request, final_answer always among them. Web tools go first when picked."""
@@ -263,24 +335,30 @@ class Agent:
                 self._final_schema = fin.schema()   # the registry's own wording, if it has one
             except Exception:
                 pass
-        chosen = [t for t in chosen if t.name != "final_answer"]
+        chosen = [t for t in chosen if t.name != "final_answer" and t.name not in _META]
         if not [t for t in chosen if getattr(t, "category", "") != "meta"]:   # nothing useful matched: widen
             pool = self._injected_tools if self._injected_tools is not None else self._all_tools().values()
-            chosen = [t for t in pool if getattr(t, "category", "os") in self.categories and t.name != "final_answer"]
-        return chosen[:9]   # + final_answer = 10
+            chosen = [t for t in pool if getattr(t, "category", "os") in self.categories
+                      and t.name != "final_answer" and t.name not in _META]
+        ess = self._essential()
+        return chosen[:9 - len(ess)] + ess   # + final_answer = 10
 
     def _offer_more(self, names: list[str]) -> None:
-        """A tool result asked for tools that aren't offered (e.g. look on a canvas page): swap them in for the
-        lowest-priority offered tools, keep the 10-tool cap, and refresh the system prompt."""
-        pool = {t.name: t for t in (self._injected_tools or self._all_tools().values())}
-        want = [pool[n] for n in names if n in pool and pool[n] not in self._offered]
+        """A tool result asked for tools that aren't offered (e.g. look on a canvas page, or an activated skill's
+        tools): swap them in for the lowest-priority offered tools, keep the 10-tool cap and the meta tools,
+        and refresh the system prompt."""
+        pool = self._all_tools()
+        ess = self._essential()
+        offered = {t.name for t in self._offered}
+        want = [pool[n] for n in dict.fromkeys(names) if n in pool and n not in offered and n not in _META]
         if not want:
             return
+        room = 9 - len(ess)
+        want = want[:room]
         keep = [t for t in self._offered if t.name in {"browser_open", "browser_snapshot", "browser_click",
                                                         "browser_read", "browser_type"}]
-        rest = [t for t in self._offered if t not in keep]
-        room = 9 - len(keep) - len(want)
-        self._offered = keep + want + rest[:max(0, room)]
+        rest = [t for t in self._offered if t not in keep and t not in ess]
+        self._offered = (want + keep + rest)[:room] + ess
         try:
             self.messages[0] = {"role": "system", "content": self._system_prompt()}
         except Exception:
@@ -292,13 +370,38 @@ class Agent:
 
     def _system_prompt(self) -> str:
         persona = ((getattr(self.cfg, "data", {}) or {}).get("persona") or {}).get("name", "Timmy")
+        skills_text = ""
+        if self.skills is not None:
+            try:
+                skills_text = self.skills.catalog_text()
+            except Exception as e:
+                self._emit("error", where="skills_catalog", error=repr(e))
+        ess = self._essential()
+        limit = SYSTEM_PROMPT_LIMIT + self._skills_allowance(skills_text, ess)
         while True:
             names = [t.name for t in self._offered] + ["final_answer"]
             prompt = build_system_prompt(workspace=self.workspace, tool_names=names, persona=persona,
-                                         dry_run=self.dry_run)
-            if system_tokens(prompt, self._schemas()) < SYSTEM_PROMPT_LIMIT or len(self._offered) <= 3:
+                                         dry_run=self.dry_run, skills_text=skills_text)
+            core = [t for t in self._offered if t not in ess]
+            if system_tokens(prompt, self._schemas()) < limit or len(core) <= 3:
                 return prompt
-            self._offered = self._offered[:-1]   # lowest priority goes first
+            drop = core[-1]                       # lowest priority goes first; the meta tools stay
+            self._offered = [t for t in self._offered if t is not drop]
+
+    def _skills_allowance(self, skills_text: str, ess: list[Any]) -> int:
+        """Extra system-turn tokens for the skill catalog and the two meta tools, so turning skills on doesn't
+        squeeze core tools out (measured: inside a flat 1,500 a web request lost web_search and a UI request
+        lost ui_act). Capped by ``skills.prompt_allowance`` (default 450; 0 = the strict Phase 2 limit)."""
+        if self.skills is None:
+            return 0
+        sc = ((getattr(self.cfg, "data", {}) or {}).get("skills") or {})
+        try:
+            cap = int(sc.get("prompt_allowance", 450))
+        except (TypeError, ValueError):
+            cap = 450
+        need = (estimate_tokens(skills_text) if skills_text else 0) + sum(
+            estimate_tokens(json.dumps(t.schema(), ensure_ascii=False)) for t in ess)
+        return max(0, min(cap, need))
 
     def _ctx_tokens(self) -> int:
         try:
@@ -426,6 +529,7 @@ class Agent:
             return self._stopped("error", f"internal error: {e}")
         finally:
             await self._close_browser()
+            await self._close_skills()
 
     async def _close_browser(self) -> None:
         """The browser session lives for one run: close it (and drop it, so the next run starts fresh)."""
@@ -441,6 +545,8 @@ class Agent:
             self._emit("error", where="browser_close", error=repr(e))
 
     async def _run(self, request: str) -> FinalAnswer:
+        if getattr(self, "_skills_error", None):
+            self._emit("error", where="skills", error=f"skills are off for this run: {self._skills_error}")
         self._tool_context()   # ctx.extras["models"] is set before any tool runs
         self.model = await self.manager.ensure("tool")
         self._final_schema = FINAL_ANSWER_SCHEMA
@@ -572,6 +678,8 @@ class Agent:
             raise
         self.steps += 1
         tool = self._all_tools().get(name)
+        if tool is None and self.skills is not None:
+            tool = await self._open_owner(name)
         plain = ""
         if tool is not None:
             try:
@@ -584,7 +692,13 @@ class Agent:
             self._audit_skip(cid, name, args, "agent.unknown_tool", f"no tool called {name!r}")
             self._had_error = self._think_next = True
             known = ", ".join(t.name for t in self._offered)
-            return f"ERROR: there is no tool called {name!r}. Available: {known}, final_answer.", False
+            owner = None
+            try:
+                owner = self.skills.owner_of(name) if self.skills is not None else None
+            except Exception:
+                pass
+            hint = f" It belongs to the {owner!r} skill: call activate_skill with name={owner!r} first." if owner else ""
+            return f"ERROR: there is no tool called {name!r}.{hint} Available: {known}, final_answer.", False
 
         # 2) Loop detection: identical call back to back.
         sig = name + json.dumps(args, sort_keys=True)
@@ -710,6 +824,26 @@ class Agent:
         if note:
             text = f"{text}\n{note}"
         return text, ok
+
+    async def _open_owner(self, name: str) -> Any:
+        """The model called a tool of a built-in skill that isn't open (e.g. calc): open that skill (Tier 0,
+        audited and shown as an event), then return the tool. User skills are never opened implicitly."""
+        try:
+            owner = self.skills.owner_of(name)
+            skill = self.skills.catalog.get(owner) if owner else None
+            if skill is None or not skill.builtin:
+                return None
+            res = await self.skills.activate(owner)
+        except Exception as e:
+            self._emit("error", where="skill_auto_open", tool=name, error=repr(e))
+            return None
+        if not getattr(res, "ok", False):
+            return None
+        self._audit("skill", tool=name, skill=owner, summary=f"opened the {owner} skill for {name}")
+        self._emit("skill_auto_opened", tool=name, skill=owner)
+        data = getattr(res, "data", None) or {}
+        self._offer_more(list(data.get("suggest_tools") or []))
+        return self._all_tools().get(name)
 
     def _decide(self, tool: Any, name: str, args: dict, ctx: Any) -> tuple[Any, Any]:
         try:

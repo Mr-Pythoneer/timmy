@@ -200,6 +200,8 @@ SAMPLE_ARGS = {
     "browser_download": {"ref_or_url": "https://example.com/a.pdf"},
     "web_search": {"query": "snails"},
     "look": {"question": "what is on screen?"},
+    "activate_skill": {"name": "math"},
+    "find_tools": {"query": "clipboard"},
 }
 
 CONTRACT_NAMES = {
@@ -210,6 +212,7 @@ CONTRACT_NAMES = {
     "browser_open", "browser_snapshot", "browser_read", "browser_click", "browser_type", "browser_press",
     "browser_scroll", "browser_back", "browser_tabs", "browser_wait_for", "browser_screenshot",
     "browser_download", "web_search", "look",
+    "activate_skill", "find_tools",     # Phase 4: skill drawers
 }
 
 

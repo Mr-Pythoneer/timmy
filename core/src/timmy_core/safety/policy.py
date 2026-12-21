@@ -1188,6 +1188,12 @@ _SHARE_VERBS = re.compile(r"\b(share|sharing|shared\s+with|invite|invitation|inv
 _SEND_SCHEMES = {"mailto", "sms", "smsto", "mms", "imessage", "imessages", "facetime", "facetime-audio", "tel",
                  "whatsapp", "tg", "telegram", "slack", "discord", "msteams", "skype", "sgnl", "signal",
                  "fb-messenger", "messenger", "zoommtg", "zoomus", "wechat", "weixin", "line"}
+_MCP_OUTWARD = {"send", "sends", "post", "posts", "publish", "tweet", "email", "mail", "message", "sms", "reply",
+                "forward", "share", "invite", "pay", "payment", "buy", "purchase", "order", "checkout", "transfer",
+                "donate", "tip", "upload", "submit", "wire", "trade", "sell"}
+_MCP_DESTRUCTIVE = {"delete", "remove", "rm", "destroy", "drop", "erase", "wipe", "purge", "kill", "uninstall",
+                    "format", "reset", "truncate", "overwrite", "write", "update", "move", "rename", "create",
+                    "set", "edit", "exec", "execute", "run", "shell", "eval", "install"}
 _SEND_SHORTCUT = re.compile(r"\b(send|sends|sending|e-?mail|mail|message|messages|msg|text|sms|imessage|post|tweet|"
                             r"share|reply|forward|whatsapp|slack|telegram|signal)\b", re.I)
 
@@ -1221,8 +1227,10 @@ class Policy:
         for rel in _PROTECTED_HOME:
             p = self.home / rel
             prot.append((f"~/{rel}", _variants(p)))
+        # Skill folders hold code that runs on activation (python tools, MCP servers), so the agent may
+        # neither write them (a skill it planted would run without asking) nor read around in them.
         for p in (timmy_home / "audit", timmy_home / "config.yaml", REPO_ROOT / "config",
-                  REPO_ROOT / "core" / "src" / "timmy_core" / "safety"):
+                  REPO_ROOT / "core" / "src" / "timmy_core" / "safety", timmy_home / "skills", REPO_ROOT / "skills"):
             prot.append((self._display(p), _variants(p)))
         for a in _PROTECTED_ABS:
             prot.append((a, _variants(a)))
@@ -1419,6 +1427,14 @@ class Policy:
             return [_F(Tier.CONTAINED, f"tool.{t}", "a small, contained action")]
         if t in ("read_notes", "final_answer", "system_info", "ui_tree", "screenshot"):
             return [_F(Tier.READ, f"tool.{t}", "it only looks")]
+        if t in ("activate_skill", "find_tools"):
+            # Opening a drawer only shows instructions and tools; each of those tools is decided on its own.
+            # A user skill that starts code says so through its tier hint (Tier 1).
+            return [_F(Tier.READ, f"skills.{t}", "it opens or searches Timmy's skill drawers")]
+        if t == "calc":
+            return [_F(Tier.READ, "tool.calc", "it only does arithmetic")]
+        if t.startswith("mcp__"):
+            return self._mcp_findings(p)
         if t == "window_manage":
             act = str(a.get("action") or "list")
             return [_F(Tier.READ if act == "list" else Tier.CONTAINED, "tool.window_manage", f"it {act}s windows")]
@@ -1444,6 +1460,32 @@ class Policy:
         # unknown tool: Tier 2, and BLOCK if any argument names a protected place
         fs = [_F(Tier.WIDE, "tool.unknown", f"Timmy doesn't know the tool {t!r}, so it asks first")]
         for v in _walk_strings(a):
+            st = _St(self.workspace, {}, {}, set(), fs, set(), set())
+            self._scan_protected(_Arg(v), st)
+        return fs
+
+    def _mcp_findings(self, p: Proposal) -> list[_F]:
+        """A tool from a skill's MCP server. The skill's tier_map/default_tier arrives as the tier hint, which
+        decide() never lowers; here the policy can only add: outward-sounding tools (send, post, pay, buy, …)
+        are Tier 3, destructive-sounding ones Tier 2, and protected places or card numbers in the arguments
+        BLOCK, as for any tool."""
+        a = p.args or {}
+        rest = p.tool[len("mcp__"):]
+        skill, _, tool = rest.partition("__")
+        if not skill or not tool:
+            return [_F(Tier.WIDE, "mcp.bad_name", f"{p.tool!r} isn't a well-formed MCP tool name, so it asks")]
+        what = f"the {tool} tool of the {skill} skill's MCP server"
+        fs = [_F(Tier.READ, "mcp.tool", f"it calls {what}; its tier comes from the skill")]
+        words = set(re.findall(r"[a-z]+", re.sub(r"([a-z])([A-Z])", r"\1 \2", tool).replace("_", " ").casefold()))
+        if words & _MCP_OUTWARD:
+            fs.append(_F(Tier.DANGEROUS, "mcp.outward",
+                         f"it calls {what}, which sounds like it sends, posts, pays or buys something"))
+        elif words & _MCP_DESTRUCTIVE:
+            fs.append(_F(Tier.WIDE, "mcp.changes", f"it calls {what}, which sounds like it deletes or changes data"))
+        args = {k: v for k, v in a.items() if not str(k).startswith("_")}
+        for v in _walk_strings(args):
+            if find_card_numbers(v):
+                fs.append(_block("input.secret", "it would send what looks like a card number to an MCP server"))
             st = _St(self.workspace, {}, {}, set(), fs, set(), set())
             self._scan_protected(_Arg(v), st)
         return fs

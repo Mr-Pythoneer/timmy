@@ -62,5 +62,12 @@ browser:                      # Timmy's own Chromium (profile ~/.timmy/browser);
   strict_allowlist: false     # true = only hosts in safety.domains.allow
   max_download_mb: 200
 
+skills:                       # Agent Skills drawers + MCP (D-12, Phase 4 contract §4)
+  enabled: true               # activate_skill + find_tools always offered; catalog in the system prompt
+  catalog_tokens: 250         # catalog budget; above it the lines shorten, then only names are listed
+  prompt_allowance: 450       # extra system-turn tokens for catalog + meta tools (0 = strict 1,500 total)
+  mcp_idle_s: 120             # an MCP server started by a skill stops after this long unused (and at run end)
+  extra_dirs: []              # more skill folders, after <repo>/skills and ~/.timmy/skills
+
 search: {provider: browser}   # DuckDuckGo html/lite in Timmy's own browser (D-11)
 persona: {name: Timmy, style: funny}

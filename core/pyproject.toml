@@ -8,6 +8,7 @@ authors = [
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "httpx>=0.29.0",
+    "mcp>=2.4.0",
     "playwright>=1.66.1",
     "psutil>=7.2.2",
     "pyyaml>=6.0.5",
@@ -32,6 +33,7 @@ mlx = [
     "mlx-lm>=0.32.2",
     "mlx-vlm>=0.8.5",
 ]
+# kept so `uv run --group tools` still works; mcp is a main dependency since Phase 4 (skill drawers)
 tools = [
     "mcp>=2.4.0",
 ]

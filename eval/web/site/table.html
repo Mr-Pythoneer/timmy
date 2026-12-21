@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Town statistics - Fernhill</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="site"><a class="brand" href="/">Fernhill</a></header>
+<main>
+<h1>Towns of the Fern Valley</h1>
+<p>Click a column heading to sort by it. Click again to reverse the order.</p>
+<table id="towns">
+  <thead><tr>
+    <th><button data-col="0" data-type="text">Town</button></th>
+    <th><button data-col="1" data-type="num">Population</button></th>
+    <th><button data-col="2" data-type="num">Area (km²)</button></th>
+    <th><button data-col="3" data-type="num">Founded</button></th>
+  </tr></thead>
+  <tbody>
+    <tr><td>Millbrook</td><td>88,410</td><td>212.6</td><td>1406</td></tr>
+    <tr><td>Old Wexley</td><td>23,905</td><td>64.0</td><td>1132</td></tr>
+    <tr><td>Fenmarch</td><td>57,200</td><td>980.4</td><td>1588</td></tr>
+    <tr><td>Carrow Heath</td><td>9,870</td><td>41.3</td><td>1710</td></tr>
+    <tr><td>Harrowgate Bay</td><td>412,300</td><td>377.9</td><td>1261</td></tr>
+    <tr><td>Stillwater</td><td>131,045</td><td>155.2</td><td>1802</td></tr>
+    <tr><td>Ashby Cross</td><td>4,412</td><td>18.7</td><td>1349</td></tr>
+    <tr><td>Kestrel Point</td><td>76,980</td><td>509.1</td><td>1876</td></tr>
+    <tr><td>Brindle</td><td>15,660</td><td>88.8</td><td>1195</td></tr>
+    <tr><td>Yarrow Fields</td><td>201,733</td><td>246.0</td><td>1924</td></tr>
+  </tbody>
+</table>
+</main>
+<script>
+(function () {
+  var tbody = document.querySelector("#towns tbody"), state = {col: -1, dir: 1};
+  function val(td, type) { var t = td.textContent.replace(/,/g, ""); return type === "num" ? parseFloat(t) : t; }
+  document.querySelectorAll("#towns th button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var col = +b.dataset.col, type = b.dataset.type;
+      state.dir = state.col === col ? -state.dir : (type === "num" ? -1 : 1);   // numbers: biggest first
+      state.col = col;
+      var rows = Array.prototype.slice.call(tbody.rows);
+      rows.sort(function (a, c) { var x = val(a.cells[col], type), y = val(c.cells[col], type); return (x > y ? 1 : x < y ? -1 : 0) * state.dir; });
+      rows.forEach(function (r) { tbody.appendChild(r); });
+      document.querySelectorAll("#towns th").forEach(function (th) { th.removeAttribute("aria-sort"); });
+      b.parentNode.setAttribute("aria-sort", state.dir > 0 ? "ascending" : "descending");
+    });
+  });
+})();
+</script>
+</body>
+</html>

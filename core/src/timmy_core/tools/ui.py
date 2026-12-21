@@ -213,7 +213,7 @@ class UiTree(Tool):
     }, [])
     category = "ui"
     timeout_s = 20
-    output_cap = 8000
+    output_cap = 12000   # web content in Electron apps is ~25k chars; 12k keeps the top part within ctx
     priority = 5
 
     def tier_hint(self, args: dict, ctx: ToolContext) -> Tier:
@@ -330,6 +330,11 @@ class Screenshot(Tool):
         if err:
             return err
         path = res.get("path")
+        try:  # lets look(path=…) turn pixels into screen points later
+            from .perception import remember_shot
+            remember_shot(path, res.get("scale"), res.get("origin"))
+        except Exception:
+            pass
         return ToolResult(ok=True, output=f"Saved {path} ({res.get('w', '?')}×{res.get('h', '?')}). "
                                           f"Use ocr on it to read the text.",
                           data={"path": path, "w": res.get("w"), "h": res.get("h")})

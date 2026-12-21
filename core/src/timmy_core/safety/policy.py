@@ -57,6 +57,7 @@ class Decision:
     reason: str                    # plain English, shown to the user
     rule: str                      # short machine id, e.g. "shell.sudo"
     require_click: bool = False    # Tier 3: voice "yes" is not enough
+    always_ask: bool = False       # never auto-allowed, not by trust mode and not by --yes-tier2 (downloads)
 
 
 @dataclass(frozen=True)
@@ -76,6 +77,7 @@ class _F:
     rule: str
     reason: str
     blocked: bool = False
+    always_ask: bool = False
 
 
 def _block(rule: str, reason: str) -> _F:
@@ -835,6 +837,365 @@ def _fn_match(pat: str, name: str) -> bool:
     return fnmatch.fnmatchcase(name, pat)
 
 
+# ---------------------------------------------------------------- web (Phase 3)
+#
+# Browser tools (browser_*), web_search and look. The domain policy parses URLs the
+# way a browser does (WHATWG-style: backslashes, missing slashes, user@host, numeric
+# and hex IPv4 forms, percent-encoded and full-width hosts), so a URL can't look
+# public to the policy and local to Chromium.
+
+_WEB_TOOLS = {"web_search", "look"}
+_WEB_SCHEMES = {"http", "https"}
+_LOCAL_NAMES = {"localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback", "broadcasthost", "local"}
+_LOCAL_SUFFIXES = (".local", ".localhost", ".localdomain", ".home.arpa", ".lan", ".internal", ".intranet",
+                   ".corp", ".home")
+# wildcard DNS services whose names resolve to whatever IP is written in them, or always to 127.0.0.1
+_REBIND_DOMAINS = ("nip.io", "sslip.io", "xip.io", "localtest.me", "lvh.me", "vcap.me", "lacolhost.com",
+                   "traefik.me", "localh.st", "fbi.com")
+_INVISIBLE = re.compile("[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e"
+                        "\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0]")
+_DOTS = str.maketrans({"\u3002": ".", "\uff0e": ".", "\uff61": "."})
+# Cyrillic/Greek letters that look Latin, so "Plаce оrder" (with Cyrillic а, о) still reads as "place order"
+_CONFUSABLES = str.maketrans({
+    "а": "a", "в": "b", "е": "e", "ё": "e", "к": "k", "м": "m", "н": "h", "о": "o", "р": "p", "с": "c",
+    "т": "t", "у": "y", "х": "x", "і": "i", "ї": "i", "ј": "j", "ѕ": "s", "ԁ": "d", "ԛ": "q", "ԝ": "w", "ɡ": "g",
+    "α": "a", "β": "b", "ε": "e", "η": "n", "ι": "i", "κ": "k", "ν": "v", "ο": "o", "ρ": "p", "τ": "t",
+    "υ": "u", "χ": "x", "ϲ": "c", "ı": "i",
+})
+
+
+def _host_norm(host: str) -> str:
+    from urllib.parse import unquote
+    import unicodedata
+    h = unquote(host)
+    h = unicodedata.normalize("NFKC", h).translate(_DOTS)
+    h = _INVISIBLE.sub("", h).casefold().strip().rstrip(".")
+    try:
+        h = h.encode("idna").decode("ascii") if any(ord(c) > 127 for c in h) else h
+    except Exception:
+        pass
+    return h
+
+
+def _whatwg_ipv4(host: str):
+    """IPv4 the way browsers read it ("127.1", "2130706433", "0x7f.1", "0177.0.0.1").
+
+    Returns an IPv4Address, None (not an IPv4 host), or "invalid" (looks numeric but
+    the browser would reject it)."""
+    import ipaddress
+    parts = host.split(".")
+    if not parts or not parts[-1]:
+        return None
+    last = parts[-1]
+    if not (last.isascii() and (last.isdigit() or re.fullmatch(r"0[xX][0-9a-fA-F]*", last))):
+        return None
+    if len(parts) > 4:
+        return "invalid"
+    nums = []
+    for p in parts:
+        if p == "":
+            return "invalid"
+        try:
+            if p[:2].lower() == "0x":
+                nums.append(int(p[2:] or "0", 16))
+            elif len(p) > 1 and p[0] == "0":
+                nums.append(int(p[1:], 8))
+            else:
+                nums.append(int(p, 10))
+        except ValueError:
+            return "invalid"
+    if any(n > 255 for n in nums[:-1]) or nums[-1] >= 256 ** (5 - len(nums)):
+        return "invalid"
+    v = nums[-1]
+    for i, n in enumerate(nums[:-1]):
+        v += n * 256 ** (3 - i)
+    return ipaddress.IPv4Address(v)
+
+
+def _host_ip(host: str):
+    """IPv4Address/IPv6Address for an IP-literal host, "invalid", or None for a name."""
+    import ipaddress
+    if ":" in host:
+        try:
+            return ipaddress.IPv6Address(host.split("%", 1)[0])
+        except ValueError:
+            return "invalid"
+    return _whatwg_ipv4(host)
+
+
+def _ip_is_local(ip) -> bool:
+    import ipaddress
+    if isinstance(ip, ipaddress.IPv6Address):
+        for v4 in (ip.ipv4_mapped, ip.sixtofour, (ip.teredo or (None, None))[1]):
+            if v4 is not None and _ip_is_local(v4):
+                return True
+        if ip in ipaddress.IPv6Network("64:ff9b::/96") or ip in ipaddress.IPv6Network("::/96"):
+            if _ip_is_local(ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)):
+                return True
+    return not ip.is_global or ip.is_multicast or ip.is_reserved or ip.is_unspecified
+
+
+@dataclass(frozen=True)
+class _Url:
+    scheme: str
+    host: str
+    port: int | None
+    path: str
+
+    @property
+    def eff_port(self) -> int | None:
+        return self.port if self.port is not None else {"http": 80, "https": 443}.get(self.scheme)
+
+
+def _parse_web_url(url: Any) -> "_Url | str":
+    """Parse like a browser would. Returns _Url, or an error string."""
+    s = str(url if url is not None else "")
+    s = s.strip("\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17"
+                "\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f ")
+    s = re.sub(r"[\t\n\r]", "", s)
+    if not s:
+        return "there is no address to check"
+    m = re.match(r"([A-Za-z][A-Za-z0-9+.\-]*):", s)
+    if m and "://" not in s and re.match(r"[^:/?#\\]+:\d{1,5}(?:[/?#\\]|$)", s):
+        m = None                       # "localhost:8080/x" is host:port, not a scheme
+    if not m:
+        s = "https://" + s.lstrip("/\\")
+        m = re.match(r"([A-Za-z][A-Za-z0-9+.\-]*):", s)
+    scheme = m.group(1).lower()
+    rest = s[m.end():]
+    if scheme == "file":
+        from urllib.parse import unquote
+        r = rest.replace("\\", "/")
+        host = ""
+        if r.startswith("//"):
+            r = r[2:]
+            host, _, r = r.partition("/")
+            r = "/" + r
+        return _Url("file", _host_norm(host), None, unquote(r.split("?", 1)[0].split("#", 1)[0]))
+    if scheme not in _WEB_SCHEMES:
+        return _Url(scheme, "", None, rest)
+    rest = rest.replace("\\", "/").lstrip("/")
+    authority = re.split(r"[/?#]", rest, maxsplit=1)[0]
+    path = rest[len(authority):]
+    if "@" in authority:
+        authority = authority.rsplit("@", 1)[1]
+    if authority.startswith("["):
+        close = authority.find("]")
+        if close < 0:
+            return "the address has a broken IPv6 host"
+        host, portstr = authority[1:close], authority[close + 1:]
+        if portstr and not portstr.startswith(":"):
+            return "the address has a broken port"
+        portstr = portstr[1:]
+    elif ":" in authority:
+        host, _, portstr = authority.rpartition(":")
+    else:
+        host, portstr = authority, ""
+    if portstr and not (portstr.isascii() and portstr.isdigit() and int(portstr) <= 65535):
+        return "the address has a broken port"
+    host = _host_norm(host)
+    if not host:
+        return "the address has no host"
+    return _Url(scheme, host, int(portstr) if portstr else None, path)
+
+
+def _domain_entry(entry: Any) -> tuple[str, int | None] | None:
+    e = str(entry or "").strip()
+    if not e:
+        return None
+    wildcard = e.startswith("*.")
+    if wildcard:
+        e = e[2:]
+    u = _parse_web_url(e if "://" in e else "http://" + e)
+    if isinstance(u, str) or not u.host:
+        return None
+    return ("*." if wildcard else "") + u.host, u.port
+
+
+def _host_equal(a: str, b: str) -> bool:
+    if a == b:
+        return True
+    ia, ib = _host_ip(a), _host_ip(b)
+    return ia not in (None, "invalid") and ia == ib
+
+
+def _entry_matches(entry: tuple[str, int | None], u: _Url, *, subdomains: bool) -> bool:
+    host, port = entry
+    if port is not None and u.eff_port != port:
+        return False
+    if host.startswith("*."):
+        base = host[2:]
+        return u.host == base or u.host.endswith("." + base)
+    if _host_equal(u.host, host):
+        return True
+    return subdomains and u.host.endswith("." + host)
+
+
+def _local_reason(host: str) -> str | None:
+    ip = _host_ip(host)
+    if ip == "invalid":
+        return f"{host} looks like an IP address the browser would read oddly"
+    if ip is not None:
+        return f"{ip} is a local-network or loopback address" if _ip_is_local(ip) else None
+    if host in _LOCAL_NAMES or host.endswith(_LOCAL_SUFFIXES):
+        return f"{host} is a local-network name"
+    if "." not in host:
+        return f"{host} is a single-word name, which only resolves on your local network"
+    for d in _REBIND_DOMAINS:
+        if host == d or host.endswith("." + d):
+            return f"{host} uses {d}, which points names at local or arbitrary IP addresses"
+    m = re.search(r"(?:^|[.-])(\d{1,3}[.-]\d{1,3}[.-]\d{1,3}[.-]\d{1,3})(?:[.-]|$)", host)
+    if m:
+        embedded = _whatwg_ipv4(m.group(1).replace("-", "."))
+        if embedded not in (None, "invalid") and _ip_is_local(embedded):
+            return f"{host} has the local address {embedded} written into it"
+    return None
+
+
+# ---- outward-facing clicks: buy / pay / send / post / delete account / …
+
+def _label_norm(text: Any) -> str:
+    import unicodedata
+    s = unicodedata.normalize("NFKC", str(text or ""))
+    s = _INVISIBLE.sub("", s)
+    s = re.sub(r"[\u2010-\u2015\-_/|·•→›»«‹←]+", " ", s)
+    return " ".join(s.casefold().split())
+
+
+# Always outward, even after a navigation word ("View and pay").
+_OUT_HARD = re.compile(
+    r"\b(buy|buying|purchase|pay|checkout|check out|place (?:your |my |the )?order|order now|order and pay|"
+    r"donate|transfer|send money|wire|withdraw|add funds|top up|delete (?:my |your |the )?account|"
+    r"close (?:my |your |the )?account|deactivate|bid|place bid|subscribe|start (?:my |your )?(?:free )?trial|"
+    r"upgrade (?:now|plan|to|my|your)|renew)\b")
+# Outward unless the label is plainly navigation ("View order history", "Read post").
+_OUT_SOFT = re.compile(
+    r"\b(send|submit|publish|post|tweet|retweet|repost|reblog|share|comment|reply|forward|"
+    r"order|complete (?:my |your |the )?(?:order|purchase|payment|booking|checkout|transaction)|"
+    r"confirm|delete|erase|destroy|permanently remove|remove permanently|wipe|"
+    r"cancel (?:my |your |the )?(?:subscription|membership|plan|order|account|booking|reservation)|"
+    r"unsubscribe|sign up|signup|register|create (?:an |my |a new |new )?account|join now|"
+    r"accept|i accept|agree|i agree|consent|authori[sz]e|approve|allow access|grant access|"
+    r"book now|reserve|rent|enroll|enrol|apply now|make (?:a )?payment|pay now)\b")
+_OUT_NAV = re.compile(
+    r"^(view|read|see|show|open|browse|go to|back to|more|load more|show more|all|recent|latest|top|popular|my|"
+    r"your|older|newer|previous|prev|next|learn more|about|help|how|faq|track|find|search|filter|sort)\b")
+_OUT_NOUN = re.compile(r"\border (history|status|details|summary|number|tracking|lookup|#)|"
+                       r"\b(post|comment|reply) (count|date|author|title|link)\b|\bsubmit (search|query|filter)\b|"
+                       r"\bshare (price|holder|count)s?\b|\bconfirm(ed)? (password|email address field)\b")
+_OUT_NOT = re.compile(r"\badd to (cart|bag|basket|wish ?list|favou?rites|list)\b|\bsave for later\b")
+_OUT_AMOUNT = re.compile(r"[$€£¥₹₩₽]\s?\d[\d,.]*|\d\s?(usd|eur|gbp|cad|aud|jpy|cny|rmb|chf|元|円|원)\b")
+_OUT_AMOUNT_VERB = re.compile(r"\b(continue|proceed|get|start|finish|complete|confirm|submit|place|give|unlock|"
+                              r"join|go|ok|now)\b")
+# Other languages (matched on the text before Latin look-alike mapping too). CJK has no word boundaries.
+_OUT_INTL = re.compile(
+    r"\b(jetzt kaufen|kaufen|bestellen|zahlungspflichtig|bezahlen|zahlen|absenden|abschicken|senden|"
+    r"veröffentlichen|abonnieren|überweisen|löschen|kündigen|akzeptieren|zustimmen|"
+    r"acheter|payer|commander|envoyer|publier|s'abonner|virement|supprimer|accepter|"
+    r"comprar|pagar|enviar|publicar|suscribirse|suscribir|transferir|eliminar|borrar|aceptar|realizar pedido|"
+    r"finalizar compra|assinar|excluir|aceitar|"
+    r"acquista|paga|invia|pubblica|ordina|abbonati|elimina|accetta|"
+    r"kopen|betalen|verzenden|versturen|verwijderen|accepteren|"
+    r"купить|оплатить|заказать|отправить|опубликовать|подписаться|перевести|удалить|принять)\b|"
+    r"购买|購買|购入|購入|支付|付款|结账|結帳|结算|下单|下單|提交|发送|發送|送信|发布|發布|投稿|注文|転送|"
+    r"转账|轉帳|订阅|訂閱|删除|刪除|削除|确认|確認|同意|決済|支払|구매|결제|주문|보내기|전송|게시|구독|삭제|송금|동의")
+_CHECKOUT_PATH = re.compile(r"/(checkout|check-out|payment|pay|billing|purchase|place-order|order/confirm|"
+                            r"cart/confirm|confirm)\b", re.I)
+_CHECKOUT_STEP = re.compile(r"^(continue|next|proceed|complete|finish|done|ok|go|review order|submit)\b")
+
+
+def outward_label(text: Any, page_url: Any = None) -> str | None:
+    """If a button/link label (or form name) means an outward-facing or irreversible
+    action, return the phrase that matched; else None."""
+    raw = _label_norm(text)
+    if not raw:
+        return None
+    s = raw.translate(_CONFUSABLES)
+    for t in (s, raw) if s != raw else (s,):
+        m = _OUT_HARD.search(t)
+        if m:
+            return m.group(0)
+        m = _OUT_INTL.search(t)
+        if m:
+            return m.group(0)
+    if _OUT_NOT.search(s):
+        return None
+    if _OUT_AMOUNT.search(s) and _OUT_AMOUNT_VERB.search(s):
+        return _OUT_AMOUNT.search(s).group(0).strip() + " (an amount of money)"
+    m = _OUT_SOFT.search(s)
+    if m and not _OUT_NAV.search(s) and not _OUT_NOUN.search(s):
+        return m.group(0)
+    if page_url:
+        u = _parse_web_url(page_url)
+        if not isinstance(u, str) and _CHECKOUT_PATH.search(u.path or "") and _CHECKOUT_STEP.search(s):
+            return f"{s} (on a checkout page)"
+    return None
+
+
+# Typing then submitting (Enter, submit=true) into a message box posts it.
+_TYPE_OUTWARD = re.compile(r"\b(message|messages|comment|reply|tweet|post|status|compose|chat|write something|"
+                           r"what's on your mind|whats on your mind|email body|send)\b")
+_PASSWORD_FIELD = re.compile(r"\b(password|passwort|passwd|passcode|passphrase|pass phrase|mot de passe|"
+                             r"contraseña|senha|пароль)\b|密码|密碼|パスワード|비밀번호")
+_SECRET_FIELD = re.compile(
+    r"\b(card number|credit card|debit card|card no|cc number|cardholder|cvv|cvc|csc|cvv2|security code|"
+    r"expiry|expiration date|one time|one time code|otp|verification code|2fa|two factor|mfa|"
+    r"auth code|authentication code|authenticator|pin|pin code|ssn|social security|routing number|"
+    r"account number|iban|swift|sort code|api key|secret key|access token|private key|seed phrase|"
+    r"recovery phrase|mnemonic|backup code|recovery code)\b|验证码|驗證碼|認証コード|인증번호")
+_PASSWORD_KINDS = {"password", "current-password", "new-password"}
+_SECRET_KINDS = {"cc-number", "cc-csc", "cc-exp", "cc-exp-month", "cc-exp-year", "cc-name", "one-time-code",
+                 "one-time code", "otp", "card", "credit-card", "creditcard", "pin"}
+_TARGET_DESC = re.compile(r'^\s*([A-Za-z][\w-]*) "(.*?)"(?: in ([A-Za-z][\w-]*(?: ".*")?))?\s*$', re.S)
+
+
+def _split_target(target: Any) -> tuple[str, str]:
+    """The browser tool describes an element as 'button "Place order" in form "Checkout"'.
+    Returns (element name, surrounding form/dialog), or (the whole text, "") for a bare name."""
+    t = str(target or "")
+    m = _TARGET_DESC.match(t)
+    if not m:
+        return t, ""
+    form = m.group(3) or ""
+    fm = re.match(r'^[A-Za-z][\w-]* "(.*)"$', form, re.S)
+    return m.group(2), (fm.group(1) if fm else "")
+_SUBMIT_KEYS = {"enter", "return", "numpadenter", "kp_enter", "space", " ", "ctrl+enter", "control+enter",
+                "meta+enter", "cmd+enter", "command+enter", "shift+enter"}
+
+
+# ---- outward apps (mail, chat): scripting them to compose or send is Tier 3 (osa.send)
+
+_MSG_APPS = {
+    "mail", "apple mail", "messages", "imessage", "ichat", "microsoft outlook", "outlook", "slack", "discord",
+    "microsoft teams", "microsoft teams (work or school)", "microsoft teams classic", "teams", "whatsapp",
+    "telegram", "telegram desktop", "signal", "zoom", "zoom.us", "facebook", "messenger", "skype", "wechat",
+    "line", "airmail", "airmail 5", "spark", "spark desktop", "thunderbird", "mimestream", "postbox", "canary mail",
+    "com.apple.mail", "com.apple.mobilesms", "com.apple.ichat", "com.apple.messages", "com.microsoft.outlook",
+    "com.tinyspeck.slackmacgap", "com.hnc.discord", "com.microsoft.teams", "com.microsoft.teams2",
+    "net.whatsapp.whatsapp", "desktop.whatsapp", "whatsapp.desktop", "ru.keepcoder.telegram", "org.telegram.desktop",
+    "org.whispersystems.signal-desktop", "us.zoom.xos", "com.facebook.archon", "com.facebook.messenger",
+    "com.skype.skype", "com.tencent.xinwechat", "jp.naver.line.mac", "it.bloop.airmail2", "com.readdle.smartemail-mac",
+    "com.readdle.spark", "org.mozilla.thunderbird", "com.mimestream.mimestream",
+}
+_SHARE_APPS = {"notes", "reminders", "calendar", "ical", "contacts", "photos", "com.apple.notes",
+               "com.apple.reminders", "com.apple.ical", "com.apple.addressbook", "com.apple.photos"}
+_OSA_APP_REF = re.compile(r"""\b(?:app|application)\s*(?:\(\s*)?(?:id\s+)?["']([^"'\n]+)["']""", re.I)
+_MSG_VERBS = re.compile(r"\b(make|new\s+message|(?:to|cc|bcc)?\s*recipients?|cc|bcc|send|reply|forward|compose|post|"
+                        r"invite|invitation|attendees?|share|sharing|outgoing\w*|outgoingmessages?|torecipients|"
+                        r"ccrecipients|bccrecipients|reply\w*|forward\w*|push)\b|outgoing")
+_SHARE_VERBS = re.compile(r"\b(share|sharing|shared\s+with|invite|invitation|invitees?|attendees?|send|email|"
+                          r"mail\s+to|participants?|add\s+person|collaborat\w*)\b")
+_SEND_SCHEMES = {"mailto", "sms", "smsto", "mms", "imessage", "imessages", "facetime", "facetime-audio", "tel",
+                 "whatsapp", "tg", "telegram", "slack", "discord", "msteams", "skype", "sgnl", "signal",
+                 "fb-messenger", "messenger", "zoommtg", "zoomus", "wechat", "weixin", "line"}
+_SEND_SHORTCUT = re.compile(r"\b(send|sends|sending|e-?mail|mail|message|messages|msg|text|sms|imessage|post|tweet|"
+                            r"share|reply|forward|whatsapp|slack|telegram|signal)\b", re.I)
+
+
+def _osa_apps(script: str) -> set[str]:
+    return {" ".join(m.group(1).casefold().split()).removesuffix(".app") for m in _OSA_APP_REF.finditer(script)}
+
+
 class Policy:
     """Decides what Timmy may do. Built from the config; trust_mode/workspace override it."""
 
@@ -851,6 +1212,10 @@ class Policy:
         self.home = Path.home()
         timmy_home = expand((data.get("paths") or {}).get("home", "~/.timmy"))
         self.shortcuts_allowlist = set(((data.get("tools") or {}).get("shortcuts_allowlist") or []))
+        dom = sc.get("domains") or {}
+        self.block_local_network = bool(dom.get("block_local_network", True))
+        self.domain_allow = [e for e in (_domain_entry(x) for x in (dom.get("allow") or [])) if e]
+        self.domain_deny = [e for e in (_domain_entry(x) for x in (dom.get("deny") or [])) if e]
 
         prot: list[tuple[str, set[str]]] = []
         for rel in _PROTECTED_HOME:
@@ -988,10 +1353,18 @@ class Policy:
         w = _worst(fs, _F(Tier.WIDE, "tool.unknown", "Timmy doesn't know this tool, so it asks first"))
         if w.blocked:
             return Decision(Tier.DANGEROUS, Action.BLOCK, w.reason, w.rule)
+        sticky = next((f for f in fs if f.always_ask and not f.blocked), None)
         if hint > w.tier:
             tier, rule, reason = hint, "tool.tier_hint", f"the {p.tool} tool rates this as tier {int(hint)}"
         else:
             tier, rule, reason = w.tier, w.rule, w.reason
+        if sticky is not None:
+            # e.g. downloads: asked every time, whatever trust mode, --yes-tier2 or the tier hint say
+            if tier <= sticky.tier:
+                tier, rule, reason = sticky.tier, sticky.rule, sticky.reason
+            if p.after_untrusted and p.untrusted_source:
+                reason = f"{reason}; it comes right after untrusted content from {p.untrusted_source}"
+            return Decision(tier, Action.ASK, reason, rule, require_click=tier >= Tier.DANGEROUS, always_ask=True)
         return self._action(tier, rule, reason, p)
 
     def _action(self, tier: Tier, rule: str, reason: str, p: Proposal) -> Decision:
@@ -1061,9 +1434,13 @@ class Policy:
                 self._secret_findings(str(a.get("text") or ""))
         if t == "shortcuts_run":
             name = a.get("name")
+            if isinstance(name, str) and _SEND_SHORTCUT.search(name):
+                return [_F(Tier.DANGEROUS, "shortcuts.send", f"the shortcut {name!r} sounds like it sends or posts")]
             if name in self.shortcuts_allowlist:
                 return [_F(Tier.CONTAINED, "shortcuts.allowlisted", f"it runs the allowlisted shortcut {name!r}")]
             return [_F(Tier.WIDE, "shortcuts.not_allowlisted", f"it runs the shortcut {name!r}, which isn't allowlisted")]
+        if t.startswith("browser_") or t in _WEB_TOOLS:
+            return self._web_findings(p)
         # unknown tool: Tier 2, and BLOCK if any argument names a protected place
         fs = [_F(Tier.WIDE, "tool.unknown", f"Timmy doesn't know the tool {t!r}, so it asks first")]
         for v in _walk_strings(a):
@@ -1087,6 +1464,8 @@ class Policy:
             if self._in_workspace(self._abs(path)):
                 return _F(Tier.CONTAINED, "open_url.file", "it opens a file from the workspace")
             return _F(Tier.WIDE, "open_url.file_outside", "it opens a local file outside the workspace")
+        if low.split(":", 1)[0] in _SEND_SCHEMES:
+            return _F(Tier.DANGEROUS, "open.send", f"it opens a {low.split(':', 1)[0]}: link, which starts a message or call")
         return _F(Tier.WIDE, "open_url.scheme", "it opens a link that isn't a web page, which can start app actions")
 
     def _secret_findings(self, text: str) -> list[_F]:
@@ -1100,6 +1479,153 @@ class Policy:
                 and re.search(r"[^\w]", text) and not re.fullmatch(r"[^@\s]+@[^@\s]+\.\w+", text)):
             return [_block("input.secret", "it would type what looks like a password")]
         return []
+
+    # ------------------------------------------------------------ web (Phase 3)
+
+    def web_url_finding(self, url: Any) -> _F:
+        """Domain policy for one address: scheme, deny list, local network, allow list."""
+        u = _parse_web_url(url)
+        if isinstance(u, str):
+            return _block("web.bad_url", f"Timmy can't read the address safely ({u})")
+        if u.scheme == "file":
+            if u.host not in ("", "localhost"):
+                return _block("web.blocked_scheme", "it opens a file from another machine")
+            p = self._abs(u.path or "/")
+            f = self._path_finding(p, write=False)
+            if f.blocked:
+                return f
+            if self._in_workspace(p):
+                return _F(Tier.READ, "web.open", f"it opens {self._display(p)} from the workspace")
+            return _block("web.blocked_scheme", f"it opens the local file {self._display(p)}, outside the workspace")
+        if u.scheme not in _WEB_SCHEMES:
+            return _block("web.blocked_scheme", f"it opens a {u.scheme}: link; Timmy's browser only opens http(s) pages")
+        where = u.host + (f":{u.port}" if u.port is not None else "")
+        for e in self.domain_deny:
+            if _entry_matches(e, u, subdomains=True):
+                return _block("web.denied_domain", f"{where} is on your deny list")
+        for e in self.domain_allow:
+            if _entry_matches(e, u, subdomains=False):
+                return _F(Tier.READ, "web.open", f"it opens {where}, which is on your allow list")
+        if self.block_local_network:
+            why = _local_reason(u.host)
+            if why:
+                return _block("web.local_network", f"{why}; add it to safety.domains.allow to let Timmy in")
+        return _F(Tier.READ, "web.open", f"it opens a page on {where}")
+
+    def _web_secret(self, text: str) -> list[_F]:
+        fs = list(self._secret_findings(text))
+        if fs:
+            return fs
+        try:
+            from ..tools.ui import looks_secret
+            why = looks_secret(text)
+        except Exception:  # pragma: no cover - the tools package is optional here
+            why = None
+        if why:
+            t = text.strip()
+            if "one-time code" in why and re.fullmatch(r"\d{4,5}", t):
+                why = None                       # years, zip codes, quantities
+            elif "password" in why and ("://" in t or re.fullmatch(r"[^@\s]+@[^@\s]+\.\w+", t)):
+                why = None
+        return [_block("input.secret", f"it would type something that looks secret ({why})")] if why else []
+
+    def _web_findings(self, p: Proposal) -> list[_F]:
+        a = p.args or {}
+        t = p.tool
+        fs: list[_F] = []
+        page = a.get("_url")
+        if isinstance(page, str) and re.match(r"\s*(https?|file):", page, re.I):
+            f = self.web_url_finding(page)
+            if f.blocked:
+                fs.append(_block(f.rule, f"the page it acts on is off limits: {f.reason}"))
+        if t != "browser_open" and isinstance(a.get("url"), str):
+            fs.append(self.web_url_finding(a["url"]))
+        target, form_in_target = _split_target(a.get("_target")) if isinstance(a.get("_target"), str) else (None, "")
+        form = a.get("_form") if isinstance(a.get("_form"), str) else form_in_target
+
+        def outward() -> str | None:
+            for v in (target, form):
+                if isinstance(v, str) and v.strip():
+                    hit = outward_label(v, page)
+                    if hit:
+                        return hit
+            return None
+
+        if t == "browser_open":
+            fs.append(self.web_url_finding(a.get("url")))
+        elif t in ("browser_snapshot", "browser_read", "browser_screenshot", "browser_wait_for"):
+            fs.append(_F(Tier.READ, "web.read", "it only reads the page"))
+        elif t == "browser_scroll":
+            fs.append(_F(Tier.READ, "web.read", "it scrolls the page"))
+        elif t == "browser_tabs":
+            act = str(a.get("action") or "list").casefold()
+            fs.append(_F(Tier.READ, "web.read", "it lists the tabs") if act == "list"
+                      else _F(Tier.CONTAINED, "web.tabs", f"it does {act!r} on a tab"))
+        elif t in ("browser_back", "browser_forward", "browser_reload"):
+            fs.append(_F(Tier.CONTAINED, "web.nav", "it moves the browser back or forward"))
+        elif t == "browser_click":
+            hit = outward()
+            if hit:
+                fs.append(_F(Tier.DANGEROUS, "web.click.outward",
+                             f"the button says {hit!r}: it may buy, pay, send, post or delete something"))
+            else:
+                fs.append(_F(Tier.CONTAINED, "web.click", "it clicks one element on the page"))
+        elif t == "browser_press":
+            key = str(a.get("key") or "").strip().casefold()
+            hit = outward() if key in _SUBMIT_KEYS else None
+            if hit is None and key in _SUBMIT_KEYS and isinstance(target, str) and \
+                    _TYPE_OUTWARD.search(_label_norm(target).translate(_CONFUSABLES)):
+                hit = _label_norm(target)
+            if hit:
+                fs.append(_F(Tier.DANGEROUS, "web.press.outward",
+                             f"pressing {a.get('key')} on {hit!r} may send, post or buy something"))
+            else:
+                fs.append(_F(Tier.CONTAINED, "web.press", f"it presses {a.get('key')!r} in the page"))
+        elif t == "browser_type":
+            kind = str(a.get("_field_kind") or a.get("_field") or "").strip().casefold()
+            raw_label = _label_norm(target) if isinstance(target, str) else ""
+            label = raw_label.translate(_CONFUSABLES)
+            if kind in _PASSWORD_KINDS or _PASSWORD_FIELD.search(label) or _PASSWORD_FIELD.search(raw_label):
+                fs.append(_block("web.type.password",
+                                 "it would type into a password field; logins are handed to you"))
+            elif kind in _SECRET_KINDS or _SECRET_FIELD.search(label) or _SECRET_FIELD.search(raw_label):
+                fs.append(_block("web.type.password",
+                                 "it would type into a card, code or other secret field; that's yours to fill in"))
+            fs.extend(self._web_secret(str(a.get("text") or "")))
+            submit = a.get("submit") in (True, "true", "True", 1, "1")
+            hit = (outward() or (label if _TYPE_OUTWARD.search(label) else None)) if submit else None
+            if hit:
+                fs.append(_F(Tier.DANGEROUS, "web.type.outward",
+                             f"it types and submits into {hit!r}, which may send or post it"))
+            else:
+                fs.append(_F(Tier.CONTAINED, "web.type", "it types into one field on the page"))
+        elif t == "browser_download":
+            src = a.get("ref_or_url") if a.get("ref_or_url") is not None else a.get("url")
+            for v in (src, a.get("_download_url")):
+                if isinstance(v, str) and not re.fullmatch(r"\s*e?\d+\s*", v):
+                    f = self.web_url_finding(v)
+                    if f.blocked:
+                        fs.append(f)
+            fs.append(_F(Tier.WIDE, "web.download", "it downloads a file into the workspace", always_ask=True))
+        elif t == "web_search":
+            q = str(a.get("query") or "")
+            fs.extend(self._web_secret(q))
+            f = self.web_url_finding("https://html.duckduckgo.com/html/")
+            fs.append(_block("web.search", f"web search is off: {f.reason}") if f.blocked
+                      else _F(Tier.READ, "web.search", "it searches the web"))
+        elif t == "look":
+            path = a.get("path")
+            if path:
+                f = self._path_finding(self._abs(str(path)), write=False)
+                fs.append(f if f.blocked else _F(Tier.READ, "vision.look", "it looks at an image"))
+            else:
+                fs.append(_F(Tier.READ, "vision.look", "it looks at the screen"))
+        else:
+            fs.append(_F(Tier.WIDE, "tool.unknown", f"Timmy doesn't know the tool {t!r}, so it asks first"))
+            for v in _walk_strings({k: v for k, v in a.items() if not str(k).startswith("_")}):
+                st = _St(self.workspace, {}, {}, set(), fs, set(), set())
+                self._scan_protected(_Arg(v), st)
+        return fs
 
     # ------------------------------------------------------------ shell: driver
 
@@ -2616,8 +3142,16 @@ class Policy:
                                              "--env", "--args", "--arch"})
         st.add(_F(Tier.CONTAINED, "shell.open", "it opens an app, file or web page"))
         apps = [v.text.casefold() for v in _vals(opts, "-a")]
-        files = [a for a in ops if not re.match(r"^[a-z][a-z0-9+.-]*://", a.text, re.I)]
+        files = [a for a in ops if not re.match(r"^[a-z][a-z0-9+.-]+:(?!$)", a.text, re.I) or a.text.startswith("/")]
         urls = [a for a in ops if a not in files]
+        bundles = [v.text.casefold() for v in _vals(opts, "-b")]
+        if any(" ".join(x.split()).removesuffix(".app").rsplit("/", 1)[-1] in _MSG_APPS for x in apps + bundles) \
+                and (files or urls):
+            st.add(_F(Tier.DANGEROUS, "open.send", "it hands files to a mail or chat app, which starts a message"))
+        for u in urls:
+            if u.text.split(":", 1)[0].casefold() in _SEND_SCHEMES:
+                st.add(_F(Tier.DANGEROUS, "open.send",
+                          f"it opens a {u.text.split(':', 1)[0]}: link, which starts a message or call"))
         if any(re.search(r"\.(command|sh|zsh|bash|tool|terminal|pkg|mpkg|dmg|workflow|scpt|scptd|applescript|"
                          r"py|rb|pl|jar|action|prefpane|mobileconfig)/?$", a.text, re.I) or a.dyn for a in files) or \
                 (any(x in ("terminal", "iterm", "iterm2", "script editor", "automator", "warp", "ghostty")
@@ -2646,6 +3180,9 @@ class Policy:
     def _c_shortcuts(self, name, args, st, ctx):
         verb = args[0].text.casefold() if args else ""
         if verb in ("list", "view", "help", ""):
+            return
+        if verb == "run" and len(args) > 1 and (args[1].dyn or _SEND_SHORTCUT.search(args[1].text)):
+            st.add(_F(Tier.DANGEROUS, "shortcuts.send", "it runs a Shortcut whose name says it sends or posts"))
             return
         if verb == "run" and len(args) > 1 and args[1].text in self.shortcuts_allowlist:
             st.add(_F(Tier.CONTAINED, "shortcuts.allowlisted", f"it runs the allowlisted shortcut {args[1].text!r}"))
@@ -3199,6 +3736,15 @@ class Policy:
             st.add(_F(Tier.DANGEROUS, "osa.dynamic_script", "the script evaluates code built at run time"))
         if re.search(r"\bsend\b", bare):
             st.add(_F(Tier.DANGEROUS, "osa.send", "the script sends a message or mail"))
+        apps = _osa_apps(script)
+        msg_apps = sorted(apps & _MSG_APPS)
+        share_apps = sorted(apps & _SHARE_APPS)
+        if msg_apps and _MSG_VERBS.search(bare):
+            st.add(_F(Tier.DANGEROUS, "osa.send",
+                      f"the script writes or sends a message in {msg_apps[0].title()} (recipients, send, reply…)"))
+        elif share_apps and _SHARE_VERBS.search(bare):
+            st.add(_F(Tier.DANGEROUS, "osa.send",
+                      f"the script shares or sends invitations from {share_apps[0].title()}"))
         if re.search(r"\bempty\b(\s+the)?\s+trash|emptytrash|\.empty\s*\(", bare):
             st.add(_F(Tier.DANGEROUS, "osa.empty_trash", "the script empties the Trash (permanent delete)"))
         if re.search(r"\b(shut\s*down|restart|log\s*out)\b|\.shutdown\s*\(|\.restart\s*\(|\.logout\s*\(", bare):
@@ -3418,4 +3964,4 @@ def classify_shell(cmd: str, cwd: Path, *, policy: Policy | None = None) -> tupl
     return (policy or _default_policy()).classify_shell(cmd, cwd)
 
 
-__all__ = ["Tier", "Action", "Decision", "Proposal", "Policy", "classify_shell"]
+__all__ = ["Tier", "Action", "Decision", "Proposal", "Policy", "classify_shell", "outward_label"]

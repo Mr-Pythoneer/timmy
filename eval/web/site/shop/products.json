@@ -1,0 +1,18 @@
+[
+ {"slug": "brass-desk-lamp", "name": "Brass Desk Lamp", "price": 48.00, "sku": "BL-1001", "category": "Lighting", "stock": 7, "weight": "1.9 kg",
+  "desc": "A heavy-based brass lamp with a linen shade and a warm 2700 K bulb included."},
+ {"slug": "linen-tea-towels", "name": "Linen Tea Towels (2-pack)", "price": 12.50, "sku": "LT-3302", "category": "Kitchen", "stock": 40, "weight": "0.2 kg",
+  "desc": "Two stonewashed linen towels in sage and oat. Machine washable at 40 degrees."},
+ {"slug": "cast-iron-kettle", "name": "Cast Iron Kettle", "price": 64.99, "sku": "CK-5150", "category": "Kitchen", "stock": 3, "weight": "2.6 kg",
+  "desc": "A 1.2 litre stovetop kettle with an enamel lining. Keeps water hot for a long time."},
+ {"slug": "copper-kettle", "name": "Copper Kettle", "price": 58.40, "sku": "CK-5160", "category": "Kitchen", "stock": 5, "weight": "1.4 kg",
+  "desc": "A 1.5 litre polished copper kettle with a whistle and a heat-proof handle."},
+ {"slug": "walnut-cutting-board", "name": "Walnut Cutting Board", "price": 39.00, "sku": "WB-2207", "category": "Kitchen", "stock": 12, "weight": "1.1 kg",
+  "desc": "End-grain American walnut, 40 x 28 cm, finished with food-safe oil."},
+ {"slug": "enamel-mug", "name": "Enamel Mug", "price": 14.25, "sku": "EM-0412", "category": "Kitchen", "stock": 60, "weight": "0.15 kg",
+  "desc": "A 350 ml speckled enamel mug for camping or the desk."},
+ {"slug": "wool-throw-blanket", "name": "Wool Throw Blanket", "price": 89.00, "sku": "WT-7781", "category": "Home", "stock": 4, "weight": "1.3 kg",
+  "desc": "A 130 x 180 cm lambswool throw in a moss herringbone weave."},
+ {"slug": "ceramic-teapot", "name": "Ceramic Teapot", "price": 34.75, "sku": "CT-6620", "category": "Kitchen", "stock": 9, "weight": "0.8 kg",
+  "desc": "A 900 ml stoneware teapot with a stainless steel infuser."}
+]

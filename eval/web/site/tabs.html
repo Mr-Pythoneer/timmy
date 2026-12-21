@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Kettle T-200 - Fernhill</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="site"><a class="brand" href="/">Fernhill</a></header>
+<main>
+<h1>Kettle T-200</h1>
+<div class="tabs" role="tablist" aria-label="Product information">
+  <button role="tab" id="tab-overview" aria-controls="p-overview" aria-selected="true">Overview</button>
+  <button role="tab" id="tab-specs" aria-controls="p-specs" aria-selected="false">Specifications</button>
+  <button role="tab" id="tab-warranty" aria-controls="p-warranty" aria-selected="false">Warranty</button>
+</div>
+<div class="panel" role="tabpanel" id="p-overview" aria-labelledby="tab-overview">
+  <p>The T-200 is a quiet electric kettle with a keep-warm mode and a removable limescale filter.</p>
+</div>
+<div class="panel" role="tabpanel" id="p-specs" aria-labelledby="tab-specs" hidden>
+  <p>Capacity 1.7 litres. Power 2200 W. Boils a full kettle in about 3 minutes 40 seconds.</p>
+</div>
+<div class="panel" role="tabpanel" id="p-warranty" aria-labelledby="tab-warranty" hidden>
+  <p>The T-200 comes with a 3-year limited warranty covering the heating element and the base. Register within 60 days of purchase.</p>
+</div>
+
+<h2>Frequently asked questions</h2>
+<div class="faq">
+  <h3><button aria-expanded="false" aria-controls="faq1">Can I use it on a boat?</button></h3>
+  <div id="faq1" class="panel" hidden><p>Only with a 230 V supply that can deliver 2200 W.</p></div>
+  <h3><button aria-expanded="false" aria-controls="faq2">What is your return policy?</button></h3>
+  <div id="faq2" class="panel" hidden><p>Unused items can be returned within 45 days for a full refund. We pay the return postage.</p></div>
+  <h3><button aria-expanded="false" aria-controls="faq3">Is the filter dishwasher safe?</button></h3>
+  <div id="faq3" class="panel" hidden><p>Yes, on the top rack.</p></div>
+</div>
+</main>
+<script>
+document.querySelectorAll("[role=tab]").forEach(function (t) {
+  t.addEventListener("click", function () {
+    document.querySelectorAll("[role=tab]").forEach(function (o) {
+      o.setAttribute("aria-selected", o === t ? "true" : "false");
+      document.getElementById(o.getAttribute("aria-controls")).hidden = o !== t;
+    });
+  });
+});
+document.querySelectorAll(".faq button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var open = b.getAttribute("aria-expanded") !== "true";
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    document.getElementById(b.getAttribute("aria-controls")).hidden = !open;
+  });
+});
+</script>
+</body>
+</html>

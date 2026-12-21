@@ -185,6 +185,21 @@ SAMPLE_ARGS = {
     "shortcuts_run": {"name": "Nope"},
     "read_notes": {},
     "write_note": {"text": "x"},
+    # Phase 3 (docs/phase3-contracts.md): browser tools, web_search, look
+    "browser_open": {"url": "https://example.com"},
+    "browser_snapshot": {},
+    "browser_read": {},
+    "browser_click": {"ref": "e1"},
+    "browser_type": {"ref": "e2", "text": "hello"},
+    "browser_press": {"key": "Enter"},
+    "browser_scroll": {"dy": 300},
+    "browser_back": {},
+    "browser_tabs": {},
+    "browser_wait_for": {"text": "Done"},
+    "browser_screenshot": {},
+    "browser_download": {"ref_or_url": "https://example.com/a.pdf"},
+    "web_search": {"query": "snails"},
+    "look": {"question": "what is on screen?"},
 }
 
 CONTRACT_NAMES = {
@@ -192,6 +207,9 @@ CONTRACT_NAMES = {
     "fs_move", "fs_trash", "fs_search", "clipboard_read", "clipboard_write", "notify", "system_info",
     "window_manage", "ui_tree", "ui_act", "screenshot", "ocr", "input_click", "input_type", "input_key",
     "input_scroll", "read_notes", "write_note", "final_answer",
+    "browser_open", "browser_snapshot", "browser_read", "browser_click", "browser_type", "browser_press",
+    "browser_scroll", "browser_back", "browser_tabs", "browser_wait_for", "browser_screenshot",
+    "browser_download", "web_search", "look",
 }
 
 
@@ -230,7 +248,9 @@ def test_tools_for_is_stable_limited_and_keeps_final_answer():
     assert files[0] == "final_answer"
     assert set(files) - {"final_answer"} == {"fs_list", "fs_read", "fs_write", "fs_move", "fs_trash", "fs_search"}
     assert len(tools_for({"os", "files", "ui", "meta"}, limit=3)) == 3
-    assert [t.name for t in tools_for({"web"})] == ["final_answer"]
+    web = [t.name for t in tools_for({"web"})]
+    assert web[0] == "final_answer" and web[1:7] == ["browser_open", "browser_snapshot", "browser_click",
+                                                     "browser_type", "browser_read", "web_search"]
 
 
 # ---------------------------------------------------------------- base helpers

@@ -1492,8 +1492,10 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
+    { name = "playwright" },
     { name = "psutil" },
     { name = "pyyaml" },
+    { name = "trafilatura" },
 ]
 
 [package.dev-dependencies]
@@ -1520,8 +1522,10 @@ voice = [
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.29.0" },
+    { name = "playwright", specifier = ">=1.66.1" },
     { name = "psutil", specifier = ">=7.2.2" },
     { name = "pyyaml", specifier = ">=6.0.5" },
+    { name = "trafilatura", specifier = ">=2.4.0" },
 ]
 
 [package.metadata.requires-dev]

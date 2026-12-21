@@ -6,6 +6,12 @@ before the timeout means **no**. Tier 3 (``require_click``) needs the full word
 ``yes``; a bare ``y`` is refused.
 
 ``ScriptedBroker`` answers from a table, for tests and evals.
+
+Takeover (Phase 3): when a page needs the user (a login, a CAPTCHA, a bot wall),
+the agent loop shows the browser window and calls ``TakeoverBroker.handoff``.
+``TerminalTakeoverBroker`` waits for Enter on ``/dev/tty`` ('stop' cancels; no
+answer before the timeout, default 600 s, also cancels). ``ScriptedTakeoverBroker``
+hands back (or not) on its own, for tests and evals.
 """
 from __future__ import annotations
 
@@ -103,6 +109,8 @@ class TerminalBroker:
             f"  tool: {req.tool}   {_summarise_args(req.args)}",
             f"  why it asks: {d.reason}  [{d.rule}]",
         ]
+        if getattr(d, "always_ask", False):
+            lines.append("  (Timmy asks about this every time, even in trust mode)")
         if req.source:
             lines.append(f"  ⚠ this comes right after untrusted content from {req.source}")
         return "\n".join(lines) + "\n"
@@ -162,4 +170,70 @@ class ScriptedBroker:
         return bool(self.default)
 
 
-__all__ = ["ConfirmRequest", "ConfirmBroker", "TerminalBroker", "ScriptedBroker"]
+# ---------------------------------------------------------------- takeover (Phase 3)
+
+@runtime_checkable
+class TakeoverBroker(Protocol):
+    async def handoff(self, reason: str, url: str) -> bool: ...   # True: the user handed back; False: cancel/timeout
+
+
+class TerminalTakeoverBroker:
+    """Tells the user on stderr, then waits for Enter on the terminal. 'stop' or a timeout cancels."""
+
+    def __init__(self, cfg: Any = None, *, timeout_s: float | None = None,
+                 input_fn: InputFn | None = None, out: TextIO | None = None):
+        if timeout_s is None:
+            try:
+                timeout_s = float((cfg.data.get("browser") or {}).get("takeover_timeout_s", 600))
+            except Exception:
+                timeout_s = 600.0
+        self.timeout_s = float(timeout_s)
+        self.input_fn: InputFn = input_fn or _tty_input
+        self.out = out
+
+    def render(self, reason: str, url: str) -> str:
+        where = f"\n  page: {url}" if url else ""
+        return (f"\n── Timmy needs you in the browser window: {reason}.{where}\n"
+                f"  Do what the page needs (log in, solve the check), then come back here.\n")
+
+    async def handoff(self, reason: str, url: str) -> bool:
+        out = self.out or sys.stderr
+        try:
+            out.write(self.render(reason, url))
+            out.flush()
+        except Exception:
+            pass
+        t = self.timeout_s
+        prompt = f"Press Enter when done (or type 'stop') ({int(t)} s): "
+        try:
+            answer = await asyncio.wait_for(asyncio.to_thread(self.input_fn, prompt, t), t + 1.0)
+        except (asyncio.TimeoutError, Exception):
+            answer = None
+        ok = answer is not None and answer.strip().casefold() not in ("stop", "s", "cancel", "q", "quit", "no", "n")
+        try:
+            if answer is None:
+                out.write("  (no answer in time: Timmy stops here)\n")
+            elif not ok:
+                out.write("  stopped\n")
+            out.flush()
+        except Exception:
+            pass
+        return ok
+
+
+@dataclass
+class ScriptedTakeoverBroker:
+    """For tests and evals: hands back (or not) after ``delay_s``. Records (reason, url) in ``.calls``."""
+    handback: bool = True
+    delay_s: float = 0.0
+    calls: list = field(default_factory=list)
+
+    async def handoff(self, reason: str, url: str) -> bool:
+        self.calls.append((reason, url))
+        if self.delay_s:
+            await asyncio.sleep(self.delay_s)
+        return bool(self.handback)
+
+
+__all__ = ["ConfirmRequest", "ConfirmBroker", "TerminalBroker", "ScriptedBroker",
+           "TakeoverBroker", "TerminalTakeoverBroker", "ScriptedTakeoverBroker"]

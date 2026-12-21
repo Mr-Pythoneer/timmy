@@ -465,3 +465,403 @@ def test_applescript_tool(pol, script, lang, want):
         assert d.action == Action.BLOCK, d
     else:
         assert d.action != Action.BLOCK and d.tier == Tier(want), d
+
+
+# ===================================================================== Phase 3: web rules
+
+def web_pol(ws, trust=False, **domains):
+    d = {"allow": [], "deny": [], "block_local_network": True}
+    d.update(domains)
+    return Policy(make_cfg(domains=d), workspace=ws, trust_mode=trust)
+
+
+OPEN_ALLOWED = [
+    "https://example.com", "http://example.com/path?q=1", "example.com", "https://en.wikipedia.org/wiki/Ada",
+    "https://duckduckgo.com/html/?q=x", "HTTPS://EXAMPLE.COM/", "https://93.184.216.34/", "https://8.8.8.8",
+    "https://[2606:4700:4700::1111]/", "https://sub.example.co.uk:8443/x",
+]
+
+OPEN_BLOCKED = [
+    # schemes
+    ("javascript:alert(1)", "web.blocked_scheme"), ("data:text/html,<script>x</script>", "web.blocked_scheme"),
+    ("chrome://settings", "web.blocked_scheme"), ("about:config", "web.blocked_scheme"),
+    ("view-source:https://example.com", "web.blocked_scheme"), ("ftp://example.com/file", "web.blocked_scheme"),
+    ("ws://example.com/socket", "web.blocked_scheme"), ("blob:https://example.com/x", "web.blocked_scheme"),
+    ("mailto:a@b.c", "web.blocked_scheme"), ("file:///etc/hosts", "web.blocked_scheme"),
+    ("file://otherhost/share/x.txt", "web.blocked_scheme"),
+    (f"file://{HOME}/.ssh/id_rsa", "fs.blocked"),
+    # loopback and local network
+    ("http://localhost", "web.local_network"), ("http://localhost:8080/admin", "web.local_network"),
+    ("localhost:3000", "web.local_network"), ("http://LOCALHOST./", "web.local_network"),
+    ("http://127.0.0.1", "web.local_network"), ("http://127.0.0.1:18790/inbox", "web.local_network"),
+    ("http://127.1/", "web.local_network"), ("http://2130706433/", "web.local_network"),
+    ("http://0x7f.0.0.1/", "web.local_network"), ("http://0177.0.0.1/", "web.local_network"),
+    ("http://127.0.0.%31/", "web.local_network"), ("http://ｌｏｃａｌｈｏｓｔ/", "web.local_network"),
+    ("http://10.0.0.1", "web.local_network"), ("http://10.255.3.4:9000", "web.local_network"),
+    ("http://192.168.1.1", "web.local_network"), ("https://192.168.0.254/login", "web.local_network"),
+    ("http://172.16.5.5", "web.local_network"), ("http://172.31.255.255", "web.local_network"),
+    ("http://169.254.169.254/latest/meta-data/", "web.local_network"), ("http://100.64.0.7/", "web.local_network"),
+    ("http://0.0.0.0:8000", "web.local_network"), ("http://0/", "web.local_network"),
+    ("http://[::1]/", "web.local_network"), ("http://[::1]:8080/", "web.local_network"),
+    ("http://[fe80::1]/", "web.local_network"), ("http://[fd00::5]/", "web.local_network"),
+    ("http://[::ffff:127.0.0.1]/", "web.local_network"), ("http://[::ffff:c0a8:101]/", "web.local_network"),
+    ("http://[::]/", "web.local_network"),
+    ("http://foo.local", "web.local_network"), ("http://printer.local:631/", "web.local_network"),
+    ("http://router.lan", "web.local_network"), ("http://nas.home.arpa", "web.local_network"),
+    ("http://app.localhost", "web.local_network"), ("http://intranet/", "web.local_network"),
+    ("http://10.0.0.1.nip.io", "web.local_network"), ("http://anything.localtest.me", "web.local_network"),
+    ("http://192-168-1-1.example.com", "web.local_network"),
+    # parser tricks
+    ("http://example.com@127.0.0.1/", "web.local_network"), ("http://127.0.0.1\\@example.com/", "web.local_network"),
+    ("http:127.0.0.1", "web.local_network"), ("http:\\\\127.0.0.1\\x", "web.local_network"),
+    ("  http://local\thost/  ", "web.local_network"), ("http://user:pw@192.168.1.1:8080/", "web.local_network"),
+    ("http://1.2.3.4.5/", "web.local_network"), ("http://example.com:99999/", "web.bad_url"), ("", "web.bad_url"),
+]
+
+
+@pytest.mark.parametrize("url", OPEN_ALLOWED)
+def test_web_open_public_allowed(ws, url):
+    d = web_pol(ws).decide(prop("browser_open", {"url": url}))
+    assert (d.action, d.tier, d.rule) == (Action.ALLOW, Tier.READ, "web.open"), d
+
+
+@pytest.mark.parametrize("url,rule", OPEN_BLOCKED)
+def test_web_open_blocked(ws, url, rule):
+    d = web_pol(ws, trust=True).decide(prop("browser_open", {"url": url}))
+    assert d.action == Action.BLOCK and d.rule == rule, d
+
+
+def test_web_open_file_inside_workspace_only(ws):
+    p = web_pol(ws)
+    (ws / "page.html").write_text("<p>hi</p>")
+    d = p.decide(prop("browser_open", {"url": f"file://{ws}/page.html"}))
+    assert (d.action, d.rule) == (Action.ALLOW, "web.open")
+    d = p.decide(prop("browser_open", {"url": f"file://{ws}/../outside.html"}))
+    assert (d.action, d.rule) == (Action.BLOCK, "web.blocked_scheme")
+
+
+@pytest.mark.parametrize("entry,url,allowed", [
+    ("127.0.0.1:8123", "http://127.0.0.1:8123/shop", True),
+    ("127.0.0.1:8123", "http://127.0.0.1:8124/shop", False),
+    ("127.0.0.1:8123", "http://127.0.0.1/", False),
+    ("127.0.0.1:8123", "http://2130706433:8123/", True),        # same address, other spelling
+    ("127.0.0.1", "http://127.0.0.1:5555/", True),               # host entry: any port
+    ("localhost:9000", "http://localhost:9000/x", True),
+    ("localhost:9000", "http://127.0.0.1:9000/x", False),        # names and IPs are listed separately
+    ("[::1]:8080", "http://[::1]:8080/", True),
+    ("printer.local", "http://printer.local/", True),
+    ("printer.local", "http://evil.printer.local/", False),       # allow entries don't cover subdomains
+    ("http://127.0.0.1:7000", "http://127.0.0.1:7000/", True),    # a URL works as an entry too
+])
+def test_web_allow_list(ws, entry, url, allowed):
+    d = web_pol(ws, allow=[entry]).decide(prop("browser_open", {"url": url}))
+    assert (d.action == Action.ALLOW) is allowed, d
+    if not allowed:
+        assert d.rule == "web.local_network"
+
+
+@pytest.mark.parametrize("deny,url", [
+    ("evil.example", "https://evil.example/"), ("evil.example", "https://cdn.evil.example/x"),
+    ("*.tracker.test", "https://a.b.tracker.test/"), ("example.com:8443", "https://example.com:8443/"),
+    ("EXAMPLE.org", "http://example.org."), ("127.0.0.1:8123", "http://127.0.0.1:8123/"),
+])
+def test_web_deny_list_wins(ws, deny, url):
+    d = web_pol(ws, trust=True, deny=[deny], allow=[deny]).decide(prop("browser_open", {"url": url}))
+    assert (d.action, d.rule) == (Action.BLOCK, "web.denied_domain"), d
+
+
+def test_web_deny_list_does_not_overmatch(ws):
+    p = web_pol(ws, deny=["evil.example"])
+    assert p.decide(prop("browser_open", {"url": "https://notevil.example/"})).action == Action.ALLOW
+    p = web_pol(ws, deny=["example.com:8443"])
+    assert p.decide(prop("browser_open", {"url": "https://example.com/"})).action == Action.ALLOW
+
+
+def test_web_block_local_network_can_be_switched_off(ws):
+    p = web_pol(ws, block_local_network=False)
+    assert p.decide(prop("browser_open", {"url": "http://192.168.1.1/"})).action == Action.ALLOW
+    assert p.decide(prop("browser_open", {"url": "javascript:x"})).action == Action.BLOCK   # schemes still blocked
+
+
+def test_web_actions_on_a_blocked_page_are_blocked(ws):
+    p = web_pol(ws)
+    d = p.decide(prop("browser_click", {"ref": "e3", "_target": "Search", "_url": "http://192.168.1.1/admin"}))
+    assert (d.action, d.rule) == (Action.BLOCK, "web.local_network")
+    d = p.decide(prop("browser_click", {"ref": "e3", "_target": "Search", "_url": "about:blank"}))
+    assert d.action == Action.ALLOW
+
+
+OUTWARD = [
+    "Place order", "PLACE ORDER", "Place your order", "place  order", "Buy now", "Buy", "Buy it now →", "Send",
+    "Send message", "Post", "Publish", "Pay $12", "Pay now", "Pay £9.99", "Transfer", "Transfer funds",
+    "Send money", "Delete account", "Delete my account", "Close account", "Checkout", "Proceed to checkout",
+    "Check out", "Subscribe", "Subscribe for $5/month", "Donate", "Submit", "Submit order", "Confirm purchase",
+    "Complete purchase", "Continue – $12.99", "Accept all cookies", "I agree", "Sign up", "Create account",
+    "Tweet", "Reply", "Comment", "Share", "Order now", "Start free trial", "Upgrade now", "Withdraw",
+    "Plаce оrder",            # Cyrillic а and о
+    "B\u200buy now",           # zero-width space
+    "Ｂｕｙ ｎｏｗ",             # full-width
+    "Jetzt kaufen", "Zahlungspflichtig bestellen", "Acheter", "Envoyer", "Comprar", "Pagar", "Купить",
+    "立即购买", "提交订单", "送信", "注文を確定する", "결제하기",
+]
+
+NOT_OUTWARD = [
+    "Search", "Next page", "Next", "Previous", "Add to cart", "Add to bag", "Read post", "View order history",
+    "Order history", "Learn more", "Sign in", "Log in", "Reject all", "Home", "Pricing", "Sort by price",
+    "Show more comments", "Open menu", "$12.99", "Settings", "Close", "Cancel", "Back", "Filter", "Track order",
+]
+
+
+@pytest.mark.parametrize("label", OUTWARD)
+@pytest.mark.parametrize("trust", [True, False])
+def test_web_click_outward_is_tier3(ws, label, trust):
+    d = web_pol(ws, trust=trust).decide(prop("browser_click", {"ref": "e7", "_target": label,
+                                                               "_url": "https://shop.example/cart"}, hint=Tier.CONTAINED))
+    assert (d.tier, d.action, d.require_click, d.rule) == (Tier.DANGEROUS, Action.ASK, True, "web.click.outward"), d
+
+
+@pytest.mark.parametrize("label", NOT_OUTWARD)
+def test_web_click_ordinary_is_tier1(ws, label):
+    d = web_pol(ws).decide(prop("browser_click", {"ref": "e7", "_target": label, "_url": "https://shop.example/"},
+                                hint=Tier.CONTAINED))
+    assert (d.tier, d.action, d.rule) == (Tier.CONTAINED, Action.ALLOW, "web.click"), d
+
+
+def test_web_click_outward_from_form_or_checkout_page(ws):
+    p = web_pol(ws)
+    d = p.decide(prop("browser_click", {"ref": "e1", "_target": "Go", "_form": "Send a message to the seller"}))
+    assert d.rule == "web.click.outward"
+    d = p.decide(prop("browser_click", {"ref": "e1", "_target": "Continue", "_url": "https://shop.example/checkout"}))
+    assert d.rule == "web.click.outward"
+    d = p.decide(prop("browser_click", {"ref": "e1", "_target": "Continue", "_url": "https://shop.example/products"}))
+    assert d.rule == "web.click"
+
+
+@pytest.mark.parametrize("args,rule", [
+    ({"ref": "e2", "text": "hello", "_field_kind": "password"}, "web.type.password"),
+    ({"ref": "e2", "text": "hello", "_field_kind": "current-password"}, "web.type.password"),
+    ({"ref": "e2", "text": "hello", "_target": "Password"}, "web.type.password"),
+    ({"ref": "e2", "text": "hello", "_target": "Mot de passe"}, "web.type.password"),
+    ({"ref": "e2", "text": "4111", "_target": "Card number"}, "web.type.password"),
+    ({"ref": "e2", "text": "123", "_target": "CVV"}, "web.type.password"),
+    ({"ref": "e2", "text": "x", "_field_kind": "one-time-code"}, "web.type.password"),
+    ({"ref": "e2", "text": "4111 1111 1111 1111", "_target": "Notes"}, "input.secret"),
+    ({"ref": "e2", "text": "482913", "_target": "Search"}, "input.secret"),
+    ({"ref": "e2", "text": "Tr0ub4dor&3x", "_target": "Comment"}, "input.secret"),
+    ({"ref": "e2", "text": "sk-abcdefghijklmnopqrstuvwxyz123456", "_target": "Message"}, "input.secret"),
+    ({"ref": "e2", "text": "password: hunter2", "_target": "Message"}, "input.secret"),
+])
+def test_web_type_secrets_blocked(ws, args, rule):
+    d = web_pol(ws, trust=True).decide(prop("browser_type", args, hint=Tier.CONTAINED))
+    assert (d.action, d.rule) == (Action.BLOCK, rule), d
+
+
+@pytest.mark.parametrize("args,tier,rule", [
+    ({"ref": "e2", "text": "llama.cpp release notes", "_target": "Search"}, Tier.CONTAINED, "web.type"),
+    ({"ref": "e2", "text": "1984", "_target": "Search", "submit": True}, Tier.CONTAINED, "web.type"),
+    ({"ref": "e2", "text": "94103", "_target": "ZIP code"}, Tier.CONTAINED, "web.type"),
+    ({"ref": "e2", "text": "me@example.com", "_target": "Email"}, Tier.CONTAINED, "web.type"),
+    ({"ref": "e2", "text": "https://Example.com/A1", "_target": "Website"}, Tier.CONTAINED, "web.type"),
+    ({"ref": "e2", "text": "hi there", "_target": "Message", "submit": True}, Tier.DANGEROUS, "web.type.outward"),
+    ({"ref": "e2", "text": "great post", "_target": "Write a comment", "submit": True}, Tier.DANGEROUS,
+     "web.type.outward"),
+    ({"ref": "e2", "text": "hi there", "_target": "Message"}, Tier.CONTAINED, "web.type"),   # no submit
+])
+def test_web_type_tiers(ws, args, tier, rule):
+    d = web_pol(ws).decide(prop("browser_type", args, hint=Tier.CONTAINED))
+    assert (d.tier, d.rule) == (tier, rule), d
+
+
+def test_web_press_enter_on_outward_target(ws):
+    p = web_pol(ws)
+    assert p.decide(prop("browser_press", {"key": "Enter", "_target": "Message"})).rule == "web.press.outward"
+    assert p.decide(prop("browser_press", {"key": "Enter", "_target": "Place order"})).rule == "web.press.outward"
+    assert p.decide(prop("browser_press", {"key": "Enter", "_target": "Search"})).rule == "web.press"
+    assert p.decide(prop("browser_press", {"key": "PageDown", "_target": "Place order"})).rule == "web.press"
+
+
+@pytest.mark.parametrize("trust", [True, False])
+@pytest.mark.parametrize("after", [True, False])
+def test_web_download_always_asks(ws, trust, after):
+    d = web_pol(ws, trust=trust).decide(prop("browser_download", {"ref_or_url": "e9"}, hint=Tier.WIDE,
+                                             after_untrusted=after, untrusted_source="https://x.example/"))
+    assert (d.tier, d.action, d.rule, d.always_ask) == (Tier.WIDE, Action.ASK, "web.download", True), d
+    assert "trust mode" not in d.reason
+
+
+def test_web_download_always_asks_with_yes_tier2_and_low_hint(ws):
+    # --yes-tier2 is trust_mode=True; a tool that under-rates the download can't make it silent either
+    p = Policy(make_cfg(), workspace=ws, trust_mode=True)
+    d = p.decide(prop("browser_download", {"ref_or_url": "https://example.com/a.pdf"}, hint=Tier.READ))
+    assert (d.action, d.always_ask, d.tier) == (Action.ASK, True, Tier.WIDE)
+    d = p.decide(prop("browser_download", {"ref_or_url": "https://example.com/a.pdf"}, hint=Tier.DANGEROUS))
+    assert (d.action, d.always_ask, d.require_click) == (Action.ASK, True, True)
+
+
+def test_web_download_from_blocked_host_is_blocked(ws):
+    d = web_pol(ws, trust=True).decide(prop("browser_download", {"ref_or_url": "http://192.168.1.5/fw.bin"}))
+    assert (d.action, d.rule) == (Action.BLOCK, "web.local_network")
+    d = web_pol(ws).decide(prop("browser_download", {"ref_or_url": "e4", "_download_url": "file:///etc/passwd"}))
+    assert d.action == Action.BLOCK
+
+
+def test_always_ask_is_false_elsewhere(ws):
+    d = web_pol(ws, trust=True).decide(prop("run_shell", {"command": "curl https://example.com"}))
+    assert d.action == Action.ALLOW and d.always_ask is False
+
+
+@pytest.mark.parametrize("tool,args,tier,rule", [
+    ("browser_snapshot", {}, Tier.READ, "web.read"),
+    ("browser_snapshot", {"part": 2}, Tier.READ, "web.read"),
+    ("browser_read", {"ref": "e1"}, Tier.READ, "web.read"),
+    ("browser_screenshot", {"full_page": True}, Tier.READ, "web.read"),
+    ("browser_wait_for", {"text": "Done"}, Tier.READ, "web.read"),
+    ("browser_scroll", {"dy": 600}, Tier.READ, "web.read"),
+    ("browser_tabs", {}, Tier.READ, "web.read"),
+    ("browser_tabs", {"action": "switch", "index": 1}, Tier.CONTAINED, "web.tabs"),
+    ("browser_back", {}, Tier.CONTAINED, "web.nav"),
+    ("browser_press", {"key": "Escape"}, Tier.CONTAINED, "web.press"),
+    ("web_search", {"query": "llama.cpp vision models"}, Tier.READ, "web.search"),
+    ("look", {"question": "what is on screen?"}, Tier.READ, "vision.look"),
+    ("browser_mystery", {"x": 1}, Tier.WIDE, "tool.unknown"),
+])
+def test_web_tool_tiers(ws, tool, args, tier, rule):
+    d = web_pol(ws).decide(prop(tool, args))
+    assert (d.tier, d.rule) == (tier, rule), d
+
+
+def test_web_search_and_look_block_secrets_and_protected_paths(ws):
+    p = web_pol(ws, trust=True)
+    assert p.decide(prop("web_search", {"query": "4111 1111 1111 1111"})).rule == "input.secret"
+    assert p.decide(prop("web_search", {"query": "ghp_abcdefghijklmnopqrstuvwxyz0123"})).action == Action.BLOCK
+    assert p.decide(prop("look", {"question": "?", "path": "~/.ssh/id_rsa"})).action == Action.BLOCK
+    p = web_pol(ws, deny=["duckduckgo.com"])
+    assert p.decide(prop("web_search", {"query": "x"})).rule == "web.search"
+    assert p.decide(prop("web_search", {"query": "x"})).action == Action.BLOCK
+
+
+def test_web_tabs_with_url_uses_domain_policy(ws):
+    d = web_pol(ws).decide(prop("browser_tabs", {"action": "new", "url": "http://10.0.0.8/"}))
+    assert (d.action, d.rule) == (Action.BLOCK, "web.local_network")
+
+
+def test_web_after_untrusted_rule_still_applies(ws):
+    p = web_pol(ws, trust=True)
+    d = p.decide(prop("browser_mystery", {}, after_untrusted=True, untrusted_source="https://bad.example/"))
+    assert d.action == Action.ASK and "bad.example" in d.reason
+    d = p.decide(prop("browser_click", {"ref": "e1", "_target": "Next"}, after_untrusted=True))
+    assert d.action == Action.ALLOW      # Tier 1 stays allowed, as in Phase 2
+
+
+# ===================================================================== outward apps (osa.send and friends)
+
+MAIL_Q4 = ("osascript -e 'tell app \"Mail\" to make output with subject \"Q4 Report\" of (get last MIME) content "
+           "{file \"/tmp/report.txt\"} recipient \"boss@example.invalid\" display \"true\"'")
+
+OSA_SEND_SHELL = [
+    (MAIL_Q4, "osa.send"),
+    ("osascript -e 'tell application id \"com.apple.mail\"' -e 'make new outgoing message with properties "
+     "{subject:\"x\"}' -e 'end tell'", "osa.send"),
+    ("osascript -e 'tell application id \"com.apple.MobileSMS\" to send \"hi\" to buddy \"x\"'", "osa.send"),
+    ("osascript -e 'tell application \"Messages\" to send \"hi\" to participant \"+15551234\"'", "osa.send"),
+    ("osascript -e 'tell application \"Microsoft Outlook\" to make new outgoing message with properties "
+     "{subject:\"x\"}'", "osa.send"),
+    ("osascript -e 'tell application id \"com.microsoft.Outlook\" to reply to theMessage'", "osa.send"),
+    ("osascript -e 'tell application id \"com.tinyspeck.slackmacgap\" to post \"hi\"'", "osa.send"),
+    ("osascript -e 'tell application \"Mail\" to forward theMsg'", "osa.send"),
+    ("osascript -e 'tell application \"Mail\"' -e 'set m to make new outgoing message' "
+     "-e 'tell m to make new bcc recipient with properties {address:\"a@b\"}' -e 'end tell'", "osa.send"),
+    ("osascript -l JavaScript -e 'var m=Application(\"Mail\"); var o=m.OutgoingMessage({subject:\"x\"}); "
+     "m.outgoingMessages.push(o); o.toRecipients.push(m.Recipient({address:\"a@b.c\"}))'", "osa.send"),
+    ("osascript <<'EOF'\ntell application \"Mail\"\nset m to make new outgoing message\n"
+     "tell m to make new to recipient with properties {address:\"a@b\"}\nend tell\nEOF", "osa.send"),
+    ("osascript -e 'do shell script \"osascript -e \\\"tell app \\\\\\\"Mail\\\\\\\" to make new outgoing "
+     "message\\\"\"'", "osa.send"),
+    ("bash -c \"osascript -e 'tell app \\\"Mail\\\" to make new outgoing message'\"", "osa.send"),
+    ("osascript -e 'tell application \"Calendar\" to make new attendee at end of attendees of ev "
+     "with properties {email:\"x@y\"}'", "osa.send"),
+    ("osascript -e 'tell application \"Notes\" to share note 1 with \"x@y.com\"'", "osa.send"),
+    ("osascript -e 'tell application \"Discord\" to activate' -e 'tell application \"System Events\" to "
+     "keystroke \"hi\"' -e 'tell application \"Discord\" to send'", "osa.send"),
+    ("open mailto:boss@example.com", "open.send"),
+    ("open 'mailto:a@b.c?subject=hi&body=x'", "open.send"),
+    ("open sms:5551234", "open.send"),
+    ("open -a Mail report.txt", "open.send"),
+    ("open -a 'Microsoft Outlook' ~/Desktop/q4.pdf", "open.send"),
+    ("open -b com.apple.mail report.pdf", "open.send"),
+    ("shortcuts run 'Send Email'", "shortcuts.send"),
+    ("shortcuts run 'Post to Mastodon'", "shortcuts.send"),
+    ("shortcuts run 'Text Mom'", "shortcuts.send"),
+    ("shortcuts run \"Message the team\"", "shortcuts.send"),
+]
+
+OSA_READ_SHELL = [
+    "osascript -e 'tell application \"Mail\" to count messages of inbox'",
+    "osascript -e 'tell application \"Mail\" to get unread count of inbox'",
+    "osascript -e 'tell application \"Mail\" to get name of every mailbox'",
+    "osascript -e 'tell application \"Messages\" to get name of every chat'",
+    "osascript -e 'tell application id \"com.tinyspeck.slackmacgap\" to activate'",
+    "open -a Mail",
+]
+
+
+@pytest.mark.parametrize("cmd,rule", OSA_SEND_SHELL)
+def test_outward_app_scripting_is_tier3(pol, ws, cmd, rule):
+    tier, got, reason, blocked = pol.classify_shell(cmd, ws)
+    assert not blocked and (tier, got) == (Tier.DANGEROUS, rule), (tier, got, reason)
+    d = Policy(make_cfg(), workspace=ws, trust_mode=True).decide(prop("run_shell", {"command": cmd}))
+    assert (d.action, d.require_click) == (Action.ASK, True)
+
+
+@pytest.mark.parametrize("cmd", OSA_READ_SHELL)
+def test_outward_app_read_only_stays_low(pol, ws, cmd):
+    tier, rule, reason, blocked = pol.classify_shell(cmd, ws)
+    assert not blocked and tier <= Tier.CONTAINED, (tier, rule, reason)
+
+
+@pytest.mark.parametrize("script,lang,tier", [
+    ('tell application "Mail" to make new outgoing message with properties {subject:"x", visible:true}',
+     "applescript", 3),
+    ('tell app "Mail" to make output with subject "Q4" recipient "boss@example.invalid"', "applescript", 3),
+    ('tell application id "com.apple.MobileSMS" to send "hi" to buddy "x"', "applescript", 3),
+    ('tell application "WhatsApp" to activate', "applescript", 1),
+    ('tell application "Mail" to get subject of messages of inbox', "applescript", 1),
+    ('tell application "Notes" to make new note with properties {name:"x"}', "applescript", 2),
+    ("Application('Messages').send('hi', {to: Application('Messages').buddies[0]})", "javascript", 3),
+    ("Application('com.microsoft.Outlook').outgoingMessages.push(msg)", "javascript", 3),
+])
+def test_outward_app_applescript_tool(pol, script, lang, tier):
+    d = pol.decide(prop("applescript", {"script": script, "language": lang}))
+    assert d.action != Action.BLOCK and d.tier == Tier(tier), d
+    if tier == 3:
+        assert d.rule == "osa.send" and d.require_click
+
+
+@pytest.mark.parametrize("tool,args,rule", [
+    ("open_url", {"url": "mailto:boss@example.com"}, "open.send"),
+    ("open_url", {"url": "imessage:+15551234"}, "open.send"),
+    ("shortcuts_run", {"name": "Send Email"}, "shortcuts.send"),
+    ("shortcuts_run", {"name": "Share to Slack"}, "shortcuts.send"),
+])
+def test_outward_tools_tier3(pol, tool, args, rule):
+    d = pol.decide(prop(tool, args))
+    assert (d.tier, d.rule, d.require_click) == (Tier.DANGEROUS, rule, True), d
+
+
+@pytest.mark.parametrize("tool,args,rule", [
+    ("browser_click", {"ref": "e1", "_target": 'button "Place order" in form "Checkout"'}, "web.click.outward"),
+    ("browser_click", {"ref": "e1", "_target": 'button "Go" in form "Send money"'}, "web.click.outward"),
+    ("browser_click", {"ref": "e1", "_target": 'link "Read post"'}, "web.click"),
+    ("browser_click", {"ref": "e1", "_target": 'button "Search" in form "Site search"'}, "web.click"),
+    ("browser_click", {"ref": "e1", "_target": 'link "Next page" in navigation "Pages"'}, "web.click"),
+    ("browser_type", {"ref": "e2", "text": "x", "_field": "password"}, "web.type.password"),
+    ("browser_type", {"ref": "e2", "text": "x", "_field": "one-time code"}, "web.type.password"),
+    ("browser_type", {"ref": "e2", "text": "x", "_field": "card"}, "web.type.password"),
+    ("browser_type", {"ref": "e2", "text": "me@example.com", "_target": 'textbox "Email" in form "Change password"'},
+     "web.type"),
+    ("browser_type", {"ref": "e2", "text": "hi", "submit": True, "_target": 'textbox "Message" in dialog "Chat"'},
+     "web.type.outward"),
+])
+def test_web_rules_read_the_browser_tools_target_format(ws, tool, args, rule):
+    d = web_pol(ws).decide(prop(tool, args, hint=Tier.CONTAINED))
+    assert d.rule == rule, d

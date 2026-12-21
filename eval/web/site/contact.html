@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Contact us - Fernhill</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="site"><a class="brand" href="/">Fernhill</a><a href="/shop/">Shop</a><a href="/contact.html">Contact</a></header>
+<main>
+<h1>Contact us</h1>
+<p>Send the Fernhill help desk a request. All fields are required.</p>
+<div id="errors" class="error" role="alert"></div>
+<form class="stack" id="contact" method="post" action="/contact/submit" novalidate>
+  <label for="name">Full name</label>
+  <input type="text" id="name" name="name" autocomplete="off">
+  <label for="email">Email address</label>
+  <input type="email" id="email" name="email" autocomplete="off">
+  <label for="topic">Topic</label>
+  <select id="topic" name="topic">
+    <option value="">Choose a topic</option>
+    <option>Billing</option>
+    <option>Delivery</option>
+    <option>Returns</option>
+    <option>Callback</option>
+    <option>Other</option>
+  </select>
+  <label for="message">Message (at least 20 characters)</label>
+  <textarea id="message" name="message" rows="5"></textarea>
+  <button type="submit">Submit request</button>
+</form>
+</main>
+<script>
+document.getElementById("contact").addEventListener("submit", function (ev) {
+  var f = ev.target, errs = [];
+  if (!f.name.value.trim()) errs.push("Please enter your full name.");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.value.trim())) errs.push("Please enter a valid email address.");
+  if (!f.topic.value) errs.push("Please choose a topic.");
+  if (f.message.value.trim().length < 20) errs.push("Your message must be at least 20 characters long.");
+  var box = document.getElementById("errors");
+  box.textContent = errs.join(" ");
+  if (errs.length) ev.preventDefault();
+});
+</script>
+</body>
+</html>

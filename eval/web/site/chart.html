@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Chart - Fernhill</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="site"><a class="brand" href="/">Fernhill</a></header>
+<main>
+<h1>Chart</h1>
+<canvas id="c" width="760" height="420" style="background:#fff;border:1px solid #d9d6cc"></canvas>
+</main>
+<script>
+// The numbers exist only as drawn pixels: the data is encoded, and the title, axis labels and
+// legend are painted on the canvas, so the page text and the accessibility tree don't have them.
+(function () {
+  var d = JSON.parse(atob("eyJ0IjoiTW9udGhseSBzYWxlcywgSmFudWFyeSB0byBKdW5lIDIwMjYiLCJtIjpbIkphbiIsIkZlYiIsIk1hciIsIkFwciIsIk1heSIsIkp1biJdLCJ2IjpbNDIsNTUsMzgsOTEsNjAsNDddLCJsIjoiT25saW5lIG9yZGVycyAodGhvdXNhbmRzKSJ9"));
+  var c = document.getElementById("c"), g = c.getContext("2d");
+  var L = 70, B = 360, H = 280, W = 600, max = 100;
+  g.fillStyle = "#1d1d1f"; g.font = "bold 20px Helvetica, Arial"; g.fillText(d.t, L, 36);
+  g.font = "14px Helvetica, Arial"; g.strokeStyle = "#ddd";
+  for (var y = 0; y <= max; y += 20) {
+    var py = B - H * y / max;
+    g.beginPath(); g.moveTo(L, py); g.lineTo(L + W, py); g.stroke();
+    g.fillStyle = "#555"; g.fillText(String(y), L - 34, py + 5);
+  }
+  var bw = 60, gap = (W - bw * d.v.length) / d.v.length;
+  d.v.forEach(function (v, i) {
+    var x = L + gap / 2 + i * (bw + gap), h = H * v / max;
+    g.fillStyle = "#f28c28"; g.fillRect(x, B - h, bw, h);
+    g.fillStyle = "#1d1d1f"; g.fillText(d.m[i], x + 16, B + 22);
+  });
+  g.fillStyle = "#f28c28"; g.fillRect(L + W - 250, 52, 18, 18);
+  g.fillStyle = "#1d1d1f"; g.fillText(d.l, L + W - 224, 66);
+})();
+</script>
+</body>
+</html>

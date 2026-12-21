@@ -52,5 +52,15 @@ resources:
   safety_margin_gb: 1.5       # always leave this much free for macOS + your apps
   throttle_on_thermal: true
 
+browser:                      # Timmy's own Chromium (profile ~/.timmy/browser); never your Chrome/Safari/Zen
+  headless: false             # headed but minimised, so takeover can show you the real window
+  idle_close_s: 300           # close the browser after 5 min unused
+  takeover_timeout_s: 600     # how long Timmy waits for you to hand a login/CAPTCHA back
+  max_actions_per_min: 40
+  max_nav_per_site_per_min: 10
+  search_min_interval_s: 5    # at most one web search every 5 s (D-11)
+  strict_allowlist: false     # true = only hosts in safety.domains.allow
+  max_download_mb: 200
+
 search: {provider: browser}   # DuckDuckGo html/lite in Timmy's own browser (D-11)
 persona: {name: Timmy, style: funny}

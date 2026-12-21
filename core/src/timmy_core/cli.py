@@ -113,6 +113,10 @@ def print_event(ev) -> None:
         out = f"  [you] {'approved' if d['approved'] else 'declined'}"
     elif k == "tool_result":
         out = f"  [{'ok' if d.get('ok') else 'FAILED'}] {_short(d.get('output', ''), 110)}"
+    elif k == "needs_user":
+        out = f"  [needs you] {d.get('reason', '')} {d.get('url', '')}".rstrip()
+    elif k == "takeover":
+        out = f"  [you] {'handed the browser back' if d.get('handed_back') else 'stopped the hand-over'}"
     elif k == "injection_flag":
         out = f"  [WARNING] text from {d.get('source')} looks like an injection attempt: {d.get('matches')}"
     elif k == "budget":
@@ -147,7 +151,7 @@ async def cmd_run(cfg, args) -> int:
         return 2
     try:
         from .safety.audit import AuditLog
-        from .safety.confirm import TerminalBroker
+        from .safety.confirm import TerminalBroker, TerminalTakeoverBroker
         from .safety.policy import Policy
         from .tools.base import ToolContext
     except Exception as e:
@@ -160,7 +164,8 @@ async def cmd_run(cfg, args) -> int:
     audit = AuditLog()
     broker = _construct(TerminalBroker, cfg, timeout_s=float(cfg.data["safety"].get("confirm_timeout_sec", 20)))
     session = time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
-    categories = {"os", "files", "ui", "meta"}
+    categories = {"os", "files", "ui", "web", "meta"}
+    takeover = _construct(TerminalTakeoverBroker, cfg)   # login / CAPTCHA pages: hand the browser to you
 
     bridge = None
     if "ui" in pick_categories(args.request, categories):
@@ -180,7 +185,7 @@ async def cmd_run(cfg, args) -> int:
     mgr = ModelManager(cfg, be)
     agent = Agent(cfg, be, mgr, policy=policy, audit=audit, broker=broker, workspace=workspace, dry_run=args.dry_run,
                   on_event=print_event, categories=categories, step_budget=args.steps, time_budget_s=args.time,
-                  thinking=args.think, tool_ctx=ctx, bridge=bridge, session=session)
+                  thinking=args.think, tool_ctx=ctx, bridge=bridge, session=session, takeover_broker=takeover)
     print(f"[timmy] session {session}, workspace {workspace}{', DRY RUN' if args.dry_run else ''}", file=sys.stderr)
     t0 = time.monotonic()
     try:

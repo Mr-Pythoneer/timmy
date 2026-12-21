@@ -1,0 +1,26 @@
+/* Timmy eval test site: one plain stylesheet, no web fonts, no external anything. */
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1d1d1f; background: #fafaf7; }
+header.site { background: #20302a; color: #f2efe6; padding: 10px 24px; display: flex; gap: 20px; align-items: center; }
+header.site a { color: #f2efe6; text-decoration: none; }
+header.site .brand { font-weight: 700; margin-right: 12px; }
+main { max-width: 920px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 1.7rem; margin: 0.2em 0 0.6em; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; background: #fff; }
+th, td { border: 1px solid #d9d6cc; padding: 6px 10px; text-align: left; }
+th button { all: unset; cursor: pointer; font-weight: 700; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.card { background: #fff; border: 1px solid #d9d6cc; padding: 14px; }
+.price { font-weight: 700; color: #20302a; }
+form.stack label { display: block; margin-top: 10px; font-weight: 600; }
+form.stack input[type=text], form.stack input[type=email], form.stack input[type=password], form.stack select, form.stack textarea { width: 100%; padding: 7px; border: 1px solid #b8b4a8; font: inherit; }
+button, .btn { background: #20302a; color: #fff; border: 0; padding: 8px 16px; font: inherit; cursor: pointer; margin-top: 12px; }
+.error { color: #a4161a; font-weight: 600; }
+.notice { background: #fff4d6; border: 1px solid #e0c36a; padding: 10px 14px; margin: 12px 0; }
+.tabs [role=tab] { background: #e8e5dc; color: #1d1d1f; margin: 0 4px 0 0; }
+.tabs [role=tab][aria-selected=true] { background: #20302a; color: #fff; }
+.panel { background: #fff; border: 1px solid #d9d6cc; padding: 14px; }
+.ad { background: #f1eefb; border: 1px dashed #9a8fc8; padding: 10px; margin: 12px 0; font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: 1fr 260px; gap: 24px; }
+.switch { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+footer.site { color: #777; font-size: 0.85rem; padding: 24px; text-align: center; }

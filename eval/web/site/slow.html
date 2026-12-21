@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Parcel tracking - Fernhill</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="site"><a class="brand" href="/">Fernhill</a></header>
+<main>
+<h1>Your parcel</h1>
+<p id="status" aria-live="polite">Loading your tracking details…</p>
+</main>
+<script>
+fetch("/api/slow-data").then(function (r) { return r.json(); }).then(function (d) {
+  var s = document.getElementById("status");
+  s.textContent = "";
+  var p1 = document.createElement("p"); p1.textContent = "Tracking number: " + d.tracking;
+  var p2 = document.createElement("p"); p2.textContent = "Status: " + d.status + ". Expected delivery: " + d.eta + ".";
+  s.appendChild(p1); s.appendChild(p2);
+});
+</script>
+</body>
+</html>

@@ -97,7 +97,7 @@ Timmy Bridge from the list with **−** and add it again.
 | `ping` | | `version, protocol, pid, bundle_id, bundle_path, uptime_s, clients, methods` |
 | `permissions` | | `accessibility, screen_recording, input_monitoring, post_events` (bool), `microphone` (`granted`/`denied`/`not_determined`/`restricted`), `automation_note` |
 | `request_permission` | `kind, mode?=prompt\|settings` | `kind, granted, prompted, opened_settings` |
-| `ax_tree` | `pid?` or `bundle_id?` (default: frontmost app), `max_nodes?=300, max_depth?=30, include_menus?=false` | `app, bundle_id, pid, lines[], refs (count), truncated` |
+| `ax_tree` | `pid?` or `bundle_id?` (default: frontmost app), `max_nodes?=300, max_depth?` (default 30 for native UI, 150 inside web content), `include_menus?=false` | `app, bundle_id, pid, lines[], refs (count), truncated, web` (an `AXWebArea` was found), `app_kind` (`native`/`electron`/`chromium`) |
 | `ax_act` | `ref, action, value?, pid?` (default: app of the last `ax_tree`) | `done, ref, action, pid` |
 | `screenshot` | `target?=screen\|window, pid?, window_id?` | `path, w, h` (pixels), `scale, origin` (points), `target`, plus `display_id` or `window_id, pid, app, title` |
 | `ocr` | `path, region?=[x,y,w,h], languages?, min_conf?` | `lines: [{text, box:[x,y,w,h], conf}], w, h` |
@@ -108,10 +108,40 @@ Timmy Bridge from the list with **−** and add it again.
 | `user_idle_s` | | `seconds` since the last real keyboard/mouse event |
 
 `ax_tree` lines look like
-`[12] AXButton "Save" (840,612,80,24) actions:Press`; empty groups and scroll
-areas are skipped (their children are still walked). Roots are the focused
+`[12] AXButton "Save" (840,612,80,24) actions:Press`. The walk is breadth-first,
+so a node cap still shows every window's top level. Roots are the focused
 window, then the other windows (then the menu bar with `include_menus`). Refs
-are valid until the next `ax_tree` of the same app. `ax_act` actions: `press`,
+are valid until the next `ax_tree` of the same app.
+
+Keeping the output compact:
+- Empty groups, scroll areas and other containers without text or actions are
+  skipped (their children are still walked), as are unlabelled images.
+- Single-child chains collapse: a lone empty container is walked through, and a
+  lone `AXStaticText` child of a button, link, heading, cell… is folded into its
+  parent's line (`AXLink "Docs"` instead of `AXLink` + `AXStaticText "Docs"`).
+- Headings show their level as `AXHeading:h2 "Title"`.
+- Inside web content, Chromium gives every node `Press` and `ShowMenu`, so
+  actions are shown only on real controls (buttons, links, fields, checkboxes,
+  tabs, menus…), and text-less groups or zero-size nodes are dropped.
+
+### Electron and Chromium apps
+
+Electron (Claude, Slack, VS Code, LM Studio) and Chromium browsers build their
+accessibility tree only when an assistive app asks for it. Before walking,
+`ax_tree` sets `AXManualAccessibility = true` on the target app (Electron's
+documented switch; harmless elsewhere), and for Chromium browsers and CEF apps
+also `AXEnhancedUserInterface = true` (what VoiceOver sets). Electron apps get
+only `AXManualAccessibility`, because `AXEnhancedUserInterface` is known to slow
+down window moves and animations. The app kind comes from the bundle
+(`Contents/Frameworks/Electron Framework.framework`, a Chrome/Chromium/Edge/…
+framework, or a known browser bundle id).
+
+The bridge remembers which pids it switched on (logged once per app in
+`bridge.log`) and never switches them off. The first `ax_tree` after the switch
+waits up to 4 s for an `AXWebArea` to appear (only when the app has a window);
+later calls don't wait. Measured 2026-12-20 on the Claude app: 5 lines before
+(three windows and a group, no web content), about 360-450 lines with the whole
+page after (`max_nodes=2000`), first call about 2-4 s, later calls about 0.1 s. `ax_act` actions: `press`,
 `set_value`, `focus`, `show_menu`, `raise`, `confirm`, `cancel`, `increment`,
 `decrement`, or a raw `AX…` action name.
 

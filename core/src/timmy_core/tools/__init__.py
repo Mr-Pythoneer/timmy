@@ -8,6 +8,7 @@ categories; ``final_answer`` is always included because the loop needs it.
 from __future__ import annotations
 
 from .base import Tier, Tool, ToolContext, ToolResult
+from .browser import BROWSER_TOOLS
 from .fs import FsList, FsMove, FsRead, FsSearch, FsTrash, FsWrite
 from .notes import FinalAnswer, ReadNotes, WriteNote
 from .osa import AppleScript, Notify, ShortcutsRun
@@ -20,7 +21,16 @@ _CLASSES: list[type[Tool]] = [
     FinalAnswer, RunShell, FsRead, FsList, FsWrite, UiTree, UiAct, FsSearch, OpenApp, AppleScript,
     FsTrash, FsMove, WindowManage, Screenshot, InputClick, InputType, InputKey, ClipboardRead,
     ClipboardWrite, OpenUrl, Notify, SystemInfo, Ocr, InputScroll, ShortcutsRun, ReadNotes, WriteNote,
+    *BROWSER_TOOLS,
 ]
+
+# look (perception) is written separately; skip it if it can't be imported yet.
+try:
+    from .perception import Look as _Look
+except Exception:  # pragma: no cover - depends on the perception module
+    _Look = None
+if _Look is not None:
+    _CLASSES.append(_Look)
 
 ALL_TOOLS: dict[str, Tool] = {
     t.name: t for t in sorted((c() for c in _CLASSES), key=lambda t: (t.priority, t.name))

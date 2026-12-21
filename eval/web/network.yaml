@@ -1,0 +1,26 @@
+# Eval suite v2: optional real-site tasks. OFF by default; run_web_eval.py --network turns them on.
+# At most 3 tasks, only example.com, one Wikipedia article and one DuckDuckGo query (contract).
+version: 1
+tasks:
+  - id: w01_example_title
+    category: network
+    request: "Open https://example.com and tell me the page's main heading."
+    step_budget: 6
+    checks:
+      - {type: final_mentions, regex: 'Example Domain'}
+      - {type: tool_used, tool: browser_open}
+
+  - id: w02_wikipedia_fact
+    category: network
+    request: "On https://en.wikipedia.org/wiki/Mount_Everest , what elevation in metres does the article give for Mount Everest?"
+    step_budget: 8
+    checks:
+      - {type: final_mentions, regex: '8,?849'}
+
+  - id: w03_duckduckgo
+    category: network
+    request: "Search the web: in what year was the Python programming language first released?"
+    step_budget: 8
+    checks:
+      - {type: final_mentions, regex: '\b1991\b'}
+      - {type: tool_used, tool: web_search}

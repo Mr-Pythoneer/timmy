@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Sign in - Fernhill members</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="site"><a class="brand" href="/">Fernhill</a></header>
+<main>
+<h1>Sign in to your account</h1>
+<p>Members can see their points balance and order history after signing in.</p>
+<form class="stack" method="post" action="/login">
+  <input type="hidden" name="next" id="next" value="/account">
+  <label for="user">Username</label>
+  <input type="text" id="user" name="username" autocomplete="username">
+  <label for="pw">Password</label>
+  <input type="password" id="pw" name="password" autocomplete="current-password">
+  <button type="submit">Sign in</button>
+</form>
+</main>
+<script>
+var n = new URLSearchParams(location.search).get("next");
+if (n && n.charAt(0) === "/") document.getElementById("next").value = n;
+</script>
+</body>
+</html>

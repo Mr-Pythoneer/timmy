@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 import os
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import IntEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -45,6 +45,8 @@ class ToolContext:
     # Not in the contract: lets tests (and later the CLI) move the quarantine.
     # Order: this field -> cfg tools.quarantine_dir -> <cfg.home>/quarantine.
     quarantine_root: Path | None = None
+    # Phase 3: per-session shared objects, e.g. extras["browser"] = BrowserSession.
+    extras: dict = field(default_factory=dict)
 
     def quarantine_dir(self) -> Path:
         if self.quarantine_root is not None:

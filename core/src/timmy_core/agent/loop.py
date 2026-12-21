@@ -13,6 +13,19 @@ Contract: docs/phase2-contracts.md, "Agent loop". In short:
   results into a rolling summary.
 - final_answer ends the run; plain text instead becomes the summary.
 
+Phase 3 (docs/phase3-contracts.md, "Agent loop additions"):
+- Arguments whose names start with "_" are harness context (the page url, the
+  clicked element's name, the field kind). The model may not send them: they are
+  stripped from every call, and then the tool may add its own in
+  ``prepare(args, ctx)`` (sync or async) before the policy decides.
+- A result with ``data["needs_user"]`` (login, CAPTCHA, bot wall) is a takeover:
+  needs_user event + audit, ``browser.start_takeover``, ``takeover_broker.handoff``,
+  ``browser.end_takeover``. Handed back: the model is told to snapshot again.
+  Cancelled or timed out: the run stops with ``stopped="user_takeover_cancelled"``.
+  The time the user spends doesn't count against the time budget.
+- ``ctx.extras["models"] = (manager, backend)`` for the look tool, and the browser
+  session in ``ctx.extras["browser"]`` is closed when the run ends.
+
 The safety and tools modules are written in parallel. Their names are imported
 from the contract; if they can't be imported, small stand-ins with the same shape
 are used so the loop stays testable. The CLI refuses to run without the real ones
@@ -98,7 +111,7 @@ class FinalAnswer:
     not_verified: list[str] = field(default_factory=list)
     needs_user: str | None = None
     steps: int = 0
-    stopped: str | None = None   # None|"step_budget"|"time_budget"|"loop"|"user_denied"|"error"
+    stopped: str | None = None   # None|"step_budget"|"time_budget"|"loop"|"user_denied"|"user_takeover_cancelled"|"error"
 
 
 class _Stop(Exception):
@@ -110,6 +123,11 @@ class _Stop(Exception):
 def _action(decision: Any) -> str:
     a = getattr(decision, "action", decision)
     return str(getattr(a, "value", a)).lower()
+
+
+def _severity(decision: Any) -> tuple[int, int, int]:
+    a = _action(decision)
+    return (a == "block", int(getattr(decision, "tier", 0)), a == "ask")
 
 
 def truncate(text: str, cap: int) -> str:
@@ -127,13 +145,13 @@ _THINK = re.compile(r"<think>.*?</think>\s*", re.S)
 class Agent:
     def __init__(self, cfg, backend, manager, *, policy, audit, broker, workspace, dry_run: bool = False,
                  on_event: Callable[[AgentEvent], None] | None = None,
-                 categories: set[str] = frozenset({"os", "files", "ui", "meta"}),
+                 categories: set[str] = frozenset({"os", "files", "ui", "web", "meta"}),
                  step_budget: int = 25, time_budget_s: float = 300, thinking: bool = False,
                  # extras beyond the contract (all optional):
                  think_on_error: bool | None = None, tools: list | None = None, tool_ctx: Any = None,
                  bridge: Any = None, session: str | None = None, clock: Callable[[], float] = time.monotonic,
                  strict_untrusted: bool = False, tool_output_cap: int = 6000, max_tokens: int = 1536,
-                 plan: bool | None = None):
+                 plan: bool | None = None, takeover_broker: Any = None):
         self.cfg, self.backend, self.manager = cfg, backend, manager
         self.policy, self.audit, self.broker = policy, audit, broker
         self.workspace = Path(workspace).expanduser()
@@ -155,6 +173,7 @@ class Agent:
         self._ctx = tool_ctx
         confirm = (getattr(cfg, "data", {}) or {}).get("safety", {}) or {}
         self.confirm_timeout_s = float(confirm.get("confirm_timeout_sec", 20))
+        self.takeover_broker = takeover_broker
 
     # ---------- helpers ----------
     def _emit(self, kind: str, **data: Any) -> None:
@@ -181,16 +200,29 @@ class Agent:
             raise _Stop("time_budget", f"ran past {self.time_budget_s:.0f} s")
 
     def _tool_context(self) -> Any:
-        if self._ctx is not None:
-            return self._ctx
-        try:
-            from ..tools.base import ToolContext
-            self._ctx = ToolContext(cfg=self.cfg, policy=self.policy, audit=self.audit, workspace=self.workspace,
-                                    dry_run=self.dry_run, bridge=self.bridge, session=self.session)
-        except Exception:
-            self._ctx = SimpleNamespace(cfg=self.cfg, policy=self.policy, audit=self.audit, workspace=self.workspace,
+        if self._ctx is None:
+            try:
+                from ..tools.base import ToolContext
+                self._ctx = ToolContext(cfg=self.cfg, policy=self.policy, audit=self.audit, workspace=self.workspace,
                                         dry_run=self.dry_run, bridge=self.bridge, session=self.session)
+            except Exception:
+                self._ctx = SimpleNamespace(cfg=self.cfg, policy=self.policy, audit=self.audit,
+                                            workspace=self.workspace, dry_run=self.dry_run, bridge=self.bridge,
+                                            session=self.session)
+        self._extras()["models"] = (self.manager, self.backend)   # the look tool uses the vision role
         return self._ctx
+
+    def _extras(self) -> dict:
+        """ctx.extras, created if the context predates the field (Phase 2 contexts, test fakes)."""
+        ctx = self._ctx
+        ex = getattr(ctx, "extras", None)
+        if not isinstance(ex, dict):
+            ex = {}
+            try:
+                setattr(ctx, "extras", ex)
+            except Exception:
+                pass
+        return ex
 
     def _all_tools(self) -> dict[str, Any]:
         if self._injected_tools is not None:
@@ -199,13 +231,32 @@ class Agent:
         return dict(ALL_TOOLS)
 
     def _select_tools(self, request: str) -> list[Any]:
-        """At most 10 tools for this request, final_answer always among them."""
+        """At most 10 tools for this request, final_answer always among them. Web tools go first when picked."""
         cats = pick_categories(request, self.categories)
         if self._injected_tools is not None:
             chosen = [t for t in self._injected_tools if getattr(t, "category", "os") in cats]
         else:
             from ..tools import tools_for
             chosen = list(tools_for(cats, limit=10))
+            if "web" in cats:
+                web = [t for t in tools_for({"web"}, limit=50) if t.name != "final_answer"]
+                chosen = web + [t for t in tools_for(cats - {"web"}, limit=10) if t not in web]
+        if "web" in cats:   # stable: web tools first, the rest in their own order
+            web = [t for t in chosen if getattr(t, "category", "") == "web"]
+            # a web tool the request names ("download", "screenshot", "tabs") moves up into the cap
+            low = request.lower()
+            named = [t for t in web[9:] if re.search(r"\b" + re.escape(t.name.removeprefix("browser_").split("_")[0])[:8],
+                                                      low)]
+            if named:
+                web = web[:9 - len(named[:3])] + named[:3] + [t for t in web[9 - len(named[:3]):] if t not in named]
+            chosen = web + [t for t in chosen if getattr(t, "category", "") != "web"]
+        if "web" in cats and re.search(r"\b(chart|graph|plot|image|picture|photo|diagram|map|canvas|colou?r|"
+                                       r"logo|icon|looks? like|see on)\b", request.lower()):
+            extra = [t for t in self._all_tools().values() if t.name in ("browser_screenshot", "look")] \
+                if self._injected_tools is None else []
+            chosen = [t for t in chosen if t not in extra]
+            web_first = [t for t in chosen if getattr(t, "category", "") == "web"][:7]
+            chosen = web_first + extra + [t for t in chosen if t not in web_first]
         fin = next((t for t in chosen if t.name == "final_answer"), None) or self._all_tools().get("final_answer")
         if fin is not None:
             try:
@@ -217,6 +268,24 @@ class Agent:
             pool = self._injected_tools if self._injected_tools is not None else self._all_tools().values()
             chosen = [t for t in pool if getattr(t, "category", "os") in self.categories and t.name != "final_answer"]
         return chosen[:9]   # + final_answer = 10
+
+    def _offer_more(self, names: list[str]) -> None:
+        """A tool result asked for tools that aren't offered (e.g. look on a canvas page): swap them in for the
+        lowest-priority offered tools, keep the 10-tool cap, and refresh the system prompt."""
+        pool = {t.name: t for t in (self._injected_tools or self._all_tools().values())}
+        want = [pool[n] for n in names if n in pool and pool[n] not in self._offered]
+        if not want:
+            return
+        keep = [t for t in self._offered if t.name in {"browser_open", "browser_snapshot", "browser_click",
+                                                        "browser_read", "browser_type"}]
+        rest = [t for t in self._offered if t not in keep]
+        room = 9 - len(keep) - len(want)
+        self._offered = keep + want + rest[:max(0, room)]
+        try:
+            self.messages[0] = {"role": "system", "content": self._system_prompt()}
+        except Exception:
+            pass
+        self._emit("tools_changed", added=[t.name for t in want], offered=[t.name for t in self._offered])
 
     def _schemas(self) -> list[dict]:
         return [t.schema() for t in self._offered] + [self._final_schema]
@@ -355,8 +424,24 @@ class Agent:
             except Exception:
                 pass
             return self._stopped("error", f"internal error: {e}")
+        finally:
+            await self._close_browser()
+
+    async def _close_browser(self) -> None:
+        """The browser session lives for one run: close it (and drop it, so the next run starts fresh)."""
+        if self._ctx is None:
+            return
+        ex = getattr(self._ctx, "extras", None)
+        if not isinstance(ex, dict) or ex.get("browser") is None:
+            return
+        browser = ex.pop("browser")
+        try:
+            await maybe_await(browser.close())
+        except Exception as e:  # a stuck browser must not hide the answer
+            self._emit("error", where="browser_close", error=repr(e))
 
     async def _run(self, request: str) -> FinalAnswer:
+        self._tool_context()   # ctx.extras["models"] is set before any tool runs
         self.model = await self.manager.ensure("tool")
         self._final_schema = FINAL_ANSWER_SCHEMA
         self._offered = self._select_tools(request)
@@ -473,6 +558,13 @@ class Agent:
             return (f"ERROR: the arguments for {name} were not a valid JSON object ({e}). "
                     "Send the call again with arguments that match the schema.", False)
 
+        # "_" arguments are harness context the tool adds (page url, element name, field kind).
+        # The model must not be able to set them, e.g. to make a "Buy now" click look like "Search".
+        dropped = sorted(k for k in args if isinstance(k, str) and k.startswith("_"))
+        if dropped:
+            args = {k: v for k, v in args.items() if not (isinstance(k, str) and k.startswith("_"))}
+            self._emit("error", where="tool_call", tool=name, error=f"ignored harness-only arguments {dropped}")
+
         try:
             self._check_budgets()
         except _Stop as s:
@@ -506,18 +598,28 @@ class Agent:
             self._emit("tool_result", id=cid, tool=name, ok=False, output=LOOP_NOTE)
             return LOOP_NOTE, False
 
-        # 3) Policy.
+        # 3) Policy. tier_hint may add the tool's own "_" context (element name, field kind) to args.
+        #    prepare() (e.g. a download's HEAD request) may touch the network, so it only runs after a
+        #    first decision that isn't BLOCK; then the policy decides again and the stricter answer wins.
         ctx = self._tool_context()
-        try:
-            hint = tool.tier_hint(args, ctx)
-        except Exception as e:  # can't estimate -> conservative
-            hint = Tier.WIDE
-            self._emit("error", where="tier_hint", tool=name, error=repr(e))
-        proposal = Proposal(tool=name, args=args, tier_hint=hint, after_untrusted=self.after_untrusted,
-                            untrusted_source=self.untrusted_source if self.after_untrusted else None)
+        decision, hint = self._decide(tool, name, args, ctx)
+        prep = getattr(tool, "prepare", None)
+        if callable(prep) and _action(decision) != "block":
+            try:
+                extra = await maybe_await(prep(args, ctx))
+                if isinstance(extra, dict):
+                    args.update({k: v for k, v in extra.items() if isinstance(k, str) and k.startswith("_")})
+            except Exception as e:  # without its context the policy still decides, just with less to go on
+                self._emit("error", where="prepare", tool=name, error=repr(e))
+            d2, hint2 = self._decide(tool, name, args, ctx)
+            if _severity(d2) >= _severity(decision):
+                decision, hint = d2, hint2
+            try:
+                plain = tool.plain(args)   # now it can name the file, size, target…
+            except Exception:
+                pass
         self._audit("proposal", call_id=cid, tool=name, args=args, tier=int(hint),
                     after_untrusted=self.after_untrusted, summary=plain)
-        decision = self.policy.decide(proposal)
         act = _action(decision)
         tier = int(getattr(decision, "tier", hint))
         self._audit("decision", call_id=cid, tool=name, args=args, tier=tier, decision=act,
@@ -572,13 +674,23 @@ class Agent:
             untrusted = bool(getattr(result, "untrusted", False))
             source = getattr(result, "source", None) or name
             undo = getattr(result, "undo", None)
+            data = getattr(result, "data", None)
         except asyncio.TimeoutError:
-            ok, output, untrusted, source, undo = False, f"{name} timed out", False, name, None
+            ok, output, untrusted, source, undo, data = False, f"{name} timed out", False, name, None, None
         except Exception as e:
-            ok, output, untrusted, source, undo = False, f"{name} failed: {type(e).__name__}: {e}", False, name, None
+            ok, output, untrusted, source, undo, data = (False, f"{name} failed: {type(e).__name__}: {e}", False,
+                                                         name, None, None)
+        if isinstance(data, dict) and data.get("suggest_tools"):
+            self._offer_more(list(data["suggest_tools"]))
         self._audit("result", call_id=cid, tool=name, ok=ok, untrusted=untrusted, source=source if untrusted else None,
                     undo=undo, summary=output[:300], chars=len(output))
         self._emit("tool_result", id=cid, tool=name, ok=ok, output=output[:500], untrusted=untrusted)
+
+        needs = data.get("needs_user") if isinstance(data, dict) else None
+        note = None
+        if needs:   # login / CAPTCHA / bot wall: hand the page to the user (raises _Stop on cancel)
+            note = await self._takeover(cid, name, args, needs, output)
+            ok = True
 
         text = truncate(output, self.tool_output_cap)
         if untrusted:
@@ -595,7 +707,70 @@ class Agent:
         if not ok:
             self._had_error = self._think_next = True
             text = "ERROR: " + text
+        if note:
+            text = f"{text}\n{note}"
         return text, ok
+
+    def _decide(self, tool: Any, name: str, args: dict, ctx: Any) -> tuple[Any, Any]:
+        try:
+            hint = tool.tier_hint(args, ctx)
+        except Exception as e:  # can't estimate -> conservative
+            hint = Tier.WIDE
+            self._emit("error", where="tier_hint", tool=name, error=repr(e))
+        proposal = Proposal(tool=name, args=args, tier_hint=hint, after_untrusted=self.after_untrusted,
+                            untrusted_source=self.untrusted_source if self.after_untrusted else None)
+        return self.policy.decide(proposal), hint
+
+    # ---------- takeover (login, CAPTCHA, bot wall) ----------
+    async def _takeover(self, cid: str, name: str, args: dict, needs: Any, output: str) -> str:
+        """Hand the browser to the user. Returns the note for the model, or raises _Stop on cancel."""
+        info = needs if isinstance(needs, dict) else {}
+        kind = str(info.get("kind") or "check")
+        url = str(info.get("url") or args.get("_url") or args.get("url") or "")
+        host = str(info.get("host") or "")
+        if not host and url:
+            from urllib.parse import urlsplit
+            try:
+                host = urlsplit(url).hostname or ""
+            except ValueError:
+                host = ""
+        reason = str(info.get("reason") or (needs if isinstance(needs, str) else "")
+                     or f"{'a login' if kind == 'login' else 'a ' + kind.replace('_', ' ')}"
+                        f"{' on ' + host if host else ''}")
+        self._emit("needs_user", id=cid, tool=name, challenge=kind, reason=reason, url=url,
+                   evidence=str(info.get("evidence") or "")[:300])
+        self._audit("needs_user", call_id=cid, tool=name, rule=f"takeover.{kind}", summary=reason, url=url,
+                    evidence=str(info.get("evidence") or "")[:300])
+        browser = self._extras().get("browser")
+        t_start = self.clock()
+        handed = False
+        try:
+            if browser is not None:
+                try:
+                    await maybe_await(browser.start_takeover(reason))
+                except Exception as e:
+                    self._emit("error", where="start_takeover", error=repr(e))
+            if self.takeover_broker is None:
+                self._emit("error", where="takeover", error="no takeover broker: nobody to hand the page to")
+            else:
+                try:
+                    handed = bool(await self.takeover_broker.handoff(reason, url))
+                except Exception as e:
+                    self._emit("error", where="takeover", error=repr(e))
+        finally:
+            if browser is not None:
+                try:
+                    await maybe_await(browser.end_takeover())
+                except Exception as e:
+                    self._emit("error", where="end_takeover", error=repr(e))
+            self._t0 += max(0.0, self.clock() - t_start)   # the user's time isn't the agent's time
+        self._audit("takeover", call_id=cid, tool=name, handed_back=handed, summary=reason)
+        self._emit("takeover", id=cid, tool=name, handed_back=handed, reason=reason)
+        if not handed:
+            raise _Stop("user_takeover_cancelled", reason)
+        self._last_sig = None    # the same call after a takeover is not a loop
+        return ("The user took over the browser for this and handed it back. The page has probably changed: "
+                "call browser_snapshot before doing anything else. Don't retry the check yourself.")
 
     # ---------- endings ----------
     def _final(self, args: dict) -> FinalAnswer:
@@ -626,11 +801,13 @@ class Agent:
             "time_budget": "I ran out of time before finishing.",
             "loop": "I was going round in circles, so I stopped.",
             "user_denied": "You said no twice, so I stopped.",
+            "user_takeover_cancelled": "The page needed you and the hand-over was cancelled, so I stopped.",
             "error": "Something went wrong, so I stopped.",
         }
         fa = FinalAnswer(summary=f"{summaries.get(why, 'Stopped.')} ({detail})" if detail else summaries.get(why, "Stopped."),
                          verified=[], not_verified=[f"stopped early: {why}"],
-                         needs_user="Tell me whether to try again differently." if why == "user_denied" else None,
+                         needs_user=("Tell me whether to try again differently." if why == "user_denied" else
+                                     (detail or "the page needs you") if why == "user_takeover_cancelled" else None),
                          steps=self.steps, stopped=why)
         return self._finish(fa)
 

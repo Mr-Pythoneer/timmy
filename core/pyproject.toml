@@ -8,8 +8,10 @@ authors = [
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "httpx>=0.29.0",
+    "playwright>=1.66.1",
     "psutil>=7.2.2",
     "pyyaml>=6.0.5",
+    "trafilatura>=2.4.0",
 ]
 
 [build-system]
@@ -17,6 +19,7 @@ requires = ["uv_build>=0.13.15,<0.14.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
+# kept so `uv run --group browser` still works; both are main dependencies now
 browser = [
     "playwright>=1.66.1",
     "trafilatura>=2.4.0",

@@ -182,7 +182,7 @@ When nothing is running: `{"stopped":false,"req":null,"origin":null}`. `stop` al
 
 ### `confirm_reply`
 
-Params: `confirm_id` (string) and `allow` (bool), both required.
+Params: `confirm_id` (string) and `allow` (bool), both required. Optional `remember` (bool): with `allow:true`, also "always allow this kind" (the result has `remembered:true`). Only allowed when the ask's `rememberable` is true (never Tier 3, never after untrusted content); otherwise `bad_request`. See `core/src/timmy_core/safety/remembered.py` and `timmy-core allowed list|forget <rule>|forget-all`.
 
 ```json
 → {"v":1,"id":11,"method":"confirm_reply","params":{"confirm_id":"9f1c2ab04e11","allow":true}}
@@ -236,7 +236,7 @@ The server adds these events itself:
 
 | event | data | when |
 |---|---|---|
-| `confirm` (ask) | `confirm_id`, `plain`, `tier`, `require_click`, `always_ask`, `source`, `tool`, `args` (redacted, ≤300 chars each), `reason`, `rule`, `timeout_s` | the agent needs a yes. Answer with `confirm_reply`. |
+| `confirm` (ask) | `confirm_id`, `plain`, `tier`, `require_click`, `always_ask`, `rememberable`, `source`, `tool`, `args` (redacted, ≤300 chars each), `reason`, `rule`, `timeout_s` | the agent needs a yes. Answer with `confirm_reply`. |
 | `confirm_closed` | `confirm_id`, `allow`, `by`: `answered` \| `timeout` \| `stopped` | the question is over. Every UI should dismiss its dialog. |
 | `takeover_request` | `takeover_id`, `reason`, `url`, `timeout_s` | a page needs the user (login, CAPTCHA). Show the browser, then send `takeover_done`. |
 | `takeover_closed` | `takeover_id`, `handed_back`, `by`: `handed_back` \| `cancelled` \| `timeout` \| `stopped` | the takeover is over |

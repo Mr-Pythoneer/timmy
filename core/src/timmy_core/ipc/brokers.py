@@ -14,6 +14,8 @@ every connected UI can dismiss its dialog, whoever answered.
 """
 from __future__ import annotations
 
+from ..safety.remembered import rememberable
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -50,6 +52,10 @@ def confirm_event_data(req: ConfirmRequest) -> dict[str, Any]:
         "args": _summarise_args(req.args),
         "reason": getattr(d, "reason", ""),
         "rule": getattr(d, "rule", ""),
+        # the card may offer "Always allow" (never Tier 3, never after untrusted content: safety/remembered.py)
+        "rememberable": rememberable(str(getattr(d, "rule", "") or ""), int(getattr(d, "tier", 2)),
+                                     require_click=bool(getattr(d, "require_click", False)),
+                                     after_untrusted=bool(req.source)),
     }
 
 

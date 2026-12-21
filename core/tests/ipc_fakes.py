@@ -108,6 +108,8 @@ async def make_server(sock_path):
 
     async def make(script: Script | None = None, *, start: bool = True, **kw) -> tuple[IpcServer, FakeSession]:
         kw.setdefault("idle_exit_s", None)
+        from timmy_core.safety.remembered import Remembered
+        kw.setdefault("remembered", Remembered(sock_path.parent / "always-allow.json"))
         srv = IpcServer(lambda b, t, e: FakeSession(b, t, e, script), socket_path=sock_path, **kw)
         if start:
             await srv.start()

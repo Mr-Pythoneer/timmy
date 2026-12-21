@@ -15,6 +15,8 @@ including the ones inside substitutions, ``sh -c``/``eval`` strings and
 """
 from __future__ import annotations
 
+import dataclasses
+
 import base64
 import binascii
 import fnmatch
@@ -1229,7 +1231,9 @@ class Policy:
             prot.append((f"~/{rel}", _variants(p)))
         # Skill folders hold code that runs on activation (python tools, MCP servers), so the agent may
         # neither write them (a skill it planted would run without asking) nor read around in them.
-        for p in (timmy_home / "audit", timmy_home / "config.yaml", REPO_ROOT / "config",
+        from .remembered import Remembered
+        self.remembered = Remembered(timmy_home / "state" / "always-allow.json")
+        for p in (timmy_home / "audit", timmy_home / "config.yaml", REPO_ROOT / "config", self.remembered.path,
                   REPO_ROOT / "core" / "src" / "timmy_core" / "safety", timmy_home / "skills", REPO_ROOT / "skills"):
             prot.append((self._display(p), _variants(p)))
         for a in _PROTECTED_ABS:
@@ -1350,6 +1354,13 @@ class Policy:
     # ------------------------------------------------------------ decide
 
     def decide(self, p: Proposal) -> Decision:
+        d = self._decide(p)
+        if d.action == Action.ASK and not p.after_untrusted and d.tier < Tier.DANGEROUS and not d.require_click \
+                and self.remembered.has(d.rule):
+            return Decision(d.tier, Action.ALLOW, f"{d.reason} (you said: always allow)", d.rule)
+        return d
+
+    def _decide(self, p: Proposal) -> Decision:
         try:
             hint = Tier(int(p.tier_hint))
         except (ValueError, TypeError):
@@ -1422,6 +1433,12 @@ class Policy:
             return [self._path_finding(self._abs(a.get("src") or ""), write=True),
                     self._path_finding(self._abs(a.get("dst") or ""), write=True)]
         if t == "fs_trash":
+            paths = [x for x in (a.get("paths") or []) if isinstance(x, str)] if isinstance(a.get("paths"), list) else []
+            if a.get("path") or not paths:
+                paths = [str(a.get("path") or "")] + paths
+            if len(paths) > 1:
+                return [f for one in paths for f in self._tool_findings(dataclasses.replace(p, args={"path": one}))]
+            a = {"path": paths[0]}
             f = self._path_finding(self._abs(a.get("path") or ""), write=True)
             if f.rule == "fs.write.outside_workspace":
                 f = _F(Tier.WIDE, "fs.trash.outside_workspace", f"it moves {a.get('path')} to the Trash")

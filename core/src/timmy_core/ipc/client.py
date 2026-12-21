@@ -177,8 +177,9 @@ class CoreClient:
         return await self.call("handle", timeout=None, text=text, modality=modality,
                                image=os.fspath(image) if image is not None else None)
 
-    async def confirm_reply(self, confirm_id: str, allow: bool) -> dict:
-        return await self.call("confirm_reply", confirm_id=confirm_id, allow=allow)
+    async def confirm_reply(self, confirm_id: str, allow: bool, remember: bool = False) -> dict:
+        kw = {"remember": True} if remember and allow else {}
+        return await self.call("confirm_reply", confirm_id=confirm_id, allow=allow, **kw)
 
     async def takeover_done(self, *, cancel: bool = False, takeover_id: str | None = None) -> dict:
         return await self.call("takeover_done", cancel=cancel, takeover_id=takeover_id)
@@ -238,9 +239,15 @@ def tty_confirm(*, yes_tier2: bool = False, err: TextIO | None = None) -> Confir
             return True
         out.flush()
         t = max(1.0, float(data.get("timeout_s", 20)) - 1.0)   # answer before the core gives up
+        can_remember = bool(data.get("rememberable"))
         prompt = (f"Type 'yes' to allow, anything else denies ({int(t)} s): " if require_click
+                  else f"Allow? [y/N/a = always allow this kind] ({int(t)} s): " if can_remember
                   else f"Allow? [y/N] ({int(t)} s): ")
         ans = await _tty_line(prompt, t)
+        if can_remember and ans is not None and ans.strip().casefold() in ("a", "always"):
+            out.write(f"  allowed, and won't ask again for: {data.get('rule')}\n")
+            out.flush()
+            return "always"
         ok = TerminalBroker.accepts(ans, require_click)
         out.write("  (no answer in time: denied)\n" if ans is None else ("" if ok else "  denied\n"))
         out.flush()
@@ -372,11 +379,12 @@ async def run_client(text: str, *, socket_path: str | os.PathLike[str] = DEFAULT
 
     async def answer_confirm(d: dict) -> None:
         try:
-            allow = bool(await confirm_fn(d))
+            ans = await confirm_fn(d)
         except Exception:
-            allow = False
+            ans = False
+        allow, remember = bool(ans), ans == "always"      # confirm_fn may answer "always" (remember this kind)
         with contextlib.suppress(IpcError):
-            await client.confirm_reply(d["confirm_id"], allow)
+            await client.confirm_reply(d["confirm_id"], allow, remember=remember)
 
     async def answer_takeover(d: dict) -> None:
         try:

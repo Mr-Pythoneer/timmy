@@ -255,6 +255,7 @@ class IpcServer:
         status_extra: Callable[[], dict] | None = None,
         uid_fn: Callable[[socket.socket], int] = peer_uid,
         speaker_factory: Callable[[], Any] | None = None,
+        remembered: Any = None,
     ):
         from .brokers import IpcBroker, IpcTakeoverBroker
         self.socket_path = Path(socket_path).expanduser()
@@ -284,6 +285,10 @@ class IpcServer:
         # Phase 6 (docs/phase6-contracts.md §3): spoken replies. speaker_factory() -> a voice.tts.Speaker;
         # None means this server never speaks (tests, --no-speech).
         self.speaker_factory = speaker_factory
+        if remembered is None:
+            from ..safety.remembered import Remembered
+            remembered = Remembered()
+        self.remembered = remembered            # "always allow" answers (safety/remembered.py)
         self._speech: _Speech | None = None
 
     # ------------------------------------------------------------ lifecycle
@@ -827,11 +832,22 @@ class IpcServer:
 
     async def _m_confirm_reply(self, conn: _Conn, params: dict) -> dict:
         cid, allow = params.get("confirm_id"), params.get("allow")
-        if not isinstance(cid, str) or not isinstance(allow, bool):
-            raise IpcError("bad_request", "confirm_reply needs {confirm_id: string, allow: bool}")
+        remember = params.get("remember", False)
+        if not isinstance(cid, str) or not isinstance(allow, bool) or not isinstance(remember, bool):
+            raise IpcError("bad_request", "confirm_reply needs {confirm_id: string, allow: bool, remember?: bool}")
+        p = self.pending.get(cid)
+        data = dict(p.data) if p is not None and p.kind == "confirm" else {}
+        if remember and allow and not data.get("rememberable"):
+            raise IpcError("bad_request", "this question can't be remembered (Tier 3, or it follows untrusted content)")
         if not self._answer("confirm", cid, allow):
             raise IpcError("not_found", f"no open confirmation {cid!r} (already answered, timed out, or stopped)")
-        return {"accepted": True, "confirm_id": cid, "allow": allow}
+        remembered = False
+        if remember and allow:
+            remembered = self.remembered.add(str(data.get("rule") or ""), tier=int(data.get("tier", 3)),
+                                             require_click=bool(data.get("require_click")),
+                                             after_untrusted=bool(data.get("source")),
+                                             example=str(data.get("plain") or ""))
+        return {"accepted": True, "confirm_id": cid, "allow": allow, "remembered": remembered}
 
     async def _m_takeover_done(self, conn: _Conn, params: dict) -> dict:
         tid, cancel = params.get("takeover_id"), params.get("cancel", False)

@@ -242,6 +242,7 @@ async def cmd_serve(cfg, args) -> int:
         status_extra=lambda: {"router": {"enabled": bool((cfg.data.get("router") or {}).get("enabled", False))},
                               "dry_run": args.dry_run},
         speaker_factory=None if getattr(args, "no_speech", False) else _speaker_factory(cfg),
+        remembered=_remembered(cfg),
     )
     try:
         reason = await server.run()
@@ -250,6 +251,32 @@ async def cmd_serve(cfg, args) -> int:
         return 2
     print(f"[timmy] core exited ({reason})", file=sys.stderr)
     return 0
+
+
+def cmd_allowed(cfg, args) -> int:
+    r = _remembered(cfg)
+    if args.action == "forget-all":
+        print(f"forgot {r.forget()} rule(s); Timmy asks again for all of them")
+        return 0
+    if args.action == "forget":
+        if not args.rule:
+            print("usage: timmy-core allowed forget <rule>", file=sys.stderr)
+            return 2
+        n = r.forget(args.rule)
+        print(f"forgot {args.rule}" if n else f"{args.rule} wasn't remembered")
+        return 0 if n else 1
+    rules = r.rules()
+    if not rules:
+        print("No 'always allow' answers. Timmy asks as usual.")
+    for rule, info in sorted(rules.items()):
+        print(f"{rule:32s} since {info.get('since', '?')}   e.g. {info.get('example', '')[:70]}")
+    return 0
+
+
+def _remembered(cfg):
+    from .safety.remembered import Remembered
+    home = Path(str((cfg.data.get("paths") or {}).get("home", "~/.timmy"))).expanduser()
+    return Remembered(home / "state" / "always-allow.json")
 
 
 def _speaker_factory(cfg):
@@ -356,6 +383,9 @@ def main() -> None:
     r.add_argument("--think", action="store_true", help="thinking on for every turn")
     r.add_argument("--steps", type=int, default=25, help="step budget")
     r.add_argument("--time", type=float, default=300, help="time budget in seconds")
+    al = sub.add_parser("allowed", help="list or forget your 'always allow' answers")
+    al.add_argument("action", nargs="?", choices=["list", "forget", "forget-all"], default="list")
+    al.add_argument("rule", nargs="?")
     sv = sub.add_parser("serve", help="serve the IPC socket for the menu-bar app (docs/ipc.md)")
     sv.add_argument("--socket", help="socket path (default: ipc.socket or ~/.timmy/run/core.sock)")
     sv.add_argument("--idle-exit", type=float, help="exit after this many seconds with no client and nothing "
@@ -407,6 +437,8 @@ def main() -> None:
         asyncio.run(cmd_list(cfg) if args.action == "list" else cmd_demo(cfg))
     elif args.cmd == "run":
         sys.exit(asyncio.run(cmd_run(cfg, args)))
+    elif args.cmd == "allowed":
+        sys.exit(cmd_allowed(cfg, args))
     elif args.cmd == "serve":
         sys.exit(asyncio.run(cmd_serve(cfg, args)))
     elif args.cmd == "client":

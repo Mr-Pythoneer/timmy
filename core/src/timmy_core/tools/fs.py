@@ -533,22 +533,51 @@ class FsMove(Tool):
 
 # ---------------------------------------------------------------- fs_trash
 
+def _trash_paths(args: dict) -> list[str]:
+    out = [str(args["path"])] if args.get("path") else []
+    if isinstance(args.get("paths"), list):
+        out += [str(x) for x in args["paths"] if isinstance(x, str) and x]
+    return list(dict.fromkeys(out))
+
+
 class FsTrash(Tool):
     name = "fs_trash"
-    description = "Move a file or folder to the macOS Trash (recoverable). There is no permanent delete tool."
-    parameters = params({"path": {"type": "string"}}, ["path"])
+    description = ("Move files or folders to the macOS Trash (recoverable). Several at once: paths=[...] "
+                   "(one question for all of them). There is no permanent delete tool.")
+    parameters = params({"path": {"type": "string"},
+                         "paths": {"type": "array", "items": {"type": "string"}}}, [])
     category = "files"
-    timeout_s = 30
+    timeout_s = 120
     priority = 10
 
     def tier_hint(self, args: dict, ctx: ToolContext) -> Tier:
-        return _safe_tier(lambda: path_tier(resolve_path(args.get("path", ""), ctx, follow=False), ctx, write=True))
+        tiers = [_safe_tier(lambda q=q: path_tier(resolve_path(q, ctx, follow=False), ctx, write=True))
+                 for q in _trash_paths(args)] or [Tier.WIDE]
+        return max(tiers)
 
     def plain(self, args: dict) -> str:
-        return f"Move {args.get('path', '')} to the Trash."
+        ps = _trash_paths(args)
+        if len(ps) <= 1:
+            return f"Move {ps[0] if ps else ''} to the Trash."
+        shown = "\n".join(f"• {q}" for q in ps[:25]) + (f"\n… and {len(ps) - 25} more" if len(ps) > 25 else "")
+        return f"Move these {len(ps)} items to the Trash (recoverable):\n{shown}"
 
     async def _run(self, args: dict, ctx: ToolContext) -> ToolResult:
-        p = resolve_path(args["path"], ctx, follow=False)
+        ps = _trash_paths(args)
+        if not ps:
+            return ToolResult(ok=False, output="fs_trash needs path or paths", data={"error": "bad_args"})
+        if len(ps) == 1:
+            return await self._one(ps[0], ctx)
+        results = [await self._one(q, ctx) for q in ps]
+        moved = [r for r in results if r.ok]
+        lines = [r.output for r in results]
+        return ToolResult(ok=bool(moved), output=f"Moved {len(moved)} of {len(ps)} to the Trash.\n" + "\n".join(lines),
+                          undo={"kind": "trash_many", "items": [r.undo for r in moved if r.undo]},
+                          data={"moved": len(moved), "failed": len(ps) - len(moved),
+                                "items": [r.data for r in results]})
+
+    async def _one(self, path: str, ctx: ToolContext) -> ToolResult:
+        p = resolve_path(path, ctx, follow=False)
         if is_blocked(p, ctx) or is_blocked(p.resolve(), ctx):
             return blocked_result(p)
         if not os.path.lexists(p):

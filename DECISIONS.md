@@ -513,3 +513,11 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
   - **Another app active (the real case: the bar never activates Timmy):** default glass, glass + `appearsActive = true`, and a panel that pretends to be key all look the same: clear, dark, with refraction.
 - **Decision:** the result bar uses SwiftUI `.glassEffect(.regular, in: shape)` inside `GlassEffectContainer`, in a non-activating `NSPanel`, with `.environment(\.appearsActive, true)` as a cheap guard for the moment the text field is key. `NSVisualEffectView(.hudWindow)` stays the Reduce Transparency / pre-26 fallback.
 - **Not tested yet:** over a light wallpaper, Light-mode legibility, and Reduce Transparency. All three are in Phase 8.
+
+## D-33 Fewer questions: "Always allow this kind" + one card per batch *(user request 2026-12-21)*
+- **The request:** "make it so that i dont need to click yes/allow for every thing" (Timmy's own questions). Trust mode was already on, so the asks left were: Tier 3, actions right after injection-flagged content, and always-ask items (downloads, app data in `~/Library`).
+- **Change 1: remember.** The confirmation card offers **Always allow this kind** when the event's `rememberable` is true. The answer is stored per policy rule in `~/.timmy/state/always-allow.json`; `Policy.decide` then turns that rule's ASK into ALLOW.
+  - **Limits, enforced in code, not by the card:** never Tier 3 or `require_click` (the spec §13 hard rule, even if the file is hand-edited); never after untrusted content that tried to steer Timmy; never the catch-alls (`tool.unknown`, `tool.tier_hint`, `policy.error`).
+  - **Who can edit the list:** it's a protected path, so the agent can neither write nor read it. Only the user changes it: the card, `timmy-core allowed list|forget <rule>|forget-all`, or the Settings "Forget all" button.
+- **Change 2: batch.** `fs_trash` takes `paths=[…]`, so it asks once for the whole list. The disk-cleanup skill trashes all approved paths in one call. Before this, the cleanup run asked once per folder, 19 times.
+- **Unchanged:** Tier 3 (sending, permanent delete, purchases, system/security settings, credentials) still asks every time and needs a click. The prompt-injection guard still asks.

@@ -93,7 +93,10 @@ class ModelManager:
     # ---------- public API ----------
     async def ensure(self, role: str) -> str:
         """Make sure the model for `role` is loaded; return its name."""
-        model = self.cfg.model_for_role(role)
+        return await self.ensure_model(self.cfg.model_for_role(role), role)
+
+    async def ensure_model(self, model: str, role: str) -> str:
+        """Load a specific catalog model to serve `role` (e.g. the session's escalation model)."""
         async with self._lock:
             if model in self.loaded:
                 ent = self.loaded[model]

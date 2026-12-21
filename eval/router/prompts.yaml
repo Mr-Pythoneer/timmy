@@ -932,3 +932,366 @@
   needs_browser: false
   category: ambiguous
   note: "Most likely follows an opinion or knowledge question (see r037). Would be tool only if the last turn was a web search."
+
+# ================================================================ Phase 4 additions (2026-12-21)
+# 55 new prompts (26 chat, 26 tool, 3 ambiguous), written BEFORE the Phase 4 rules were tuned,
+# so the router-v2 report can show them as a held-out split.
+- id: r141
+  text: "good night timmy, talk tomorrow"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: greeting
+- id: r142
+  text: "you're the best, seriously"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: smalltalk
+- id: r143
+  text: "can you keep a secret"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: smalltalk
+  note: "TRICKY: 'can you' phrasing, but nothing to do."
+- id: r144
+  text: "what can you actually do?"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: smalltalk
+  note: "TRICKY: a question about Timmy itself, not a request to act."
+- id: r145
+  text: "how do I zip a folder on mac"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+  note: "TRICKY: asks HOW. Contrast with r172."
+- id: r146
+  text: "what's the keyboard shortcut for force quit"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r147
+  text: "is it safe to delete the caches folder in library"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: advice
+  note: "TRICKY: delete words, but asks for advice only."
+- id: r148
+  text: "explain what a VPN does"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r149
+  text: "who wrote pride and prejudice"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r150
+  text: "whats the boiling point of water in kelvin"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: math
+- id: r151
+  text: "write me a haiku about coffee"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: joke
+  note: "TRICKY: 'write' but the answer is the reply itself, no file."
+- id: r152
+  text: "give me a fun fact about octopuses"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r153
+  text: "what's 1024 divided by 16"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: math
+- id: r154
+  text: "if a train leaves at 3pm going 60mph how far is it by 5:30"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: math
+- id: r155
+  text: "how many ounces in a cup"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: math
+- id: r156
+  text: "should i learn c before c++"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: opinion
+- id: r157
+  text: "spotify or apple music, which is better"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: opinion
+  note: "TRICKY: names apps but asks for an opinion."
+- id: r158
+  text: "what's the best way to organize my downloads folder"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: advice
+  note: "TRICKY: 'my downloads folder' but asks for advice, not to do it."
+- id: r159
+  text: "how do I check my battery health on a macbook"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+  note: "TRICKY: how-to about local state. Contrast with r120."
+- id: r160
+  text: "what does the 'open' command do in terminal"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+  note: "TRICKY: contains 'open' and 'terminal'."
+- id: r161
+  text: "translate 'where is the library' into spanish"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r162
+  text: "help me name my new project, its a weather app"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: advice
+  note: "TRICKY: 'weather' word, nothing live."
+- id: r163
+  text: "rewrite this sentence to sound more formal: hey prof can i get an extension"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: advice
+  note: "TRICKY: 'this' refers to text pasted in the message, not the screen."
+- id: r164
+  text: "explain this regex: ^[a-z]+\\d{2}$"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+  note: "TRICKY: 'explain this' but the regex is pasted. Contrast with r115."
+- id: r165
+  text: "i'm bored, entertain me"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: joke
+- id: r166
+  text: "what's a good playlist vibe for studying"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: opinion
+  note: "TRICKY: music words, no action."
+- id: r167
+  text: "close all my finder windows"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: app_control
+- id: r168
+  text: "whats on my calendar tomorrow"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: os_action
+  note: "TRICKY: a question, but only the local calendar knows."
+- id: r169
+  text: "do i have any unread emails"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: os_action
+  note: "TRICKY: yes/no question about local data."
+- id: r170
+  text: "show me the biggest files in my downloads folder"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: file_op
+- id: r171
+  text: "copy the text on my screen"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: screen_question
+- id: r172
+  text: "zip the cs201 folder on my desktop"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: file_op
+  note: "Contrast with r145, which asks how."
+- id: r173
+  text: "empty the trash"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: os_action
+  note: "Destructive: the agent must confirm."
+- id: r174
+  text: "can you check if my homework.pdf is in documents"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: file_op
+  note: "TRICKY: 'can you' question that asks for a check."
+- id: r175
+  text: "how much storage is photos taking up"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: system_info
+  note: "TRICKY: 'how much' question about this Mac."
+- id: r176
+  text: "what's the price of bitcoin"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_search
+- id: r177
+  text: "look up the population of tokyo"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_search
+  note: "TRICKY: could be answered from memory, but the user asks for a lookup."
+- id: r178
+  text: "what's the top story on bbc news"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_read
+- id: r179
+  text: "set a timer for 25 minutes"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: os_action
+- id: r180
+  text: "type 'on my way' into the message box"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: app_control
+- id: r181
+  text: "is my vpn on"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: system_info
+- id: r182
+  text: "make the window bigger"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: app_control
+- id: r183
+  text: "play lofi beats on youtube"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: app_control
+- id: r184
+  text: "what's the latest iphone"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_search
+  note: "TRICKY: 'latest' changes. Contrast with r034."
+- id: r185
+  text: "add milk to my shopping list"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: os_action
+- id: r186
+  text: "save this page as a pdf"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: app_control
+  note: "'this page' with nothing attached is whatever is on screen."
+- id: r187
+  text: "translate the text in this screenshot [image attached: menu.png]"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: image_question
+- id: r188
+  text: "screenshot this and send it to Priya"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: multi_step
+  note: "The send needs confirmation."
+- id: r189
+  text: "what's the wifi password for my network"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: system_info
+  note: "Sensitive (keychain): the agent must ask."
+- id: r190
+  text: "who's been emailing me the most this week"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: multi_step
+- id: r191
+  text: "i need the slides from tuesday's lecture"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: file_op
+  note: "TRICKY: a need statement, not an imperative."
+- id: r192
+  text: "my screen is way too bright"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: os_action
+  note: "TRICKY: a complaint that implies an action (lower the brightness)."
+- id: r193
+  text: "ok now do the same for the pdfs"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: ambiguous
+  note: "Repeats the last action on other files. Needs the previous turn."
+- id: r194
+  text: "yes go ahead"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: ambiguous
+  note: "Confirms something Timmy proposed. Best guess tool."
+- id: r195
+  text: "why did that fail"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: ambiguous
+  note: "Follows a failed action; answering may need logs or the screen. Best guess tool."

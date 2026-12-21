@@ -1,0 +1,394 @@
+"""The front door: one object that takes a request and returns Timmy's reply.
+
+    session = TimmySession(cfg, broker=..., takeover_broker=..., on_event=print)
+    reply = await session.handle("open spotify", modality="voice")
+    await session.stop()     # kill switch
+    await session.close()    # unload models
+
+Flow (docs/phase4-contracts.md §3):
+1. Router: chat or tool (`router/`). Emits a `route` event.
+2. Chat: the persona model answers (`chat.py`), streamed as `chat_token` events. If it
+   hands off (`[[DO]]`, or it claims to have done something), the request goes to the
+   tool path and a second `route` event says so.
+3. Tool: the agent loop with the router's categories. Its events are forwarded as they
+   are (plan, tool_call, decision, confirm, tool_result, needs_user, final, …).
+4. Escalation: if the agent stops with loop/error, or verified nothing and left
+   everything unverified, an `escalation` event is always emitted. With
+   `router.escalation.local_big_model` set, the request is retried once on that model.
+   Cloud escalation is a stub that raises: it is disabled.
+
+Modality (spec §12): voice -> `spoken=True`; text -> never spoken.
+
+Every model call goes through `MeteredBackend`, which records tokens (llama.cpp
+`usage`/`timings`), time, and the manager's budgeted RAM, so `Reply.extra["metrics"]`
+says what each request cost. eval/router/bench_compute.py reads it.
+"""
+from __future__ import annotations
+
+import asyncio
+import inspect
+import time
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Literal
+
+from .agent.loop import AgentEvent, FinalAnswer
+from .chat import chat_reply
+from .router import ALL_CATEGORIES, Route, Router, categories_for
+
+
+class CloudEscalationDisabled(RuntimeError):
+    pass
+
+
+async def cloud_escalate(*_a: Any, **_k: Any) -> None:
+    """Stub: cloud escalation is not implemented and stays off."""
+    raise CloudEscalationDisabled("cloud escalation is disabled")
+
+
+@dataclass
+class Reply:
+    text: str                       # what to show (and, for voice, to say)
+    summary: str
+    route: Route | None
+    final: FinalAnswer | None       # the agent's answer on the tool path
+    spoken: bool
+    extra: dict = field(default_factory=dict)   # handoff, escalated, metrics
+
+
+# ---------- metering ----------
+
+class MeteredBackend:
+    """Wraps a model backend and records every chat call: model, tokens, ms, budgeted RAM."""
+
+    def __init__(self, inner: Any):
+        self.inner = inner
+        self.calls: list[dict] = []
+        self.manager: Any = None       # set by the session, to snapshot the RAM budget in use
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.inner, name)
+
+    @property
+    def streams(self) -> bool:
+        return getattr(self.inner, "streams", hasattr(self.inner, "chat_stream"))
+
+    def _budget(self) -> tuple[list[str], int | None]:
+        m = self.manager
+        if m is None:
+            return [], None
+        try:
+            return sorted(m.loaded), int(m.used())
+        except Exception:
+            return [], None
+
+    def _record(self, model: str, body: dict, r: dict | None, ms: float, stream: bool) -> None:
+        u = (r or {}).get("usage") or {}
+        t = (r or {}).get("timings") or {}
+        loaded, used = self._budget()
+        self.calls.append({
+            "model": model, "ms": round(ms, 1), "stream": stream,
+            "kind": "json" if body.get("response_format") else ("tools" if body.get("tools") else "text"),
+            "prompt_tokens": u.get("prompt_tokens", t.get("prompt_n")),
+            "completion_tokens": u.get("completion_tokens", t.get("predicted_n")),
+            "cached_tokens": t.get("cache_n"),
+            "prompt_ms": t.get("prompt_ms"), "predicted_ms": t.get("predicted_ms"),
+            "loaded": loaded, "budget_used": used})
+
+    async def chat(self, model: str, body: dict) -> dict:
+        t0 = time.monotonic()
+        r = await self.inner.chat(model, body)
+        self._record(model, body, r, (time.monotonic() - t0) * 1000, False)
+        return r
+
+    async def chat_stream(self, model: str, body: dict):
+        t0 = time.monotonic()
+        last: dict = {}
+        async for chunk in self.inner.chat_stream(model, body):
+            if chunk.get("usage") or chunk.get("timings"):
+                last = {**last, **{k: chunk[k] for k in ("usage", "timings") if chunk.get(k)}}
+            yield chunk
+        self._record(model, body, last, (time.monotonic() - t0) * 1000, True)
+
+
+def summarize_calls(calls: list[dict]) -> dict:
+    def tot(k: str) -> int:
+        return sum(int(c.get(k) or 0) for c in calls)
+    used = [c["budget_used"] for c in calls if c.get("budget_used") is not None]
+    return {"model_calls": len(calls), "prompt_tokens": tot("prompt_tokens"),
+            "completion_tokens": tot("completion_tokens"), "cached_tokens": tot("cached_tokens"),
+            "models_used": sorted({c["model"] for c in calls}),
+            "models_loaded": sorted({m for c in calls for m in c.get("loaded") or []}),
+            "peak_budget_bytes": max(used) if used else None,
+            "model_ms": round(sum(c.get("ms") or 0 for c in calls), 1)}
+
+
+class _ModelOverride:
+    """Manager proxy: the tool role is served by another catalog model (escalation)."""
+
+    def __init__(self, manager: Any, role: str, model: str):
+        self._m, self._role, self._model = manager, role, model
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._m, name)
+
+    async def ensure(self, role: str) -> str:
+        if role == self._role:
+            return await self._m.ensure_model(self._model, role)
+        return await self._m.ensure(role)
+
+
+def _construct(cls: Any, cfg: Any, **kw: Any) -> Any:
+    from .cli import _construct as c
+    return c(cls, cfg, **kw)
+
+
+# ---------- the session ----------
+
+class TimmySession:
+    def __init__(self, cfg: Any, *, broker: Any, takeover_broker: Any, on_event: Callable[[Any], None] | None = None,
+                 workspace: Path | str | None = None, dry_run: bool = False,
+                 # extras beyond the contract (tests, the CLI, the compute bench):
+                 backend: Any = None, manager: Any = None, router: Router | None = None, audit: Any = None,
+                 policy: Any = None, agent_factory: Callable[..., Any] | None = None, bridge: Any = None,
+                 use_bridge: bool = True, allow_categories: set[str] | None = None, step_budget: int = 25,
+                 time_budget_s: float = 300, history_turns: int = 6, thinking: bool = False):
+        self.cfg = cfg
+        self.broker, self.takeover_broker = broker, takeover_broker
+        self.on_event = on_event
+        self.workspace = Path(workspace or cfg.data["paths"]["workspace"]).expanduser().resolve()
+        self.dry_run = dry_run
+        self.session_id = time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
+        if backend is None:
+            from .models.llamacpp import LlamaRouterBackend
+            backend = LlamaRouterBackend(cfg)
+        self.backend = backend if isinstance(backend, MeteredBackend) else MeteredBackend(backend)
+        if manager is None:
+            from .models.manager import ModelManager
+            manager = ModelManager(cfg, self.backend)
+        self.manager = manager
+        self.backend.manager = manager
+        if audit is None:
+            from .safety.audit import AuditLog
+            audit = AuditLog()
+        self.audit = audit
+        self._policy = policy
+        self.router = router or Router(cfg, manager, self.backend, audit=audit, session=self.session_id)
+        self.agent_factory = agent_factory
+        self._bridge, self.use_bridge = bridge, use_bridge
+        self.allow_categories = set(allow_categories) if allow_categories is not None else set(ALL_CATEGORIES)
+        self.step_budget, self.time_budget_s, self.thinking = step_budget, time_budget_s, thinking
+        self.history: list[dict] = []
+        self.history_turns = history_turns
+        self._task: asyncio.Task | None = None
+        self._ctx: Any = None
+        self._stopping = False
+        self.last_route: Route | None = None
+
+    # ---------- plumbing ----------
+    def _emit(self, kind: str, **data: Any) -> None:
+        self._forward(AgentEvent(kind, data))
+
+    def _forward(self, ev: Any) -> None:
+        if self.on_event is None:
+            return
+        try:
+            self.on_event(ev)
+        except Exception:   # a broken UI must not break the request
+            pass
+
+    @property
+    def policy(self) -> Any:
+        if self._policy is None:
+            from .safety.policy import Policy
+            self._policy = _construct(Policy, self.cfg, workspace=self.workspace)
+        return self._policy
+
+    def _escalation_cfg(self) -> dict:
+        return ((self.cfg.data.get("router") or {}).get("escalation") or {})
+
+    async def _get_bridge(self, categories: set[str]) -> Any:
+        if self._bridge is not None or not self.use_bridge or "ui" not in categories:
+            return self._bridge
+        try:
+            from .bridge.client import BridgeClient
+            b = _construct(BridgeClient, self.cfg)
+            r = b.ensure_running()
+            if inspect.isawaitable(r):
+                await r
+            self._bridge = b
+        except Exception as e:   # UI tools then say "bridge not running" themselves
+            self._emit("error", where="bridge", error=repr(e)[:200])
+        return self._bridge
+
+    def _tool_ctx(self, bridge: Any) -> Any:
+        from .tools.base import ToolContext
+        if self._ctx is None or self._ctx.bridge is not bridge:
+            self._ctx = ToolContext(cfg=self.cfg, policy=self.policy, audit=self.audit, workspace=self.workspace,
+                                    dry_run=self.dry_run, bridge=bridge, session=self.session_id)
+        return self._ctx
+
+    # ---------- public API ----------
+    async def handle(self, text: str, *, modality: Literal["voice", "text"] = "text",
+                     image: Path | None = None) -> Reply:
+        self._stopping = False
+        task = asyncio.ensure_future(self._handle(text, modality, image))
+        self._task = task
+        try:
+            return await task
+        except asyncio.CancelledError:
+            if not self._stopping:
+                raise
+            self._emit("final", summary="Stopped.", stopped="user_stop")
+            return Reply("Stopped.", "Stopped.", None, None, False, {"stopped": True})
+        finally:
+            self._task = None
+
+    async def stop(self) -> None:
+        """Kill switch: cancel the running request at its next await and close the browser."""
+        self._stopping = True
+        task = self._task
+        if task is not None and not task.done():
+            task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
+        await self._close_browser()
+
+    async def shutdown(self) -> None:
+        """Stop any running request, close the browser and the bridge, unload every model, stop llama-server."""
+        await self.close()
+
+    def status(self) -> dict:
+        """For the IPC `status` method: models loaded/RAM, router state, the last route."""
+        try:
+            models = self.manager.status()
+        except Exception as e:
+            models = {"error": repr(e)[:200]}
+        return {"models": models,
+                "router": {"enabled": bool(getattr(self.router, "enabled", False)),
+                           "last": self.last_route.as_dict() if self.last_route is not None else None},
+                "busy": self._task is not None and not self._task.done(),
+                "session": self.session_id, "dry_run": self.dry_run, "workspace": str(self.workspace)}
+
+    async def close(self) -> None:
+        """Stop, then unload every model and stop llama-server."""
+        await self.stop()
+        close = getattr(self._bridge, "close", None)
+        if close:
+            try:
+                r = close()
+                if inspect.isawaitable(r):
+                    await r
+            except Exception:
+                pass
+        shutdown = getattr(self.manager, "shutdown", None)
+        if shutdown:
+            await shutdown()
+
+    async def _close_browser(self) -> None:
+        ex = getattr(self._ctx, "extras", None)
+        if isinstance(ex, dict) and ex.get("browser") is not None:
+            b = ex.pop("browser")
+            try:
+                r = b.close()
+                if inspect.isawaitable(r):
+                    await r
+            except Exception as e:
+                self._emit("error", where="browser_close", error=repr(e)[:200])
+
+    # ---------- the request ----------
+    def _spoken(self, modality: str) -> bool:
+        mod = (self.cfg.data.get("modality") or {})
+        return modality == "voice" and not mod.get("always_silent", False)
+
+    def _remember(self, user: str, assistant: str) -> None:
+        self.history += [{"role": "user", "content": user}, {"role": "assistant", "content": assistant}]
+        self.history = self.history[-2 * self.history_turns:]
+
+    async def _handle(self, text: str, modality: str, image: Path | None) -> Reply:
+        t0 = time.monotonic()
+        first_call = len(self.backend.calls)
+        route = await self.router.route(text, has_image=image is not None)
+        self.last_route = route
+        self._emit("route", **route.as_dict())
+        extra: dict[str, Any] = {"handoff": False, "escalated": False}
+
+        if route.route == "chat":
+            res = await chat_reply(self.cfg, self.manager, self.backend, text, self.history,
+                                   on_token=lambda s: self._emit("chat_token", text=s),
+                                   history_turns=self.history_turns,
+                                   # a confident chat rule is trusted; only uncertain chat may hand off
+                                   allow_handoff=route.source != "rules")
+            if not res.handoff:
+                self._remember(text, res.text)
+                self._emit("final", summary=res.text, verified=[], not_verified=[], needs_user=None, steps=0,
+                           stopped=None, chat=True)
+                extra["metrics"] = self._metrics(first_call, t0)
+                return Reply(res.text, res.text, route, None, self._spoken(modality), extra)
+            extra["handoff"] = True
+            cats = categories_for(text)
+            route = Route("tool", cats, route.needs_vision, route.needs_browser, route.confidence, route.source,
+                          f"{route.reason}; chat hand-off: {res.reason}", route.ms, dict(route.extra, handoff=True))
+            self.last_route = route
+            self._emit("route", **route.as_dict())
+
+        request = text if image is None else f"{text}\n[image attached: {Path(image).expanduser()}]"
+        cats = (set(route.categories) or set(ALL_CATEGORIES)) & self.allow_categories
+        if image is not None:
+            cats |= {"ui"} & self.allow_categories
+        fa = await self._run_agent(request, cats or ({"meta"} & self.allow_categories) or {"meta"})
+        why = self._needs_escalation(fa)
+        if why:
+            esc = self._escalation_cfg()
+            big = esc.get("local_big_model")
+            cloud = bool((esc.get("cloud") or {}).get("enabled"))
+            self._emit("escalation", reason=why, to=big, attempted=bool(big), cloud="disabled",
+                       note=None if big else "no local escalation model is configured")
+            if big:
+                extra["escalated"] = big
+                fa = await self._run_agent(request, cats, model=big)
+            elif cloud:
+                try:
+                    await cloud_escalate(request)
+                except CloudEscalationDisabled as e:
+                    self._emit("escalation", reason=str(e), to="cloud", attempted=False, cloud="disabled")
+        out = fa.summary + (f"\n{fa.needs_user}" if fa.needs_user else "")
+        self._remember(text, fa.summary)
+        extra["metrics"] = self._metrics(first_call, t0)
+        return Reply(out, fa.summary, route, fa, self._spoken(modality), extra)
+
+    @staticmethod
+    def _needs_escalation(fa: FinalAnswer) -> str | None:
+        if fa.stopped in ("loop", "error"):
+            return f"the agent stopped ({fa.stopped})"
+        if fa.stopped is None and not fa.verified and fa.not_verified and not fa.needs_user:
+            return "nothing in the answer was verified"
+        return None
+
+    async def _run_agent(self, request: str, categories: set[str], model: str | None = None) -> FinalAnswer:
+        bridge = await self._get_bridge(categories)
+        ctx = self._tool_ctx(bridge)
+        manager = self.manager if model is None else _ModelOverride(self.manager, "tool", model)
+        kw = dict(policy=self.policy, audit=self.audit, broker=self.broker, workspace=self.workspace,
+                  dry_run=self.dry_run, on_event=self._forward, categories=set(categories),
+                  step_budget=self.step_budget, time_budget_s=self.time_budget_s, thinking=self.thinking,
+                  tool_ctx=ctx, bridge=bridge, session=self.session_id, takeover_broker=self.takeover_broker)
+        if self.agent_factory is not None:
+            agent = self.agent_factory(self.cfg, self.backend, manager, **kw)
+        else:
+            from .agent.loop import Agent
+            agent = Agent(self.cfg, self.backend, manager, **kw)
+        return await agent.run(request)
+
+    def _metrics(self, first_call: int, t0: float) -> dict:
+        m = summarize_calls(self.backend.calls[first_call:])
+        m["wall_ms"] = round((time.monotonic() - t0) * 1000, 1)
+        try:
+            m["loaded_after"] = sorted(self.manager.loaded)
+            m["budget_after_bytes"] = int(self.manager.used())
+        except Exception:
+            pass
+        return m

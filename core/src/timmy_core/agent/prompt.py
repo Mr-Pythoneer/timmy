@@ -126,14 +126,17 @@ _CATEGORY_WORDS = {
     "files": r"\b(files?|folders?|director(y|ies)|dir|paths?|read|write|save|creat\w*|move|rename|copy|trash|delete|"
              r"remove|txt|md|pdf|csv|json|documents?|downloads?|desktop|contents?|search|find|list)\b|~/|/\w",
     "ui": r"\b(click|buttons?|windows?|screen|screenshot|menus?|tabs?|scroll|focus|resize|press|type into|"
-          r"field|dialog|ui|toolbar|sidebar)\b",
+          r"field|dialog|ui|toolbar|sidebar|popup|pop-up|looking at|this (error|window|page|code|message|alert))\b",
     "os": r"\b(shell|command|terminal|run|apps?|application|open|launch|quit|battery|memory|ram|disk|system|"
           r"clipboard|copy|paste|notif\w*|applescript|shortcuts?|volume|music|spotify|url|https?|browser|safari|"
           r"processes?|cpu|wifi|time|date|remind\w*|uptime|version)\b",
     "web": r"\b(web|websites?|web ?pages?|webpages?|site|sites|online|internet|google|googl\w+|bing|duckduckgo|"
            r"browse|browsing|browser|in (the|a|my) browser|look (it |this |that |them )?up|lookup|search for|"
            r"urls?|links?|https?|www|download|wikipedia|youtube|reddit|github|amazon|news|headlines|weather|"
-           r"forecast|price of|prices|shop|shopping|checkout|log ?in|sign ?in)\b|https?://|www\.|"
+           r"forecast|price of|prices|shop|shopping|checkout|log ?in|sign ?in|"
+           # Phase 4 router: things that change over time are web lookups too
+           r"latest|newest|who won|scores?|stocks?|bitcoin|exchange rate|is \w+ down|tutorials?|flights?)\b|"
+           r"https?://|www\.|"
            r"\b[\w-]+\.(com|org|net|io|dev|edu|gov|co|uk|de|fr|ai|info|me|tv|news|wiki|ly|us|ca|jp|cn)\b",
 }
 

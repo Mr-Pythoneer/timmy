@@ -530,3 +530,9 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
   - 0.5 s lead-in: 0 missed, 0 early.
   - Python and Swift give identical floors on the shared deterministic signals (EndpointerTests re-pinned).
 - **Cost:** in steady noise the floor sits ~3% under the noise RMS, which is harmless with the 3.5× margin.
+
+## D-35 Timmy.app shell *(Phase 6, 2026-12-21)*
+- **Same app, same grants:** the bridge grew into Timmy.app. The bundle id and signing identity are unchanged, so TCC kept Accessibility, Screen Recording and Input Monitoring (designated requirement compared). It is installed to `~/Applications/Timmy.app`; the core prefers that path.
+- **Minimum macOS 26:** VoiceKit's SpeechAnalyzer needs it, and SwiftPM can't depend on a package with a newer minimum.
+- **Approval clicks must be physical:** confirmation and takeover buttons accept only hardware clicks after 0.8 s on screen, so Timmy's own input tools can't approve Timmy.
+- **The app owns the core's lifetime:** it starts the core on demand and lets go after 30 s idle; the core exits by itself after 600 s with no client. Nothing heavy runs at idle: 0.01 s CPU per minute, 47.8 MB.

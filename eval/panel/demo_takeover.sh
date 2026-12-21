@@ -27,7 +27,7 @@ dom["allow"] = list(dom.get("allow") or []) + [f"127.0.0.1:{sys.argv[2]}"]
 Path(sys.argv[1]).write_text(yaml.safe_dump(data))
 PY
 uv run python "$ROOT/eval/web/server.py" --port "$PORT" --demo-login > /dev/null 2>&1 & SITE=$!
-uv run timmy-core serve --config "$CFG" & CORE=$!
+uv run timmy-core serve --config "$CFG" --idle-exit "${IDLE:-14400}" & CORE=$!
 sleep 2
 echo
 echo "Mock site: http://127.0.0.1:$PORT/   (any name and password work; nothing is real)"

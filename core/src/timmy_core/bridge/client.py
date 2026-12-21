@@ -22,7 +22,18 @@ BUNDLE_ID = "io.github.mrpythoneer.timmy"
 DEFAULT_SOCKET = Path.home() / ".timmy" / "run" / "bridge.sock"
 # core/src/timmy_core/bridge/client.py -> repo root is parents[4]
 _REPO = Path(__file__).resolve().parents[4]
-DEFAULT_APP = Path(os.environ.get("TIMMY_BRIDGE_APP", _REPO / "app" / "Bridge" / "build" / "Timmy Bridge.app"))
+_CANDIDATES = (Path.home() / "Applications" / "Timmy.app",                 # installed by app/Bridge/install.sh
+               _REPO / "app" / "Bridge" / "build" / "Timmy.app",
+               _REPO / "app" / "Bridge" / "build" / "Timmy Bridge.app")      # before Phase 6
+
+
+def _default_app() -> Path:
+    if os.environ.get("TIMMY_BRIDGE_APP"):
+        return Path(os.environ["TIMMY_BRIDGE_APP"])
+    return next((c for c in _CANDIDATES if c.exists()), _CANDIDATES[0])
+
+
+DEFAULT_APP = _default_app()
 
 # Codes the bridge sends (fixed by the contract) ...
 BRIDGE_CODES = frozenset({"permission_denied", "bad_ref", "user_active", "not_found", "bad_request", "internal"})
@@ -131,7 +142,7 @@ class BridgeClient:
 
     async def _launch(self) -> None:
         if not self.app_path.exists():
-            raise BridgeError("unavailable", f"bridge app not found at {self.app_path}; run app/Bridge/build.sh")
+            raise BridgeError("unavailable", f"bridge app not found at {self.app_path}; run app/Bridge/build.sh && app/Bridge/install.sh")
         proc = await asyncio.create_subprocess_exec(
             "open", "-g", "-a", str(self.app_path),
             stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,

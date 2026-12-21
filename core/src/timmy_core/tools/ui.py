@@ -83,7 +83,7 @@ def looks_secret(text: str) -> str | None:
 
 # ---------------------------------------------------------------- bridge plumbing
 
-NO_BRIDGE = ("The Timmy Bridge app isn't connected, so screen/UI tools can't run right now. "
+NO_BRIDGE = ("The Timmy app isn't connected, so screen/UI tools can't run right now. "
              "Tell the user the bridge needs to be running (app/Bridge), or use applescript/window_manage instead.")
 
 
@@ -96,8 +96,8 @@ def _error_result(code: str | None, message: str, method: str) -> ToolResult:
         if m:
             perm = m.group(1).replace("_", " ").title()
             perm = "Accessibility" if perm == "Post Events" else perm
-        out = (f"macOS hasn't given Timmy Bridge the {perm} permission, so {method} can't run. "
-               f"Ask the user to turn on Timmy Bridge under System Settings → Privacy & Security → {perm}. "
+        out = (f"macOS hasn't given Timmy the {perm} permission, so {method} can't run. "
+               f"Ask the user to turn on Timmy under System Settings → Privacy & Security → {perm}. "
                f"Don't try to work around it.")
         return ToolResult(ok=False, output=out, data={"error": code, "permission": perm, "method": method})
     if code == "user_active":

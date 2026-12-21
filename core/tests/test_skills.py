@@ -811,3 +811,10 @@ def test_preopen_patterns_are_precise():
     for chat in ("hey timmy how are you", "tell me a joke", "tidy my Downloads folder", "what is a battery made of?x"):
         assert "messages" not in pick(chat) and "mail-read" not in pick(chat)
     assert pick("hey timmy how are you") == [] and pick("tidy my Downloads folder") == []
+
+
+def test_app_names_inside_paths_do_not_preopen():
+    from timmy_core.agent.preopen import pick_apps
+    dr = {"app-arduino-ide": "Arduino IDE"}
+    assert pick_apps("trash /Users/me/Library/Caches/arduino please", dr) == []
+    assert pick_apps("open arduino", dr) == ["app-arduino-ide"]

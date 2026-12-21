@@ -95,7 +95,7 @@ def _match(text: str, a: str) -> int | None:
     if a.casefold() in _COMMON or a.casefold() in _COMMON_ALIASES:
         pat = rf"\b{_VERB}{rx}\b|\b{rx}\s+(app|meeting|call)\b"
     else:
-        pat = rf"(?<![\w.]){rx}(?![\w])"
+        pat = rf"(?<![\w./]){rx}(?![\w/])"   # not inside a path (…/Caches/arduino)
     m = re.search(pat, text, re.I)
     return m.start() if m else None
 

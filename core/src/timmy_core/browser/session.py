@@ -284,6 +284,10 @@ class BrowserSession:
         self._quiet_new_page = False
         self.takeover_active = False
         self.takeover_reason = ""
+        self.takeover_by = ""                       # "agent" (a login/CAPTCHA wall) or "user" (the panel's Take over)
+        self._handed_back: asyncio.Event | None = None
+        self.user_takeover_timeout_s = float(b.get("takeover_timeout_s", 600))
+        self._last_page_event = 0.0
         self.launch_s: float | None = None
         self.frames_sent = 0
         self.blocked_requests: list[tuple[str, str]] = []
@@ -414,6 +418,8 @@ class BrowserSession:
             self._cdp.clear()
             self._screencast_page = None
             self.takeover_active = False
+            if self._handed_back is not None:
+                self._handed_back.set()
             if ctx is not None:
                 try:
                     await ctx.close()
@@ -480,6 +486,9 @@ class BrowserSession:
             main = False
         if main and page is self._refs_page:
             self._invalidate()
+        if main and page is self._active and time.monotonic() - self._last_page_event >= 0.5:
+            self._last_page_event = time.monotonic()
+            self._emit("page", {"url": page.url})          # the panel's address bar (≤ 2/s)
 
     async def _on_dialog(self, dialog: Any) -> None:
         kind, msg = dialog.type, (dialog.message or "")[:200]
@@ -524,6 +533,22 @@ class BrowserSession:
     def _not_during_takeover(self) -> None:
         if self.takeover_active:
             raise TakeoverActive("The user has the browser right now (takeover). Wait for them to hand it back.")
+
+    async def _wait_takeover(self) -> None:
+        """During a takeover the user took from the panel, the agent's next browser action waits for the
+        hand-back (Phase 7 contract §2), then carries on with fresh refs. Too long → TakeoverActive."""
+        if not self.takeover_active:
+            return
+        ev = self._handed_back
+        if self.takeover_by != "user" or ev is None:
+            self._not_during_takeover()
+            return
+        try:
+            await asyncio.wait_for(ev.wait(), self.user_takeover_timeout_s)
+        except asyncio.TimeoutError:
+            raise TakeoverActive("The user took over the browser and hasn't handed it back.") from None
+        self._note("The user had the browser for a while and handed it back; the page may have changed. "
+                   "Take a fresh snapshot before acting.")
 
     async def _gate(self, host: str | None = None) -> None:
         """Rate limits: wait a little, or refuse when the wait would be long."""
@@ -609,7 +634,7 @@ class BrowserSession:
 
     # ------------------------------------------------------------ navigation
     async def open(self, url: str) -> dict:
-        self._not_during_takeover()
+        await self._wait_takeover()
         u = str(url).strip()
         if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", u):
             u = "https://" + u
@@ -636,7 +661,7 @@ class BrowserSession:
                 "challenge": ch}
 
     async def back(self) -> dict:
-        self._not_during_takeover()
+        await self._wait_takeover()
         page = await self._page()
         await self._gate(None)
         self._invalidate()
@@ -667,7 +692,7 @@ class BrowserSession:
         return {r: k for r, k in found if k}
 
     async def snapshot(self, *, max_chars: int = 6000, part: int = 1) -> dict:
-        self._not_during_takeover()
+        await self._wait_takeover()
         page = await self._page()
         part = max(1, int(part or 1))
         snap = self._snap
@@ -703,7 +728,7 @@ class BrowserSession:
                 "elapsed_s": snap["elapsed_s"], "secret_fields": len(snap["secrets"])}
 
     async def read(self, ref: Any = None, *, part: int = 1, max_chars: int = 6000) -> dict:
-        self._not_during_takeover()
+        await self._wait_takeover()
         page = await self._page()
         part = max(1, int(part or 1))
         key = (id(page), page.url, self.norm_ref(ref) if ref else None, max_chars)
@@ -739,7 +764,7 @@ class BrowserSession:
 
     # ------------------------------------------------------------ acting
     async def click(self, ref: Any) -> dict:
-        self._not_during_takeover()
+        await self._wait_takeover()
         page = await self._page()
         await self._gate(None)
         loc, info = await self._loc(ref)
@@ -759,7 +784,7 @@ class BrowserSession:
                 "target": info.describe(), "challenge": ch}
 
     async def type(self, ref: Any, text: str, submit: bool = False) -> dict:
-        self._not_during_takeover()
+        await self._wait_takeover()
         from timmy_core.tools.ui import looks_secret
         why = looks_secret(str(text))
         if why:
@@ -800,7 +825,7 @@ class BrowserSession:
                 "submitted": bool(submit), "navigated": page.url != before, "challenge": ch}
 
     async def press(self, key: str) -> dict:
-        self._not_during_takeover()
+        await self._wait_takeover()
         page = await self._page()
         await self._gate(None)
         k = "+".join(KEY_ALIASES.get(p.strip().lower(), p.strip()) for p in str(key).split("+"))
@@ -814,7 +839,7 @@ class BrowserSession:
         return {"url": page.url, "key": k, "navigated": navigated, "challenge": ch}
 
     async def scroll(self, dy: float = 600) -> dict:
-        self._not_during_takeover()
+        await self._wait_takeover()
         page = await self._page()
         await self._gate(None)
         await page.mouse.wheel(0, float(dy))
@@ -824,7 +849,7 @@ class BrowserSession:
         return {"url": page.url, **pos}
 
     async def wait_for(self, text: str | None = None, ref: Any = None, timeout_s: float = 10) -> dict:
-        self._not_during_takeover()
+        await self._wait_takeover()
         page = await self._page()
         await self._gate(None)
         ms = max(0.5, min(float(timeout_s or 10), 60)) * 1000
@@ -853,7 +878,7 @@ class BrowserSession:
         return out
 
     async def switch_tab(self, i: int) -> dict:
-        self._not_during_takeover()
+        await self._wait_takeover()
         await self.ensure()
         pages = self._context.pages
         if not 0 <= int(i) < len(pages):
@@ -870,7 +895,7 @@ class BrowserSession:
         return {"index": int(i), "url": self._active.url, "title": await self._title(self._active)}
 
     async def new_tab(self, url: str | None = None) -> dict:
-        self._not_during_takeover()
+        await self._wait_takeover()
         await self.ensure()
         self._quiet_new_page = True
         try:
@@ -886,7 +911,7 @@ class BrowserSession:
         return {"url": page.url, "title": ""}
 
     async def close_tab(self, i: int | None = None) -> dict:
-        self._not_during_takeover()
+        await self._wait_takeover()
         await self.ensure()
         pages = self._context.pages
         idx = pages.index(self._active) if i is None and self._active in pages else int(i if i is not None else -1)
@@ -902,7 +927,7 @@ class BrowserSession:
     # ------------------------------------------------------------ background fetch (search)
     async def fetch_page_html(self, url: str) -> tuple[str, int | None, str]:
         """Load ``url`` in a throwaway background tab and return (html, status, final_url)."""
-        self._not_during_takeover()
+        await self._wait_takeover()
         problem = self.url_problem(url)
         if problem:
             raise Blocked(f"Not opening {url}: {problem}.")
@@ -991,7 +1016,7 @@ class BrowserSession:
 
     async def download(self, ref_or_url: str, dest_dir: Path | None = None) -> dict:
         """Fetch the file into ``dest_dir`` (default <workspace>/downloads). Call only after a yes."""
-        self._not_during_takeover()
+        await self._wait_takeover()
         url = await self.resolve_download_url(ref_or_url)
         if dest_dir is None:
             if self.workspace is None:
@@ -1112,12 +1137,14 @@ class BrowserSession:
         win = await cdp.send("Browser.getWindowForTarget")
         return win.get("bounds")
 
-    async def start_takeover(self, reason: str) -> None:
+    async def start_takeover(self, reason: str, *, by: str = "agent") -> None:
         """Pause the agent and give the page to the user (window on-screen and in front)."""
         await self.ensure()
         page = await self._page()
         self.takeover_active = True
         self.takeover_reason = str(reason)
+        self.takeover_by = by
+        self._handed_back = asyncio.Event()
         simulated = self.headless
         if not simulated:
             try:
@@ -1125,7 +1152,7 @@ class BrowserSession:
                 await page.bring_to_front()
             except Exception as e:
                 self._emit("error", {"where": "start_takeover", "error": repr(e)})
-        self._emit("takeover_start", {"reason": reason, "url": page.url, "simulated": simulated})
+        self._emit("takeover_start", {"reason": reason, "url": page.url, "simulated": simulated, "by": by})
 
     async def end_takeover(self) -> None:
         """The user handed back: park the window again; refs from before are gone."""
@@ -1152,9 +1179,29 @@ class BrowserSession:
                 pass
         self.takeover_active = False
         self.takeover_reason = ""
+        self.takeover_by = ""
+        if self._handed_back is not None:
+            self._handed_back.set()
         self._invalidate()
         self.touch()
         self._emit("takeover_end", {"url": url, "simulated": self.headless})
+
+    async def status(self) -> dict:
+        """For the panel: url, title, tabs, takeover (Phase 7 contract §2 browser_status)."""
+        out = {"open": self._context is not None, "headless": self.headless, "url": "", "title": "", "tabs": [],
+               "takeover": self.takeover_active, "takeover_reason": self.takeover_reason}
+        if self._context is None:
+            return out
+        for i, pg in enumerate(list(self._context.pages)):
+            try:
+                title = await asyncio.wait_for(pg.title(), 1.0)
+            except Exception:
+                title = ""
+            active = pg is self._active
+            out["tabs"].append({"index": i, "url": pg.url, "title": title[:200], "active": active})
+            if active:
+                out["url"], out["title"] = pg.url, title[:200]
+        return out
 
     async def forward_input(self, event: dict) -> None:
         """Replay one user input event from the panel (CDP Input.*). Only during a takeover."""

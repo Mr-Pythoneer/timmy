@@ -181,6 +181,32 @@ class AuditLog:
             return self._fixed
         return self._dir / f"{_dt.date.today().isoformat()}.jsonl"
 
+    def tail(self, n: int = 200, kinds: set[str] | None = None, max_days: int = 7) -> list[dict]:
+        """The newest ``n`` records (newest last), across daily files, optionally only some kinds. Read-only:
+        the panel's Log tab (Phase 7). Records are already redacted when written."""
+        files = [self._fixed] if self._fixed is not None else sorted(self._dir.glob("*.jsonl"), reverse=True)[:max_days]
+        out: list[dict] = []
+        for f in files:
+            try:
+                lines = f.read_text(errors="replace").splitlines()
+            except OSError:
+                continue
+            got = []
+            for line in lines:
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(rec, dict) or (kinds and rec.get("kind") not in kinds):
+                    continue
+                rec.pop("hash", None)
+                rec.pop("prev", None)
+                got.append(rec)
+            out = got + out
+            if len(out) >= n:
+                break
+        return out[-n:]
+
     @staticmethod
     def _head_path(p: Path) -> Path:
         return p.with_name(p.name + ".head")

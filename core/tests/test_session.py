@@ -14,7 +14,8 @@ class Cfg:
         self.data = {"router": {"enabled": enabled, "rules_first": True, "classifier_role": "chat",
                                 "escalation": {"enabled": False, "local_big_model": big, "cloud": {"enabled": False}}},
                      "persona": {"name": "Timmy", "style": "funny"}, "paths": {"workspace": "/tmp/ws"},
-                     "modality": {"always_silent": silent}, "safety": {"confirm_timeout_sec": 5}}
+                     "modality": {"always_silent": silent}, "safety": {"confirm_timeout_sec": 5},
+                     "skills": {"app_drawers": False}}   # never touch the real ~/.timmy/app-drawers in tests
         self.home = None
 
     def model(self, name):

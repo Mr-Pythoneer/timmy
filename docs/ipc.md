@@ -160,6 +160,18 @@ After a `handle` with `modality:"voice"` whose result has `spoken:true` (and `mu
 - `serve --no-speech` never speaks. `status.result.speaking` says whether it is speaking now.
 - The idle timer doesn't run while it speaks.
 
+### Panel methods (Phase 7, `docs/phase7-contracts.md` §2)
+
+| Method | Params | Result |
+|---|---|---|
+| `frames` | `on: bool` | `{on, browser_open}`. This connection receives `browser_frame` events (`{jpeg: base64, w, h, url, seq}`), at most 5/s, newest wins. A connection more than 3 messages behind skips frames. The screencast runs only while someone is subscribed. A disconnect unsubscribes. |
+| `browser_status` | – | `{open, headless, url, title, tabs: [{index, url, title, active}], takeover, takeover_reason}` |
+| `take_over` | `reason?` | `{taken}`. The user takes the browser: the window comes to the front, and the agent's next browser action waits for the hand-back (`browser.takeover_timeout_s`, then `TakeoverActive`). |
+| `takeover_done` | as above | With no open takeover question, it ends a user-initiated takeover (`user_takeover: true`). |
+| `audit_tail` | `n` (1..500, default 200), `kinds?` | `{entries}`: the newest audit records, newest last, without `hash`/`prev`. |
+
+Browser events forwarded as session events: `browser_launched`, `takeover_start` (`by: agent|user`), `takeover_end`, `browser_closed`, `browser_idle_close`, `dialog`, `tab_opened`, `page` `{url}` (≤ 2/s), `request_blocked`, `download_refused`.
+
 ### `stop_speech`
 
 Barge-in: silences the current speech within one 20 ms audio block. `{"stopped": true}`, or `false` if nothing was playing.
@@ -285,7 +297,7 @@ A UI should send its answer a little before `timeout_s` runs out; the CLI answer
 | code | meaning |
 |---|---|
 | `bad_request` | not JSON or not an object, bad `id`, missing `method`, `params` not an object, missing or invalid params, or a line over 16 MiB |
-| `unknown_method` | the method isn't one of `ping status handle stop stop_speech confirm_reply takeover_done shutdown` |
+| `unknown_method` | the method isn't one of `ping status handle stop stop_speech confirm_reply takeover_done shutdown frames browser_status take_over audit_tail` |
 | `unsupported_version` | `v` isn't 1 |
 | `busy` | a `handle` is already running |
 | `stopped` | the `handle` was cancelled by `stop` or a shutdown |

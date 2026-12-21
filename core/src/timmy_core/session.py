@@ -185,6 +185,7 @@ class TimmySession:
         self._ctx: Any = None
         self._stopping = False
         self.last_route: Route | None = None
+        self.frame_sink: Callable[[bytes, dict], None] | None = None     # the panel's live view (Phase 7)
         self._refresh_app_drawers()
 
     def _refresh_app_drawers(self) -> None:
@@ -242,7 +243,56 @@ class TimmySession:
         if self._ctx is None or self._ctx.bridge is not bridge:
             self._ctx = ToolContext(cfg=self.cfg, policy=self.policy, audit=self.audit, workspace=self.workspace,
                                     dry_run=self.dry_run, bridge=bridge, session=self.session_id)
+        ex = getattr(self._ctx, "extras", None)
+        if isinstance(ex, dict):
+            # Phase 7: browser events go to the UI as session events; frames to the panel if it is watching
+            ex["browser_on_event"] = lambda kind, data: self._emit(str(kind), **(data if isinstance(data, dict) else {}))
+            ex["browser_on_frame"] = self.frame_sink
         return self._ctx
+
+    # ---------- the panel (Phase 7 contract §2) ----------
+    def browser(self) -> Any:
+        ex = getattr(self._ctx, "extras", None)
+        return ex.get("browser") if isinstance(ex, dict) else None
+
+    async def set_frame_sink(self, cb: Callable[[bytes, dict], None] | None) -> bool:
+        """Attach/detach the live view. Returns whether a browser is open right now."""
+        self.frame_sink = cb
+        ex = getattr(self._ctx, "extras", None)
+        if isinstance(ex, dict):
+            ex["browser_on_frame"] = cb
+        b = self.browser()
+        if b is not None and getattr(b, "is_open", False):
+            await b.set_on_frame(cb)
+            return True
+        return False
+
+    async def browser_status(self) -> dict:
+        b = self.browser()
+        if b is None or not getattr(b, "is_open", False):
+            return {"open": False, "headless": None, "url": "", "title": "", "tabs": [], "takeover": False,
+                    "takeover_reason": ""}
+        return await b.status()
+
+    async def take_over(self, reason: str = "") -> bool:
+        """The user pressed Take over: the window comes to the front; the agent's next browser action waits."""
+        b = self.browser()
+        if b is None or not getattr(b, "is_open", False) or b.takeover_active:
+            return False
+        await b.start_takeover(reason or "you took over from the panel", by="user")
+        try:
+            self.audit.write(kind="takeover_user", summary=reason or "user took over from the panel",
+                             session=self.session_id)
+        except Exception:
+            pass
+        return True
+
+    async def hand_back(self) -> bool:
+        b = self.browser()
+        if b is None or not b.takeover_active or getattr(b, "takeover_by", "") != "user":
+            return False
+        await b.end_takeover()
+        return True
 
     # ---------- public API ----------
     async def handle(self, text: str, *, modality: Literal["voice", "text"] = "text",

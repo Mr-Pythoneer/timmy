@@ -300,3 +300,42 @@ async def test_canvas_page_suggests_vision(make, site):
     assert "call look(question)" in snap["text"]
     shot = await s.screenshot()
     assert shot.exists() and shot.read_bytes()[:4] == b"\x89PNG"
+
+
+async def test_user_takeover_makes_the_agent_wait_then_resume(make, site):
+    """Phase 7: the panel's Take over. The agent's next browser action waits for the hand-back."""
+    events: list = []
+    s = make(events=events)
+    await s.open(site.url("/anim"))
+    await s.start_takeover("you took over", by="user")
+    started = [d for k, d in events if k == "takeover_start"]
+    assert started and started[-1]["by"] == "user"
+    task = asyncio.ensure_future(s.snapshot())
+    await asyncio.sleep(0.3)
+    assert not task.done()                                  # waiting, not failing
+    st = await s.status()
+    assert st["open"] and st["takeover"] and st["tabs"] and st["tabs"][0]["active"]
+    await s.end_takeover()
+    snap = await asyncio.wait_for(task, 5)
+    assert "text" in snap
+    assert any("handed it back" in n for n in s._notes) or "handed it back" in str(snap)
+
+
+async def test_user_takeover_times_out(make, site):
+    s = make()
+    await s.open(site.url("/anim"))
+    s.user_takeover_timeout_s = 0.2
+    await s.start_takeover("you took over", by="user")
+    with pytest.raises(TakeoverActive):
+        await s.snapshot()
+    await s.end_takeover()
+
+
+async def test_page_event_on_navigation(make, site):
+    events: list = []
+    s = make(events=events)
+    await s.open(site.url("/anim"))
+    await asyncio.sleep(0.6)
+    await s.open(site.url("/geo"))
+    pages = [d["url"] for k, d in events if k == "page"]
+    assert any("/geo" in u for u in pages)

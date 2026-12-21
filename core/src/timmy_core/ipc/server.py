@@ -21,6 +21,7 @@ session's manager unloads the models).
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import ctypes
 import ctypes.util
@@ -47,6 +48,8 @@ SUPPORTED_VERSIONS = (1,)
 DEFAULT_SOCKET = Path.home() / ".timmy" / "run" / "core.sock"
 DEFAULT_IDLE_EXIT_S = 600.0
 MAX_LINE = 16 * 1024 * 1024            # one message, bytes
+FRAME_FPS = 5.0                        # browser_frame events per second, at most (Phase 7)
+FRAME_MAX_BEHIND = 3                   # a panel this many messages behind skips frames
 MAX_QUEUED = 10_000                    # outbound messages a slow client may fall behind by
 SUN_PATH_MAX = 104                     # sizeof(sockaddr_un.sun_path) on macOS, including the NUL
 STOP_GRACE_S = 1.0                     # how long `stop` waits for the running request to unwind
@@ -58,7 +61,8 @@ ERROR_CODES = frozenset({
 })
 
 # Methods answered in their own task, never queued behind a running `handle`.
-METHODS = ("ping", "status", "handle", "stop", "stop_speech", "confirm_reply", "takeover_done", "shutdown")
+METHODS = ("ping", "status", "handle", "stop", "stop_speech", "confirm_reply", "takeover_done", "shutdown",
+           "frames", "browser_status", "take_over", "audit_tail")
 
 
 class IpcError(Exception):
@@ -285,6 +289,12 @@ class IpcServer:
         # Phase 6 (docs/phase6-contracts.md §3): spoken replies. speaker_factory() -> a voice.tts.Speaker;
         # None means this server never speaks (tests, --no-speech).
         self.speaker_factory = speaker_factory
+        # Phase 7: the panel's live view. Frames go only to subscribed connections, ≤ FRAME_FPS, newest wins.
+        self._frame_subs: set[int] = set()
+        self._frame_seq = 0
+        self._frame_last = 0.0
+        self._frame_pending: tuple[bytes, dict] | None = None
+        self._frame_timer: asyncio.TimerHandle | None = None
         if remembered is None:
             from ..safety.remembered import Remembered
             remembered = Remembered()
@@ -451,6 +461,10 @@ class IpcServer:
             await self._close_conn(conn, flush=True)
 
     async def _close_conn(self, conn: _Conn, *, flush: bool) -> None:
+        if conn.serial in self._frame_subs:
+            self._frame_subs.discard(conn.serial)
+            if not self._frame_subs:
+                await self._frames_off()
         if conn.closed:
             return
         conn.closed = True
@@ -849,11 +863,99 @@ class IpcServer:
                                              example=str(data.get("plain") or ""))
         return {"accepted": True, "confirm_id": cid, "allow": allow, "remembered": remembered}
 
+    # --- the panel (Phase 7 contract §2)
+
+    def _on_frame(self, jpeg: bytes, meta: dict) -> None:
+        """BrowserSession's screencast callback (on the loop). Throttled to FRAME_FPS, newest frame wins."""
+        if not self._frame_subs:
+            return
+        self._frame_pending = (jpeg, meta)
+        wait = self._frame_last + 1.0 / FRAME_FPS - time.monotonic()
+        if wait <= 0:
+            self._flush_frame()
+        elif self._frame_timer is None and self._loop is not None:
+            self._frame_timer = self._loop.call_later(wait, self._flush_frame)
+
+    def _flush_frame(self) -> None:
+        self._frame_timer = None
+        pending, self._frame_pending = self._frame_pending, None
+        if pending is None or not self._frame_subs:
+            return
+        jpeg, meta = pending
+        self._frame_seq += 1
+        self._frame_last = time.monotonic()
+        data = encode(self._event_msg("browser_frame", {
+            "jpeg": base64.b64encode(jpeg).decode("ascii"), "w": meta.get("w"), "h": meta.get("h"),
+            "url": meta.get("url"), "seq": self._frame_seq}, None, None))
+        for serial in list(self._frame_subs):
+            conn = self._conns.get(serial)
+            if conn is None:
+                self._frame_subs.discard(serial)
+            elif conn.queue.qsize() <= FRAME_MAX_BEHIND:     # a slow panel skips frames, it isn't dropped
+                self._send(conn, data)
+
+    async def _frames_off(self) -> None:
+        if self._frame_timer is not None:
+            self._frame_timer.cancel()
+            self._frame_timer = None
+        self._frame_pending = None
+        fn = getattr(self.session, "set_frame_sink", None)
+        if callable(fn):
+            with contextlib.suppress(Exception):
+                await fn(None)
+
+    async def _m_frames(self, conn: _Conn, params: dict) -> dict:
+        on = params.get("on")
+        if not isinstance(on, bool):
+            raise IpcError("bad_request", "frames needs {on: bool}")
+        fn = getattr(self.session, "set_frame_sink", None)
+        if on:
+            self._frame_subs.add(conn.serial)
+            open_ = bool(await fn(self._on_frame)) if callable(fn) else False
+        else:
+            self._frame_subs.discard(conn.serial)
+            if not self._frame_subs:
+                await self._frames_off()
+            b = getattr(self.session, "browser", None)
+            open_ = bool(callable(b) and b() is not None and getattr(b(), "is_open", False))
+        return {"on": on, "browser_open": open_}
+
+    async def _m_browser_status(self, conn: _Conn, params: dict) -> dict:
+        fn = getattr(self.session, "browser_status", None)
+        if not callable(fn):
+            return {"open": False, "headless": None, "url": "", "title": "", "tabs": [], "takeover": False,
+                    "takeover_reason": ""}
+        return jsonable(await fn())
+
+    async def _m_take_over(self, conn: _Conn, params: dict) -> dict:
+        reason = params.get("reason", "")
+        if not isinstance(reason, str):
+            raise IpcError("bad_request", "take_over reason must be a string")
+        fn = getattr(self.session, "take_over", None)
+        return {"taken": bool(await fn(reason[:200])) if callable(fn) else False}
+
+    async def _m_audit_tail(self, conn: _Conn, params: dict) -> dict:
+        n, kinds = params.get("n", 200), params.get("kinds")
+        if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 500:
+            raise IpcError("bad_request", "audit_tail n must be an integer 1..500")
+        if kinds is not None and (not isinstance(kinds, list) or not all(isinstance(k, str) for k in kinds)):
+            raise IpcError("bad_request", "audit_tail kinds must be a list of strings")
+        audit = getattr(self.session, "audit", None)
+        tail = getattr(audit, "tail", None)
+        if not callable(tail):
+            return {"entries": []}
+        entries = await asyncio.to_thread(tail, n, set(kinds) if kinds else None)
+        return {"entries": jsonable(entries)}
+
     async def _m_takeover_done(self, conn: _Conn, params: dict) -> dict:
         tid, cancel = params.get("takeover_id"), params.get("cancel", False)
         if (tid is not None and not isinstance(tid, str)) or not isinstance(cancel, bool):
             raise IpcError("bad_request", "takeover_done takes {takeover_id?: string, cancel?: bool}")
         if not self._answer("takeover", tid, not cancel):
+            # a takeover the user started from the panel has no open question: end it here
+            fn = getattr(self.session, "hand_back", None)
+            if tid is None and callable(fn) and await fn():
+                return {"accepted": True, "takeover_id": None, "cancel": cancel, "user_takeover": True}
             raise IpcError("not_found", "no open takeover" + (f" {tid!r}" if tid else ""))
         return {"accepted": True, "takeover_id": tid, "cancel": cancel}
 

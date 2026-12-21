@@ -3794,11 +3794,12 @@ class Policy:
         settings_app = re.search(r'application\s+(id\s+)?"(system settings|system preferences|'
                                  r'com\.apple\.systempreferences|com\.apple\.systemsettings)"|'
                                  r"application\(['\"](system settings|system preferences)['\"]\)", low)
+        bare_set = _mask_local_sets(bare)   # "set end of out to …" on the script's own list isn't an app change
         modifies = re.search(r"\b(make|delete|move|duplicate|save|close|quit|click|keystroke|key\s+code|eject|"
                              r"mount|import|export|print|reload|create|remove|rename|update|sync|write|perform|"
                              r"set\s+(the\s+)?clipboard|set\s+volume|do\s+javascript|select)\b|"
                              r"\bset\s+[^\n]*?\bof\b[^\n]*?\bto\b|\bset\s+(the\s+)?(value|selected|enabled|"
-                             r"contents|name|position|size|bounds)\b", bare)
+                             r"contents|name|position|size|bounds)\b", bare_set)
         if js:
             modifies = modifies or re.search(r"\.(make|delete|move|duplicate|save|close|quit|click|keystroke|keyCode|"
                                              r"setTheClipboardTo|doJavaScript|openLocation)\s*\(|"
@@ -3897,6 +3898,32 @@ def _walk_strings(v: Any) -> Iterable[str]:
 
 
 _OSA_STR = re.compile(r'"(?:[^"\\]|\\.)*"')
+
+
+_PLAIN_RHS = re.compile(r"""^\s*(\{|"|'|\(?\s*current\s+date|-?\d|true\b|false\b|missing\s+value|""|\[)""", re.I)
+
+
+def _mask_local_sets(script: str) -> str:
+    """Hide `set <prop> of <v> to` when <v> is the script's OWN plain variable (first assigned a literal list,
+    string, number, boolean or `current date`, or derived from such a variable by arithmetic). Anything that
+    first held an app object (`set m to message 1 of inbox`) stays visible, so changing it still counts as a
+    modification. Conservative on purpose: unknown → not masked."""
+    plain: set[str] = set()
+    for m in re.finditer(r"(?im)^\s*set\s+([a-z_]\w*)\s+to\s+(.+)$", script):
+        name, rhs = m.group(1).lower(), m.group(2)
+        if name in ("the", "end", "beginning"):
+            continue
+        first = re.match(r"\s*\(?\s*([a-z_]\w*)", rhs, re.I)
+        if _PLAIN_RHS.match(rhs) or (first and first.group(1).lower() in plain and
+                                     re.fullmatch(r"[\w\s()+\-*/.]+", rhs.strip())):
+            plain.add(name)
+        else:
+            plain.discard(name)   # reassigned to something we can't vouch for
+    if not plain:
+        return script
+    alt = "|".join(sorted(map(re.escape, plain), key=len, reverse=True))
+    return re.sub(r"(?i)\bset\s+(?:end|beginning|item\s+-?\d+|\w+)\s+of\s+(?:" + alt + r")\s+to\b",
+                  "localassign", script)
 
 
 def _osa_unquote(s: str) -> str:

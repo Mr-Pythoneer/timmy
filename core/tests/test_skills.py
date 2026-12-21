@@ -26,7 +26,7 @@ from timmy_core.skills.catalog import CATALOG_TOKENS, McpSpec, estimate_tokens
 from timmy_core.skills.mcp_bridge import content_text
 
 STARTERS = {"math", "window-management", "clipboard", "notifications", "shortcuts", "system-info", "file-search",
-            "apple-notes", "calendar", "reminders", "mail-read", "screen-control", "web-research", "downloads",
+            "apple-notes", "calendar", "reminders", "mail-read", "messages", "screen-control", "web-research", "downloads",
             "notes-memory", "mcp-demo"}
 
 
@@ -236,7 +236,7 @@ def test_catalog_shortens_then_falls_back_to_names(tmp_path):
 @pytest.mark.parametrize("query,best", [
     ("add up these prices", "math"), ("what's 15 percent tip", "math"), ("battery level", "system-info"),
     ("copy text", "clipboard"), ("find a pdf file", "file-search"), ("what's on my calendar today", "calendar"),
-    ("unread email", "mail-read"), ("remember my dentist", "notes-memory"), ("reverse a string", "mcp-demo"),
+    ("unread email", "mail-read"), ("text mom I am late", "messages"), ("remember my dentist", "notes-memory"), ("reverse a string", "mcp-demo"),
     ("move a window to the left", "window-management"), ("todo list", "reminders"),
 ])
 def test_search_finds_the_right_skill(builtins, query, best):

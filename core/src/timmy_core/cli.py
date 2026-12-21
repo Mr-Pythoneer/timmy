@@ -393,6 +393,7 @@ def main() -> None:
     sv.add_argument("--dry-run", action="store_true", help="tools describe what they would do and do nothing")
     sv.add_argument("--workspace", help="the agent's own folder (default: paths.workspace)")
     sv.add_argument("--no-speech", action="store_true", help="never speak voice replies (they are still shown)")
+    sv.add_argument("--config", help="use this config file instead of ~/.timmy/config.yaml (demos, evals)")
     cl = sub.add_parser("client", help="send one request to a running `serve` and print its events")
     cl.add_argument("text", nargs="?")
     cl.add_argument("--socket", help="socket path (default: ipc.socket or ~/.timmy/run/core.sock)")
@@ -418,6 +419,8 @@ def main() -> None:
     args = ap.parse_args()
     if args.cmd == "ask-timmy" and args.router != "config":
         cfg = load_config(overrides={"router": {"enabled": args.router == "on"}})
+    elif args.cmd == "serve" and getattr(args, "config", None):
+        cfg = load_config(user_path=args.config)
     else:
         cfg = load_config()
     if args.cmd == "voice":

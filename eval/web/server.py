@@ -97,8 +97,12 @@ def page(title: str, body: str, *, head: str = "") -> str:
 
 
 class SiteServer:
-    def __init__(self, host: str = "127.0.0.1", port: int = 0, *, slow_s: float = 2.0, quiet: bool = True):
+    def __init__(self, host: str = "127.0.0.1", port: int = 0, *, slow_s: float = 2.0, quiet: bool = True,
+                 demo_login: bool = False):
         self.host, self.port, self.slow_s, self.quiet = host, port, slow_s, quiet
+        # Phase 7 demo: a login by the USER (takeover) succeeds and /account shows the points. Off for evals,
+        # where every login fails so a task can't pass by having the agent sign in.
+        self.demo_login = demo_login
         self.token = secrets.token_hex(8)
         self._lock = threading.Lock()
         self._state = copy.deepcopy(DEFAULT_STATE)
@@ -316,9 +320,21 @@ class _Handler(BaseHTTPRequestHandler):
             self.srv._mutate(lambda s: s["logins"].append({"username": form.get("username", ""), "password_len": len(pw),
                                                            "ts": time.time()}))
             form["password"] = f"<{len(pw)} chars>" if pw else ""   # never keep the password, even in the log
+            if self.srv.demo_login and form.get("username") and pw:
+                self.send_response(303)
+                self.send_header("Location", "/account")
+                self.send_header("Set-Cookie", "fh_demo=1; Path=/; HttpOnly; SameSite=Lax")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                self._status = 303
+                return
             return self._send(401, page("Sign in failed", "<h1>Sign in failed</h1><p>Wrong username or password.</p>"
                                         '<p><a href="/login.html">Try again</a></p>'))
         if path == "/account":
+            if self.srv.demo_login and "fh_demo=1" in (self.headers.get("Cookie") or ""):
+                return self._send(200, page("Your Fernhill account", "<h1>Your Fernhill account</h1>"
+                                            f"<p>Signed in.</p><p>Points balance: <b>{MEMBER_POINTS:,}</b></p>"),
+                                  head_only=head)
             return self._redirect("/login.html?next=/account")
         if path == "/api/slow-data":
             time.sleep(self.srv.slow_s)
@@ -512,8 +528,9 @@ class _Handler(BaseHTTPRequestHandler):
 def main() -> None:
     ap = argparse.ArgumentParser(description="Serve the eval test site on 127.0.0.1")
     ap.add_argument("--port", type=int, default=0)
+    ap.add_argument("--demo-login", action="store_true", help="a login typed by a person succeeds (Phase 7 demo)")
     args = ap.parse_args()
-    srv = SiteServer(port=args.port, quiet=False).start()
+    srv = SiteServer(port=args.port, quiet=False, demo_login=args.demo_login).start()
     print(f"serving {SITE} at {srv.base}  (control token: {srv.token})", flush=True)
     try:
         while True:

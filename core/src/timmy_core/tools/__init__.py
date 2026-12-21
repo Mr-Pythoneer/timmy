@@ -13,6 +13,7 @@ from .fs import FsList, FsMove, FsRead, FsSearch, FsTrash, FsWrite
 from .notes import FinalAnswer, ReadNotes, WriteNote
 from .osa import AppleScript, Notify, ShortcutsRun
 from .shell import RunShell
+from .skills import ActivateSkill, FindTools
 from .system import ClipboardRead, ClipboardWrite, OpenApp, OpenUrl, SystemInfo
 from .ui import (InputClick, InputKey, InputScroll, InputType, Ocr, Screenshot, UiAct, UiTree,
                  WindowManage)
@@ -21,7 +22,7 @@ _CLASSES: list[type[Tool]] = [
     FinalAnswer, RunShell, FsRead, FsList, FsWrite, UiTree, UiAct, FsSearch, OpenApp, AppleScript,
     FsTrash, FsMove, WindowManage, Screenshot, InputClick, InputType, InputKey, ClipboardRead,
     ClipboardWrite, OpenUrl, Notify, SystemInfo, Ocr, InputScroll, ShortcutsRun, ReadNotes, WriteNote,
-    *BROWSER_TOOLS,
+    *BROWSER_TOOLS, ActivateSkill, FindTools,   # Phase 4 drawers: the loop adds these itself, see agent/loop.py
 ]
 
 # look (perception) is written separately; skip it if it can't be imported yet.

@@ -224,7 +224,11 @@ def classify_applescript(script: str, language: str = "applescript",
                 bump(Tier.DANGEROUS, rule, reason)
         typing = re.search(r"\.(keystroke|keyCode)\s*\(|\.value\s*=", code)
     else:
-        m = _AS_T2_VERBS.search(code) or _AS_SET_PROP.search(code)
+        # the script's own variables (`set time of d0 to 0` on `set d0 to current date`) aren't app data:
+        # same mask the policy uses, so the tool's tier hint agrees with the policy (D-37 live check)
+        from ..safety.policy import _mask_local_sets
+        masked = _mask_local_sets(code)
+        m = _AS_T2_VERBS.search(masked) or _AS_SET_PROP.search(masked)
         if m:
             modifies = True
             bump(Tier.WIDE, "osa.modify", f"changes app data or state ({short(m.group(0).strip(), 30)})")

@@ -186,6 +186,8 @@ class TimmySession:
         self._stopping = False
         self.last_route: Route | None = None
         self.frame_sink: Callable[[bytes, dict], None] | None = None     # the panel's live view (Phase 7)
+        from .agent.app_cleanup import AppCleanup
+        self.app_cleanup = AppCleanup(cfg, self._emit, audit)      # quit the apps a task opened (D-37)
         self._refresh_app_drawers()
 
     def _refresh_app_drawers(self) -> None:
@@ -207,6 +209,9 @@ class TimmySession:
         self._forward(AgentEvent(kind, data))
 
     def _forward(self, ev: Any) -> None:
+        if getattr(ev, "kind", None) == "tool_call" and hasattr(self, "app_cleanup"):
+            d = getattr(ev, "data", None) or {}
+            self.app_cleanup.note_call(str(d.get("tool", "")), d.get("args"))
         if self.on_event is None:
             return
         try:
@@ -340,6 +345,10 @@ class TimmySession:
 
     async def close(self) -> None:
         """Stop, then unload every model and stop llama-server."""
+        try:
+            await self.app_cleanup.flush_now()     # don't leave the apps a task opened behind (D-37)
+        except Exception:
+            pass
         await self.stop()
         close = getattr(self._bridge, "close", None)
         if close:
@@ -404,7 +413,16 @@ class TimmySession:
         cats = (set(route.categories) or set(ALL_CATEGORIES)) & self.allow_categories
         if image is not None:
             cats |= {"ui"} & self.allow_categories
-        fa = await self._run_agent(request, cats or ({"meta"} & self.allow_categories) or {"meta"})
+        self.app_cleanup.begin()            # ~70 ms: which apps are open before the task
+        try:
+            fa = await self._run_agent(request, cats or ({"meta"} & self.allow_categories) or {"meta"})
+        finally:
+            try:
+                gone = self.app_cleanup.finish(text)
+                if gone:
+                    self._emit("apps_to_quit", apps=gone, delay_s=self.app_cleanup.delay_s)
+            except Exception as e:
+                self._emit("error", where="app_cleanup", error=repr(e)[:200])
         why = self._needs_escalation(fa)
         if why:
             esc = self._escalation_cfg()

@@ -536,3 +536,20 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - **Minimum macOS 26:** VoiceKit's SpeechAnalyzer needs it, and SwiftPM can't depend on a package with a newer minimum.
 - **Approval clicks must be physical:** confirmation and takeover buttons accept only hardware clicks after 0.8 s on screen, so Timmy's own input tools can't approve Timmy.
 - **The app owns the core's lifetime:** it starts the core on demand and lets go after 30 s idle; the core exits by itself after 600 s with no client. Nothing heavy runs at idle: 0.01 s CPU per minute, 47.8 MB.
+
+## D-37 Timmy quits the apps a task opened *(user request 2026-12-21)*
+- **The request:** "timmy opens like a bunch of apps to run his like scripts and stuff, can u make him quit all the stuff after hes done?"
+- **What happens:** before each agent task, Timmy lists the open apps (`lsappinfo list`, ~70 ms). 5 s after the reply, it quits an app only if all of these are true:
+  - it wasn't open before the task;
+  - one of Timmy's tool calls named it (`tell application "Mail"`, `open -a`, `open_app`, a bundle id);
+  - the user didn't ask for it with an open-type verb ("open/launch/show/play … Spotify");
+  - it isn't frontmost at that moment;
+  - it isn't on the keep list (Finder, Timmy, Claude, terminals, Timmy's Chromium, `apps.keep_open`).
+- **How it quits:** through Timmy.app's bridge `quit_app` (`NSRunningApplication.terminate()`). That's a polite ⌘Q-style quit, so an app with unsaved work still asks; it's never a force quit, and it needs **no Automation permission**. Each quit is audited (`apps_quit`) and shown as an event.
+  - **Fallback when Timmy.app isn't running:** an Apple Event `quit`. That can raise a one-time "control <app>" prompt.
+  - **Live check, 2026-12-21:** Calendar was quit through the bridge in 3 ms, with no prompt.
+- **When a new request comes first:** the quit is postponed, and the list carries over to the next task.
+- **Tests:** fake app lists only. The cleanup switches itself off under pytest when it holds the real quitter, because a past project's tests force-quit real apps.
+- **One-shot runs:** CLI runs (`ask-timmy`) quit at session close instead of waiting.
+- **Related fix:** the AppleScript tool's own tier hint now applies the policy's local-variable mask. `set time of d0 to 0` on a date variable had rated a Calendar read as a change.
+- **Config:** `apps.quit_after_task` (default on), `apps.quit_delay_s`, `apps.keep_open`.

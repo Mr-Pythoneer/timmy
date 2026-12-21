@@ -9,7 +9,7 @@ final class Router: @unchecked Sendable {
 
     static let methods = [
         "ping", "permissions", "request_permission", "ax_tree", "ax_act", "screenshot", "ocr",
-        "input_click", "input_type", "input_key", "input_scroll", "user_idle_s",
+        "input_click", "input_type", "input_key", "input_scroll", "user_idle_s", "quit_app",
     ]
 
     func handleLine(_ line: Data) -> Data {
@@ -82,6 +82,8 @@ final class Router: @unchecked Sendable {
             return try input.key(p)
         case "input_scroll":
             return try input.scroll(p)
+        case "quit_app":
+            return try AppsService.quit(p)
         case "user_idle_s":
             return ["seconds": round(InputService.userIdleSeconds() * 1000) / 1000]
         default:

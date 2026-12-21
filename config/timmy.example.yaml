@@ -80,3 +80,8 @@ skills:                       # Agent Skills drawers + MCP (D-12, Phase 4 contra
 
 search: {provider: browser}   # DuckDuckGo html/lite in Timmy's own browser (D-11)
 persona: {name: Timmy, style: funny}
+
+apps:
+  quit_after_task: true       # quit apps a task opened (not ones you had open, asked for, or are using) — D-37
+  quit_delay_s: 5
+  keep_open: []               # bundle ids Timmy should never quit, e.g. [com.apple.Music]

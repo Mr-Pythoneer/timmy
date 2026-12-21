@@ -37,7 +37,7 @@ Status values:
 
 ---
 
-## D-01 On-demand lifecycle: only the Swift app stays resident *(proposed)*
+## D-01 On-demand lifecycle: only the Swift app stays resident *(approved 2026-12-20)*
 
 **Chosen**
 - Timmy.app (Swift) is the only always-running piece. It is needed for the hotkeys and the dot.
@@ -57,7 +57,9 @@ Status values:
 
 **Why:** you said "don't make this always on". A Swift accessory app with no running animations costs roughly nothing.
 
-## D-02 Model runtime: llama.cpp router mode, budget and idle owned by Timmy *(proposed)*
+**Launch at login: on** (your decision, 2026-12-20). The login item is only the Swift shell, so the hotkeys work right after boot.
+
+## D-02 Model runtime: llama.cpp router mode, budget and idle owned by Timmy *(approved 2026-12-20)*
 
 **Chosen**
 - Run one `llama-server --models-preset config/models.ini --host 127.0.0.1 --models-max 2`, started by core on demand.
@@ -236,7 +238,7 @@ Status values:
 - https://huggingface.co/gradium/phonon-31m-en
 - https://developer.apple.com/documentation/avfaudio/avspeechsynthesizer
 
-## D-08 Python 3.13 via uv *(proposed)*
+## D-08 Python 3.13 via uv *(approved 2026-12-20)*
 
 **Why 3.13**
 - kokoro-onnx needs < 3.14.
@@ -248,7 +250,7 @@ Status values:
 
 **Sources:** PyPI JSON for playwright 1.66.1, mcp 2.4.0, trafilatura 2.4.0, readability-lxml 0.9, kokoro-onnx 0.6.1, mlx 0.33.0.
 
-## D-09 Swift app: accessory app, non-activating panels, Liquid Glass with a fallback *(proposed)*
+## D-09 Swift app: accessory app, non-activating panels, Liquid Glass with a fallback *(approved 2026-12-20)*
 
 **APIs (from the macOS 26.5 SDK)**
 - SwiftUI: `glassEffect(_:in:)`, `Glass.regular/.clear/.tint/.interactive`, `GlassEffectContainer(spacing:)`, `glassEffectID(_:in:)`, `glassEffectUnion`, `glassEffectTransition`.
@@ -278,7 +280,7 @@ Status values:
 - https://developer.apple.com/forums/thread/826308
 - Forum threads 818901, 810314, 811718
 
-## D-10 Hotkeys: listen-only CGEventTap *(proposed)*
+## D-10 Hotkeys: listen-only CGEventTap *(approved 2026-12-20)*
 
 **Mechanism**
 - A listen-only `CGEventTap` handles both ⌘F5 and double-tap ⌘. It needs **Input Monitoring** (`CGRequestListenEventAccess`).
@@ -296,7 +298,7 @@ Status values:
 - https://support.apple.com/guide/voiceover/turn-voiceover-on-or-off-vo2682/mac
 - https://github.com/sindresorhus/KeyboardShortcuts
 
-## D-11 Search through Timmy's own browser *(proposed)*
+## D-11 Search through Timmy's own browser *(approved 2026-12-20)*
 
 **Order of preference**
 1. DuckDuckGo `html.`/`lite.` in Timmy's Chromium. One query at a time, started by you, a few seconds apart.
@@ -322,7 +324,7 @@ Status values:
 - https://docs.searxng.org/admin/searx.limiter.html
 - https://brave.com/search/api/
 
-## D-12 Tools: small core plus Agent Skills drawers plus MCP *(proposed)*
+## D-12 Tools: small core plus Agent Skills drawers plus MCP *(approved 2026-12-20)*
 
 **Core:** about 10 always-visible tools.
 
@@ -348,7 +350,7 @@ Status values:
 - https://pypi.org/pypi/mcp/json
 - https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool.md
 
-## D-13 Browser: Playwright in-process, own profile, screencast live view *(proposed)*
+## D-13 Browser: Playwright in-process, own profile, screencast live view *(approved 2026-12-20)*
 
 **Launch:** Playwright 1.66.1 (Apache-2.0), `launch_persistent_context("~/.timmy/browser", channel="chromium")`. Chromium is about 281 MB, stored via `PLAYWRIGHT_BROWSERS_PATH=~/.timmy/ms-playwright`.
 
@@ -375,18 +377,18 @@ Status values:
 - https://agent-browser.dev/streaming
 - https://github.com/ChromeDevTools/devtools-protocol
 
-## D-14 Permissions: maximum OS grants, tiers unchanged, optional trust mode *(proposed, needs your OK)*
+## D-14 Permissions: maximum OS grants, tiers unchanged, optional trust mode *(approved 2026-12-20)*
 
 **OS grants:** Timmy.app requests Accessibility, Input Monitoring, Screen Recording, Microphone, Automation, and optionally Full Disk Access.
 
 **Proposed changes**
 - **Reads:** Tier 0 anywhere under `~`, except a blocklist (`~/.ssh`, `~/Library/Keychains`, browser profiles, Mail and Messages databases, `~/.timmy/audit`).
-- **Trust mode:** a per-session switch that auto-approves Tier 2. Tier 3 still always needs a click.
+- **Trust mode:** auto-approves Tier 2. **On by default** (your decision, 2026-12-20). It can be switched off per session or in Settings. Tier 3 still always needs a click. A Tier 2 action that comes right after flagged untrusted content still asks, per spec §13.2.
 - **Hard rules unchanged:** no sudo, no CAPTCHA solving, no entering passwords or codes.
 
 **Why:** this follows your "as much permission as possible" note without letting a web page talk a 4B model into deleting or sending things.
 
-## D-15 Signing and permission attribution *(proposed)*
+## D-15 Signing and permission attribution *(approved 2026-12-20)*
 
 - Signing identity: Apple Development. Bundle ID `io.github.mrpythoneer.timmy`, kept fixed so permission grants survive rebuilds (TN3127).
 - The Python core is a **direct child** of Timmy.app, never started by launchd.
@@ -404,7 +406,7 @@ Status values:
 
 macOS 27.3 moves event-posting apps to "System & App Protection Override". Reports describe a PostEvent bug in the 27.3 betas and missing listen-access dialogs. Upgrading mid-build would break computer use until it is reworked.
 
-## D-17 Retire Bob, Jarvis and OpenClaw in Phase 9 *(proposed)*
+## D-17 Retire Bob, Jarvis and OpenClaw in Phase 9 *(approved 2026-12-20)*
 
 You said to replace them. Each step gets your confirmation at the time:
 - Turning off launch agents (`ai.openclaw.gateway`).

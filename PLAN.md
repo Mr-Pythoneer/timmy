@@ -1,6 +1,6 @@
 # Timmy AI — Plan (Phase 0, v0)
 
-*Written 2026-12-20. Status: **waiting for your approval.** No code exists yet.*
+*Written 2026-12-20. Status: **approved 2026-12-20**, with §13 items 1 and 3 switched on.*
 
 Every version number, model name, flag and API below was checked against an official source today; the source links are in [DECISIONS.md](DECISIONS.md). Every **RAM or speed number below is an estimate** until Phase 1 measures it on this Mac. Estimates are marked "~".
 
@@ -210,10 +210,12 @@ Runtime data lives in `~/.timmy/`:
 | Search engines block automated queries | DDG html/lite at human pace, direct sites, hand over to you on any challenge; never evade. |
 | GPL espeak-ng inside the Kokoro stack | Fine for personal use; documented in LICENSES.md in case you ever distribute. |
 
-## 13. Defaults I picked that you can still change
+## 13. Defaults (as approved 2026-12-20)
 
-1. **Launch at login: off.** The app is the hotkey listener, so it must be running for ⌘F5 to work. It costs ~nothing, so you may want it on. You can toggle this in Settings.
+1. **Launch at login: ON.** The app is the hotkey listener and costs ~nothing. Models and core still only run when you call Timmy. You can toggle this in Settings.
 2. **Bundle ID:** `io.github.mrpythoneer.timmy`. Signed with your Apple Development certificate.
-3. **Trust mode** (§7): available, off by default.
+3. **Trust mode** (§7): **ON by default.** Tier 2 actions run without asking, but they are still logged and announced in the thinking panel. Two exceptions still ask:
+   - Tier 3 actions, always.
+   - Any Tier 2 action that comes right after untrusted content (a web page or file) that tried to steer Timmy. This is your spec's prompt-injection rule (§13.2).
 4. **Reading files:** Tier 0 everywhere in your home folder except a blocklist (`~/.ssh`, Keychains, browser profiles, `~/.timmy/audit`, Mail/Messages databases). Your spec only allowed Downloads and Desktop; this follows your "max permissions" note. Writes stay as specified.
 5. **Commits:** the repo stays local and nothing is pushed. Commits use your name, per your standing preference.

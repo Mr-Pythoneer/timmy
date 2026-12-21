@@ -502,3 +502,14 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - **Why not Silero live:** running Silero frame by frame in Python would need another download (its ONNX model).
 - **The app:** Timmy.app will use Apple's SpeechDetector next to SpeechTranscriber (D-06).
 - **Biggest latency cost:** the 700 ms silence wait outweighs everything else on the voice path; it's configurable.
+
+## D-32 Liquid Glass spike: SwiftUI `.glassEffect` in a non-activating panel is fine *(measured 2026-12-21)*
+- **APIs, from the MacOSX 26.5 SDK swiftinterface / headers (not memory):**
+  - SwiftUICore: `glassEffect(_ glass: Glass = .regular, in shape: some Shape)`; `Glass.regular / .clear / .identity`, `.tint(_:)`, `.interactive(_:)`; `GlassEffectContainer`; `glassEffectID(_:in:)`; `glassEffectUnion(id:namespace:)`; `glassEffectTransition(.matchedGeometry / .materialize / .identity)`. All macOS 26.0+.
+  - AppKit: `NSGlassEffectView` (contentView, cornerRadius, tintColor, style) and `NSGlassEffectContainerView`, macOS 26.0+.
+  - `EnvironmentValues.appearsActive` is settable (macOS 15+).
+- **Test** (`app/Spikes/GlassSpike`, screenshots in `docs/measurements/phase6-shots/glass-spike-*.jpg`), top-center pills over a full-screen game:
+  - **Timmy active, panel not key:** the glass turns pale and frosted. This is the "inactive" look people reported.
+  - **Another app active (the real case: the bar never activates Timmy):** default glass, glass + `appearsActive = true`, and a panel that pretends to be key all look the same: clear, dark, with refraction.
+- **Decision:** the result bar uses SwiftUI `.glassEffect(.regular, in: shape)` inside `GlassEffectContainer`, in a non-activating `NSPanel`, with `.environment(\.appearsActive, true)` as a cheap guard for the moment the text field is key. `NSVisualEffectView(.hudWindow)` stays the Reduce Transparency / pre-26 fallback.
+- **Not tested yet:** over a light wallpaper, Light-mode legibility, and Reduce Transparency. All three are in Phase 8.

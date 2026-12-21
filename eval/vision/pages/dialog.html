@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Unsaved changes</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1280px;height:800px;overflow:hidden}
+body{font:14px "Segoe UI",-apple-system,"Helvetica Neue",sans-serif;color:#222;background:#fff}
+.app{position:absolute;inset:0;display:flex;flex-direction:column}
+.menu{height:30px;background:#f3f3f3;border-bottom:1px solid #ddd;display:flex;align-items:center;gap:18px;padding:0 12px;font-size:13px}
+.ribbon{height:64px;border-bottom:1px solid #ddd;display:flex;align-items:center;gap:10px;padding:0 14px;background:#fafafa}
+.rb{border:1px solid #d0d0d0;background:#fff;border-radius:4px;padding:6px 12px;font:inherit;font-size:13px}
+.canvas{flex:1;background:#e6e6e6;display:flex;justify-content:center;padding-top:30px}
+.page{width:640px;height:700px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);padding:60px 70px;font-family:Georgia,serif;line-height:1.7;color:#333}
+.page h2{font-weight:normal;margin-top:0}
+.status{height:26px;background:#2b579a;color:#fff;font-size:12px;display:flex;align-items:center;padding:0 12px;gap:20px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.38)}
+.dlg{position:absolute;left:400px;top:250px;width:480px;background:#fff;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.4);padding:24px 26px 20px}
+.dlg .x{position:absolute;right:12px;top:12px;width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.dlg .x svg{width:14px;height:14px;stroke:#555;stroke-width:2}
+.dlg .head{display:flex;gap:14px;align-items:flex-start}
+.warn{width:40px;height:40px;flex:none}
+.dlg h3{margin:4px 0 8px;font-size:18px}
+.dlg p{margin:0;color:#555;line-height:1.5}
+.again{display:flex;align-items:center;gap:8px;margin:20px 0 0 54px;color:#555;font-size:13px}
+.again .box{width:16px;height:16px;border:1.5px solid #888;border-radius:3px}
+.btns{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.b{min-width:92px;height:34px;border-radius:6px;border:1px solid #c8c8c8;background:#fff;font:inherit;font-size:14px}
+.b.primary{background:#2b579a;border-color:#2b579a;color:#fff;font-weight:600}
+</style></head><body>
+<div class="app">
+ <div class="menu"><span>File</span><span>Home</span><span>Insert</span><span>Layout</span><span>Review</span><span>View</span></div>
+ <div class="ribbon"><button class="rb">Paste</button><button class="rb">Cut</button><button class="rb">Copy</button><span style="width:20px"></span><button class="rb">Bold</button><button class="rb">Italic</button><button class="rb">Underline</button><span style="width:20px"></span><button class="rb">Styles</button><button class="rb">Find</button><button class="rb">Replace</button></div>
+ <div class="canvas"><div class="page"><h2>Quarterly report draft</h2><p>Revenue grew eleven percent over the prior quarter, driven mainly by renewals in the education segment. Operating costs were flat, with a small rise in cloud spend offset by lower travel.</p><p>Next quarter we plan to hire two support engineers and finish the billing migration.</p></div></div>
+ <div class="status"><span>Page 1 of 3</span><span>612 words</span><span>English (US)</span></div>
+</div>
+<div class="scrim"></div>
+<div class="dlg">
+ <span class="x" data-target="dlg_close_x" data-kind="icon" data-instruction="Click the X to close the dialog"><svg viewBox="0 0 14 14"><line x1="1" y1="1" x2="13" y2="13"/><line x1="13" y1="1" x2="1" y2="13"/></svg></span>
+ <div class="head">
+  <svg class="warn" viewBox="0 0 40 40"><path d="M20 4L38 36H2z" fill="#f2b100"/><rect x="18.5" y="15" width="3" height="11" fill="#fff"/><rect x="18.5" y="29" width="3" height="3" fill="#fff"/></svg>
+  <div><h3>Save changes to “Quarterly report draft”?</h3><p>Your changes will be lost if you close this document without saving.</p></div>
+ </div>
+ <div class="again"><span class="box" data-target="dlg_dont_ask" data-kind="positional" data-instruction="Click the checkbox next to &quot;Don't ask me again&quot;"></span>Don't ask me again</div>
+ <div class="btns">
+  <button class="b">Don't Save</button>
+  <button class="b" data-target="dlg_cancel" data-kind="text" data-instruction="Click the Cancel button">Cancel</button>
+  <button class="b primary" data-target="dlg_save" data-kind="text" data-instruction="Click the Save button">Save</button>
+ </div>
+</div>
+</body></html>

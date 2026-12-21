@@ -1,0 +1,90 @@
+[
+  {
+    "id": "s01",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 12.33,
+    "completion_tokens": 26,
+    "calls": [
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Spotify"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b:off@mlx",
+    "rep": 0
+  },
+  {
+    "id": "p01",
+    "cat": "parallel",
+    "ok": true,
+    "why": "",
+    "seconds": 7.22,
+    "completion_tokens": 51,
+    "calls": [
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Safari"
+        }
+      },
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Notes"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b:off@mlx",
+    "rep": 0
+  },
+  {
+    "id": "q02",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 6.07,
+    "completion_tokens": 40,
+    "calls": [
+      {
+        "name": "browser",
+        "args": {
+          "action": "click",
+          "ref": "e14"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b:off@mlx",
+    "rep": 0
+  },
+  {
+    "id": "n01",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 4.78,
+    "completion_tokens": 16,
+    "calls": [],
+    "content": "Hey! I'm doing great, thanks for asking. How about you?",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b:off@mlx",
+    "rep": 0
+  }
+]

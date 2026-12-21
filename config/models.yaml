@@ -82,7 +82,7 @@ models:
     file: holo2-4b/Holo2-4B.Q4_K_M.gguf
     mmproj: holo2-4b/mmproj-Holo2-4B-Q8_0.gguf
     ctx: 4096
-    thinking: {supported: true, default: false, kwarg: enable_thinking}
+    thinking: {supported: true, default: false, kwarg: thinking}   # its GGUF template reads `thinking`, not enable_thinking
     sampling:
       nothink: {temperature: 0.0}
       think:   {temperature: 0.0}

@@ -1,0 +1,976 @@
+[
+  {
+    "config": "qwen3.5-4b+vision@4k",
+    "model": "qwen3.5-4b",
+    "ctx": 4096,
+    "runtime": "llama",
+    "thermal_before": {
+      "low_power": false,
+      "thermal_throttled": false
+    },
+    "load_s": 4.43,
+    "avail_drop_gb": 1.79,
+    "process_footprint_gb": 1.55,
+    "process_peak_footprint_gb": 1.55,
+    "short": {
+      "ttft_s": 0.2,
+      "gen_tps": 18.2,
+      "gen_tokens": 128,
+      "runs": [
+        {
+          "ttft_s": 0.2,
+          "wall_s": 6.224,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 157.9,
+          "gen_tokens": 128,
+          "gen_tps": 21.1
+        },
+        {
+          "ttft_s": 0.197,
+          "wall_s": 7.185,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 160.6,
+          "gen_tokens": 128,
+          "gen_tps": 18.2
+        },
+        {
+          "ttft_s": 0.277,
+          "wall_s": 8.089,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 132.5,
+          "gen_tokens": 128,
+          "gen_tps": 16.3
+        }
+      ]
+    },
+    "long": {
+      "prompt_tokens": 3734.0,
+      "ttft_s": 16.454,
+      "prompt_tps": 228.35,
+      "gen_tps": 17.8,
+      "runs": [
+        {
+          "ttft_s": 15.923,
+          "wall_s": 19.95,
+          "chunks": 64,
+          "prompt_tokens": 3734,
+          "prompt_tps": 236.5,
+          "gen_tokens": 64,
+          "gen_tps": 15.4
+        },
+        {
+          "ttft_s": 16.986,
+          "wall_s": 20.109,
+          "chunks": 64,
+          "prompt_tokens": 3734,
+          "prompt_tps": 220.2,
+          "gen_tokens": 64,
+          "gen_tps": 20.2
+        }
+      ]
+    },
+    "memory": {
+      "gpu_used_mib": 3686,
+      "gpu_model_mib": 2603,
+      "gpu_context_mib": 120,
+      "gpu_compute_mib": 96,
+      "gpu_other_mib": 865,
+      "host_mib": 521,
+      "mmproj_weights_mib": 641.26,
+      "kv_mib": 68.0,
+      "recurrent_state_mib": 50.25,
+      "total_mib": 4207
+    },
+    "thermal_after": {
+      "low_power": false,
+      "thermal_throttled": false
+    }
+  },
+  {
+    "config": "qwen3.5-4b+vision@12k",
+    "model": "qwen3.5-4b",
+    "ctx": 12288,
+    "runtime": "llama",
+    "thermal_before": {
+      "low_power": false,
+      "thermal_throttled": false
+    },
+    "load_s": 6.43,
+    "avail_drop_gb": 2.54,
+    "process_footprint_gb": 1.7,
+    "process_peak_footprint_gb": 1.76,
+    "short": {
+      "ttft_s": 0.254,
+      "gen_tps": 20.3,
+      "gen_tokens": 128,
+      "runs": [
+        {
+          "ttft_s": 0.219,
+          "wall_s": 6.925,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 146.9,
+          "gen_tokens": 128,
+          "gen_tps": 19.0
+        },
+        {
+          "ttft_s": 0.254,
+          "wall_s": 6.509,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 137.3,
+          "gen_tokens": 128,
+          "gen_tps": 20.3
+        },
+        {
+          "ttft_s": 0.263,
+          "wall_s": 6.458,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 124.3,
+          "gen_tokens": 128,
+          "gen_tps": 20.6
+        }
+      ]
+    },
+    "long": {
+      "prompt_tokens": 3734.0,
+      "ttft_s": 19.872,
+      "prompt_tps": 188.55,
+      "gen_tps": 17.65,
+      "runs": [
+        {
+          "ttft_s": 20.034,
+          "wall_s": 23.928,
+          "chunks": 64,
+          "prompt_tokens": 3734,
+          "prompt_tps": 187.1,
+          "gen_tokens": 64,
+          "gen_tps": 16.1
+        },
+        {
+          "ttft_s": 19.711,
+          "wall_s": 22.985,
+          "chunks": 64,
+          "prompt_tokens": 3734,
+          "prompt_tps": 190.0,
+          "gen_tokens": 64,
+          "gen_tps": 19.2
+        }
+      ]
+    },
+    "memory": {
+      "gpu_used_mib": 3862,
+      "gpu_model_mib": 2603,
+      "gpu_context_mib": 256,
+      "gpu_compute_mib": 136,
+      "gpu_other_mib": 865,
+      "host_mib": 529,
+      "mmproj_weights_mib": 641.26,
+      "kv_mib": 204.0,
+      "recurrent_state_mib": 50.25,
+      "total_mib": 4391
+    },
+    "thermal_after": {
+      "low_power": false,
+      "thermal_throttled": false
+    }
+  },
+  {
+    "config": "qwen3.5-4b+vision@32k",
+    "model": "qwen3.5-4b",
+    "ctx": 32768,
+    "runtime": "llama",
+    "thermal_before": {
+      "low_power": false,
+      "thermal_throttled": false
+    },
+    "load_s": 4.53,
+    "avail_drop_gb": 4.68,
+    "process_footprint_gb": 2.11,
+    "process_peak_footprint_gb": 2.12,
+    "short": {
+      "ttft_s": 0.3,
+      "gen_tps": 18.6,
+      "gen_tokens": 128,
+      "runs": [
+        {
+          "ttft_s": 0.242,
+          "wall_s": 7.053,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 138.5,
+          "gen_tokens": 128,
+          "gen_tps": 18.7
+        },
+        {
+          "ttft_s": 0.492,
+          "wall_s": 7.343,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 67.2,
+          "gen_tokens": 128,
+          "gen_tps": 18.6
+        },
+        {
+          "ttft_s": 0.3,
+          "wall_s": 7.889,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 108.2,
+          "gen_tokens": 128,
+          "gen_tps": 16.7
+        }
+      ]
+    },
+    "long": {
+      "prompt_tokens": 3734.0,
+      "ttft_s": 25.883,
+      "prompt_tps": 151.05,
+      "gen_tps": 10.1,
+      "runs": [
+        {
+          "ttft_s": 29.988,
+          "wall_s": 36.696,
+          "chunks": 64,
+          "prompt_tokens": 3734,
+          "prompt_tps": 126.3,
+          "gen_tokens": 64,
+          "gen_tps": 9.1
+        },
+        {
+          "ttft_s": 21.778,
+          "wall_s": 27.483,
+          "chunks": 64,
+          "prompt_tokens": 3734,
+          "prompt_tps": 175.8,
+          "gen_tokens": 64,
+          "gen_tps": 11.1
+        }
+      ]
+    },
+    "memory": {
+      "gpu_used_mib": 4302,
+      "gpu_model_mib": 2603,
+      "gpu_context_mib": 596,
+      "gpu_compute_mib": 236,
+      "gpu_other_mib": 865,
+      "host_mib": 549,
+      "mmproj_weights_mib": 641.26,
+      "kv_mib": 544.0,
+      "recurrent_state_mib": 50.25,
+      "total_mib": 4851
+    },
+    "thermal_after": {
+      "low_power": false,
+      "thermal_throttled": false
+    }
+  },
+  {
+    "config": "qwen3.5-4b-text@12k",
+    "model": "qwen3.5-4b-text",
+    "ctx": 12288,
+    "runtime": "llama",
+    "thermal_before": {
+      "low_power": false,
+      "thermal_throttled": false
+    },
+    "load_s": 3.96,
+    "avail_drop_gb": 2.27,
+    "process_footprint_gb": 1.01,
+    "process_peak_footprint_gb": 1.01,
+    "short": {
+      "ttft_s": 0.302,
+      "gen_tps": 16.7,
+      "gen_tokens": 128,
+      "runs": [
+        {
+          "ttft_s": 0.223,
+          "wall_s": 6.761,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 149.4,
+          "gen_tokens": 128,
+          "gen_tps": 19.4
+        },
+        {
+          "ttft_s": 0.302,
+          "wall_s": 7.889,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 106.7,
+          "gen_tokens": 128,
+          "gen_tps": 16.7
+        },
+        {
+          "ttft_s": 0.682,
+          "wall_s": 9.386,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 50.4,
+          "gen_tokens": 128,
+          "gen_tps": 14.6
+        }
+      ]
+    },
+    "long": {
+      "prompt_tokens": 3734.0,
+      "ttft_s": 19.642,
+      "prompt_tps": 191.05,
+      "gen_tps": 19.4,
+      "runs": [
+        {
+          "ttft_s": 19.241,
+          "wall_s": 22.768,
+          "chunks": 64,
+          "prompt_tokens": 3734,
+          "prompt_tps": 195.2,
+          "gen_tokens": 64,
+          "gen_tps": 17.9
+        },
+        {
+          "ttft_s": 20.044,
+          "wall_s": 23.046,
+          "chunks": 64,
+          "prompt_tokens": 3734,
+          "prompt_tps": 186.9,
+          "gen_tokens": 64,
+          "gen_tps": 20.9
+        }
+      ]
+    },
+    "memory": {
+      "gpu_used_mib": 2997,
+      "gpu_model_mib": 2603,
+      "gpu_context_mib": 256,
+      "gpu_compute_mib": 136,
+      "gpu_other_mib": 0,
+      "host_mib": 529,
+      "kv_mib": 204.0,
+      "recurrent_state_mib": 50.25,
+      "total_mib": 3526
+    },
+    "thermal_after": {
+      "low_power": false,
+      "thermal_throttled": false
+    }
+  },
+  {
+    "config": "lfm3-1.7b@12k",
+    "model": "lfm3-1.7b",
+    "ctx": 12288,
+    "runtime": "llama",
+    "thermal_before": {
+      "low_power": false,
+      "thermal_throttled": false
+    },
+    "load_s": 3.12,
+    "avail_drop_gb": 1.21,
+    "process_footprint_gb": 0.29,
+    "process_peak_footprint_gb": 0.29,
+    "short": {
+      "ttft_s": 0.127,
+      "gen_tps": 47.6,
+      "gen_tokens": 128,
+      "runs": [
+        {
+          "ttft_s": 0.487,
+          "wall_s": 2.892,
+          "chunks": 128,
+          "prompt_tokens": 28,
+          "prompt_tps": 57.8,
+          "gen_tokens": 128,
+          "gen_tps": 52.8
+        },
+        {
+          "ttft_s": 0.127,
+          "wall_s": 4.039,
+          "chunks": 128,
+          "prompt_tokens": 28,
+          "prompt_tps": 228.7,
+          "gen_tokens": 128,
+          "gen_tps": 32.5
+        },
+        {
+          "ttft_s": 0.107,
+          "wall_s": 2.774,
+          "chunks": 128,
+          "prompt_tokens": 28,
+          "prompt_tps": 274.4,
+          "gen_tokens": 128,
+          "gen_tps": 47.6
+        }
+      ]
+    },
+    "long": {
+      "prompt_tokens": 3743.0,
+      "ttft_s": 7.967,
+      "prompt_tps": 470.45,
+      "gen_tps": 31.95,
+      "runs": [
+        {
+          "ttft_s": 8.026,
+          "wall_s": 10.144,
+          "chunks": 64,
+          "prompt_tokens": 3743,
+          "prompt_tps": 466.8,
+          "gen_tokens": 64,
+          "gen_tps": 29.8
+        },
+        {
+          "ttft_s": 7.908,
+          "wall_s": 9.759,
+          "chunks": 64,
+          "prompt_tokens": 3743,
+          "prompt_tps": 474.1,
+          "gen_tokens": 64,
+          "gen_tps": 34.1
+        }
+      ]
+    },
+    "memory": {
+      "gpu_used_mib": 1199,
+      "gpu_model_mib": 1040,
+      "gpu_context_mib": 81,
+      "gpu_compute_mib": 75,
+      "gpu_other_mib": 0,
+      "host_mib": 233,
+      "kv_mib": 3.98,
+      "recurrent_state_mib": 0.61,
+      "total_mib": 1432
+    },
+    "thermal_after": {
+      "low_power": false,
+      "thermal_throttled": false
+    }
+  },
+  {
+    "config": "qwen3.5-0.8b@4k",
+    "model": "qwen3.5-0.8b",
+    "ctx": 4096,
+    "runtime": "llama",
+    "thermal_before": {
+      "low_power": false,
+      "thermal_throttled": false
+    },
+    "load_s": 2.51,
+    "avail_drop_gb": 0.92,
+    "process_footprint_gb": 0.43,
+    "process_peak_footprint_gb": 0.43,
+    "short": {
+      "ttft_s": 0.067,
+      "gen_tps": 87.1,
+      "gen_tokens": 128,
+      "runs": [
+        {
+          "ttft_s": 0.067,
+          "wall_s": 1.47,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 519.7,
+          "gen_tokens": 128,
+          "gen_tps": 90.5
+        },
+        {
+          "ttft_s": 0.058,
+          "wall_s": 1.519,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 577.6,
+          "gen_tokens": 128,
+          "gen_tps": 87.1
+        },
+        {
+          "ttft_s": 0.071,
+          "wall_s": 1.609,
+          "chunks": 128,
+          "prompt_tokens": 30,
+          "prompt_tps": 478.5,
+          "gen_tokens": 128,
+          "gen_tps": 82.6
+        }
+      ]
+    },
+    "long": {
+      "prompt_tokens": 3734.0,
+      "ttft_s": 2.904,
+      "prompt_tps": 1333.05,
+      "gen_tps": 71.7,
+      "runs": [
+        {
+          "ttft_s": 2.418,
+          "wall_s": 3.315,
+          "chunks": 64,
+          "prompt_tokens": 3734,
+          "prompt_tps": 1560.4,
+          "gen_tokens": 64,
+          "gen_tps": 70.3
+        },
+        {
+          "ttft_s": 3.39,
+          "wall_s": 4.253,
+          "chunks": 64,
+          "prompt_tokens": 3734,
+          "prompt_tps": 1105.7,
+          "gen_tokens": 64,
+          "gen_tps": 73.1
+        }
+      ]
+    },
+    "memory": {
+      "gpu_used_mib": 593,
+      "gpu_model_mib": 497,
+      "gpu_context_mib": 46,
+      "gpu_compute_mib": 48,
+      "gpu_other_mib": 0,
+      "host_mib": 210,
+      "kv_mib": 25.5,
+      "recurrent_state_mib": 19.27,
+      "total_mib": 803
+    },
+    "thermal_after": {
+      "low_power": false,
+      "thermal_throttled": false
+    }
+  },
+  {
+    "config": "lfm3-omni-2b-text@4k",
+    "model": "lfm3-omni-2b-text",
+    "ctx": 4096,
+    "runtime": "llama",
+    "thermal_before": {
+      "low_power": false,
+      "thermal_throttled": false
+    },
+    "load_s": 46.18,
+    "avail_drop_gb": 1.21,
+    "process_footprint_gb": 0.23,
+    "process_peak_footprint_gb": 0.23,
+    "short": {
+      "ttft_s": 0.128,
+      "gen_tps": 56.1,
+      "gen_tokens": 128,
+      "runs": [
+        {
+          "ttft_s": 0.121,
+          "wall_s": 2.319,
+          "chunks": 127,
+          "prompt_tokens": 27,
+          "prompt_tps": 260.6,
+          "gen_tokens": 128,
+          "gen_tps": 57.4
+        },
+        {
+          "ttft_s": 0.134,
+          "wall_s": 2.377,
+          "chunks": 127,
+          "prompt_tokens": 27,
+          "prompt_tps": 254.9,
+          "gen_tokens": 128,
+          "gen_tps": 56.1
+        },
+        {
+          "ttft_s": 0.128,
+          "wall_s": 2.557,
+          "chunks": 127,
+          "prompt_tokens": 27,
+          "prompt_tps": 271.1,
+          "gen_tokens": 128,
+          "gen_tps": 51.9
+        }
+      ]
+    },
+    "long": {
+      "prompt_tokens": 3742.0,
+      "ttft_s": 6.716,
+      "prompt_tps": 566.35,
+      "gen_tps": 46.25,
+      "runs": [
+        {
+          "ttft_s": 7.329,
+          "wall_s": 8.856,
+          "chunks": 63,
+          "prompt_tokens": 3742,
+          "prompt_tps": 515.7,
+          "gen_tokens": 64,
+          "gen_tps": 39.9
+        },
+        {
+          "ttft_s": 6.102,
+          "wall_s": 7.28,
+          "chunks": 63,
+          "prompt_tokens": 3742,
+          "prompt_tps": 617.0,
+          "gen_tokens": 64,
+          "gen_tps": 52.6
+        }
+      ]
+    },
+    "memory": {
+      "gpu_used_mib": 1139,
+      "gpu_model_mib": 1040,
+      "gpu_context_mib": 30,
+      "gpu_compute_mib": 65,
+      "gpu_other_mib": 0,
+      "host_mib": 225,
+      "kv_mib": 3.98,
+      "recurrent_state_mib": 0.61,
+      "total_mib": 1364
+    },
+    "thermal_after": {
+      "low_power": false,
+      "thermal_throttled": false
+    }
+  },
+  {
+    "config": "lfm3-omni-2b+vision@4k",
+    "model": "lfm3-omni-2b",
+    "ctx": 4096,
+    "runtime": "llama",
+    "thermal_before": {
+      "low_power": false,
+      "thermal_throttled": false
+    },
+    "load_s": 3.14,
+    "avail_drop_gb": 1.98,
+    "process_footprint_gb": 0.61,
+    "process_peak_footprint_gb": 0.61,
+    "short": {
+      "ttft_s": 0.118,
+      "gen_tps": 58.6,
+      "gen_tokens": 128,
+      "runs": [
+        {
+          "ttft_s": 0.114,
+          "wall_s": 2.346,
+          "chunks": 127,
+          "prompt_tokens": 27,
+          "prompt_tps": 299.7,
+          "gen_tokens": 128,
+          "gen_tps": 56.5
+        },
+        {
+          "ttft_s": 0.118,
+          "wall_s": 2.208,
+          "chunks": 127,
+          "prompt_tokens": 27,
+          "prompt_tps": 305.7,
+          "gen_tokens": 128,
+          "gen_tps": 60.2
+        },
+        {
+          "ttft_s": 0.124,
+          "wall_s": 2.273,
+          "chunks": 127,
+          "prompt_tokens": 27,
+          "prompt_tps": 262.7,
+          "gen_tokens": 128,
+          "gen_tps": 58.6
+        }
+      ]
+    },
+    "long": {
+      "prompt_tokens": 3742.0,
+      "ttft_s": 6.922,
+      "prompt_tps": 543.0,
+      "gen_tps": 46.7,
+      "runs": [
+        {
+          "ttft_s": 6.774,
+          "wall_s": 8.293,
+          "chunks": 63,
+          "prompt_tokens": 3742,
+          "prompt_tps": 554.9,
+          "gen_tokens": 64,
+          "gen_tps": 40.8
+        },
+        {
+          "ttft_s": 7.071,
+          "wall_s": 8.253,
+          "chunks": 63,
+          "prompt_tokens": 3742,
+          "prompt_tps": 531.1,
+          "gen_tokens": 64,
+          "gen_tps": 52.6
+        }
+      ]
+    },
+    "memory": {
+      "gpu_used_mib": 1980,
+      "gpu_model_mib": 1040,
+      "gpu_context_mib": 30,
+      "gpu_compute_mib": 270,
+      "gpu_other_mib": 636,
+      "host_mib": 225,
+      "mmproj_weights_mib": 258.01,
+      "kv_mib": 3.98,
+      "recurrent_state_mib": 0.61,
+      "total_mib": 2205
+    },
+    "thermal_after": {
+      "low_power": false,
+      "thermal_throttled": false
+    }
+  },
+  {
+    "config": "lfm3-vl-2b@4k",
+    "model": "lfm3-vl-2b",
+    "ctx": 4096,
+    "runtime": "llama",
+    "thermal_before": {
+      "low_power": false,
+      "thermal_throttled": false
+    },
+    "load_s": 3.43,
+    "avail_drop_gb": 1.7,
+    "process_footprint_gb": 0.52,
+    "process_peak_footprint_gb": 0.52,
+    "short": {
+      "ttft_s": 0.1,
+      "gen_tps": 52.4,
+      "gen_tokens": 128,
+      "runs": [
+        {
+          "ttft_s": 0.109,
+          "wall_s": 2.533,
+          "chunks": 128,
+          "prompt_tokens": 28,
+          "prompt_tps": 267.3,
+          "gen_tokens": 128,
+          "gen_tps": 52.4
+        },
+        {
+          "ttft_s": 0.1,
+          "wall_s": 2.368,
+          "chunks": 128,
+          "prompt_tokens": 28,
+          "prompt_tps": 294.1,
+          "gen_tokens": 128,
+          "gen_tps": 56.0
+        },
+        {
+          "ttft_s": 0.098,
+          "wall_s": 2.696,
+          "chunks": 128,
+          "prompt_tokens": 28,
+          "prompt_tps": 303.9,
+          "gen_tokens": 128,
+          "gen_tps": 49.0
+        }
+      ]
+    },
+    "long": {
+      "prompt_tokens": 3743.0,
+      "ttft_s": 6.866,
+      "prompt_tps": 551.0,
+      "gen_tps": 45.25,
+      "runs": [
+        {
+          "ttft_s": 6.236,
+          "wall_s": 7.719,
+          "chunks": 64,
+          "prompt_tokens": 3743,
+          "prompt_tps": 602.1,
+          "gen_tokens": 64,
+          "gen_tps": 42.5
+        },
+        {
+          "ttft_s": 7.496,
+          "wall_s": 8.809,
+          "chunks": 64,
+          "prompt_tokens": 3743,
+          "prompt_tps": 499.9,
+          "gen_tokens": 64,
+          "gen_tps": 48.0
+        }
+      ]
+    },
+    "memory": {
+      "gpu_used_mib": 1704,
+      "gpu_model_mib": 1040,
+      "gpu_context_mib": 30,
+      "gpu_compute_mib": 65,
+      "gpu_other_mib": 566,
+      "host_mib": 225,
+      "mmproj_weights_mib": 193.62,
+      "kv_mib": 3.98,
+      "recurrent_state_mib": 0.61,
+      "total_mib": 1929
+    },
+    "thermal_after": {
+      "low_power": false,
+      "thermal_throttled": false
+    }
+  },
+  {
+    "config": "holo2-4b@4k",
+    "model": "holo2-4b",
+    "ctx": 4096,
+    "runtime": "llama",
+    "thermal_before": {
+      "low_power": false,
+      "thermal_throttled": false
+    },
+    "load_s": 3.95,
+    "avail_drop_gb": 2.77,
+    "process_footprint_gb": 0.99,
+    "process_peak_footprint_gb": 1.01,
+    "short": {
+      "ttft_s": 0.332,
+      "gen_tps": 19.2,
+      "gen_tokens": 128,
+      "runs": [
+        {
+          "ttft_s": 0.197,
+          "wall_s": 6.054,
+          "chunks": 126,
+          "prompt_tokens": 28,
+          "prompt_tps": 245.6,
+          "gen_tokens": 128,
+          "gen_tps": 21.5
+        },
+        {
+          "ttft_s": 0.581,
+          "wall_s": 7.223,
+          "chunks": 126,
+          "prompt_tokens": 28,
+          "prompt_tps": 82.2,
+          "gen_tokens": 128,
+          "gen_tps": 18.7
+        },
+        {
+          "ttft_s": 0.332,
+          "wall_s": 6.787,
+          "chunks": 126,
+          "prompt_tokens": 28,
+          "prompt_tps": 194.9,
+          "gen_tokens": 128,
+          "gen_tps": 19.2
+        }
+      ]
+    },
+    "long": {
+      "prompt_tokens": 3732.0,
+      "ttft_s": 23.113,
+      "prompt_tps": 163.5,
+      "gen_tps": 16.25,
+      "runs": [
+        {
+          "ttft_s": 22.294,
+          "wall_s": 25.523,
+          "chunks": 62,
+          "prompt_tokens": 3732,
+          "prompt_tps": 168.4,
+          "gen_tokens": 64,
+          "gen_tps": 19.5
+        },
+        {
+          "ttft_s": 23.932,
+          "wall_s": 28.638,
+          "chunks": 62,
+          "prompt_tokens": 3732,
+          "prompt_tps": 158.6,
+          "gen_tokens": 64,
+          "gen_tps": 13.0
+        }
+      ]
+    },
+    "memory": {
+      "gpu_used_mib": 3712,
+      "gpu_model_mib": 2375,
+      "gpu_context_mib": 308,
+      "gpu_compute_mib": 134,
+      "gpu_other_mib": 892,
+      "host_mib": 262,
+      "mmproj_weights_mib": 432.93,
+      "kv_mib": 306.0,
+      "recurrent_state_mib": 0.0,
+      "total_mib": 3974
+    },
+    "thermal_after": {
+      "low_power": false,
+      "thermal_throttled": false
+    }
+  },
+  {
+    "config": "qwen3.5-4b-mlx@12k",
+    "model": "mlx:qwen3.5-4b-4bit",
+    "ctx": 12288,
+    "runtime": "mlx",
+    "thermal_before": {
+      "low_power": false,
+      "thermal_throttled": false
+    },
+    "load_s": 5.64,
+    "avail_drop_gb": 1.94,
+    "process_footprint_gb": 3.58,
+    "process_peak_footprint_gb": 6.56,
+    "short": {
+      "ttft_s": 0.176,
+      "gen_tps": 26.7,
+      "gen_tokens": null,
+      "runs": [
+        {
+          "ttft_s": 0.279,
+          "wall_s": 5.041,
+          "chunks": 128,
+          "prompt_tokens": null,
+          "prompt_tps": 0,
+          "gen_tokens": null,
+          "gen_tps": 26.7
+        },
+        {
+          "ttft_s": 0.174,
+          "wall_s": 4.994,
+          "chunks": 128,
+          "prompt_tokens": null,
+          "prompt_tps": 0,
+          "gen_tokens": null,
+          "gen_tps": 26.3
+        },
+        {
+          "ttft_s": 0.176,
+          "wall_s": 4.698,
+          "chunks": 128,
+          "prompt_tokens": null,
+          "prompt_tps": 0,
+          "gen_tokens": null,
+          "gen_tps": 28.1
+        }
+      ]
+    },
+    "long": {
+      "prompt_tokens": null,
+      "ttft_s": 13.244,
+      "prompt_tps": 0.0,
+      "gen_tps": 13.85,
+      "runs": [
+        {
+          "ttft_s": 12.975,
+          "wall_s": 16.368,
+          "chunks": 64,
+          "prompt_tokens": null,
+          "prompt_tps": 0,
+          "gen_tokens": null,
+          "gen_tps": 18.5
+        },
+        {
+          "ttft_s": 13.512,
+          "wall_s": 20.314,
+          "chunks": 64,
+          "prompt_tokens": null,
+          "prompt_tps": 0,
+          "gen_tokens": null,
+          "gen_tps": 9.2
+        }
+      ]
+    },
+    "thermal_after": {
+      "low_power": false,
+      "thermal_throttled": false
+    }
+  }
+]

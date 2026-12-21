@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Create account</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1280px;height:800px;overflow:hidden}
+body{font:14px "Helvetica Neue",Arial,sans-serif;color:#1f2430;background:#eef1f4;display:flex}
+.left{width:520px;background:#1d3b53;color:#e8eef3;padding:60px 56px;position:relative}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:.3px}
+.logo i{width:28px;height:28px;border-radius:7px;background:#f2b84b;display:block}
+.left h2{font-size:34px;line-height:1.2;margin:120px 0 16px;font-weight:600}
+.left p{color:#b4c4d2;line-height:1.6;max-width:380px}
+.quote{position:absolute;bottom:56px;left:56px;right:56px;border-top:1px solid #35546d;padding-top:20px;color:#b4c4d2;font-size:13px}
+.right{flex:1;display:flex;align-items:center;justify-content:center}
+.form{width:440px}
+.form h1{font-size:26px;margin:0 0 6px}
+.form .lead{color:#667085;margin:0 0 24px}
+.lead a{color:#1d6fd6;text-decoration:none;font-weight:600}
+.two{display:flex;gap:14px}
+.two .f{flex:1}
+.f{margin-bottom:14px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:#344054}
+.in{width:100%;height:40px;border:1px solid #cfd4dc;border-radius:7px;padding:0 12px;font:inherit;background:#fff}
+.pw{position:relative}
+.eye{position:absolute;right:6px;top:5px;width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+.eye svg{width:18px;height:18px;stroke:#667085;fill:none;stroke-width:1.7}
+.hint{font-size:12px;color:#667085;margin-top:5px}
+select.in{appearance:none;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' stroke='%23667085' fill='none' stroke-width='1.6'/></svg>") no-repeat right 12px center}
+.chk{display:flex;align-items:flex-start;gap:10px;margin:8px 0 18px;font-size:13px;color:#475467}
+.chk .box{width:18px;height:18px;border:1.5px solid #98a2b3;border-radius:4px;background:#fff;flex:none;margin-top:1px}
+.chk a{color:#1d6fd6;text-decoration:none}
+.primary{width:100%;height:42px;border:0;border-radius:7px;background:#1d6fd6;color:#fff;font:600 15px inherit;font-family:inherit}
+.or{display:flex;align-items:center;gap:10px;color:#98a2b3;font-size:12px;margin:16px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:#d0d5dd}
+.sso{width:100%;height:40px;border:1px solid #cfd4dc;border-radius:7px;background:#fff;font:600 14px inherit;font-family:inherit;color:#344054}
+</style></head><body>
+<div class="left">
+ <div class="logo"><i></i>Ledgerly</div>
+ <h2>Bookkeeping that keeps up with you.</h2>
+ <p>Track invoices, reconcile accounts and send reports to your accountant in minutes. Free for 30 days, no card needed.</p>
+ <div class="quote">“We closed our books four days faster in the first month.” — Priya N., studio owner</div>
+</div>
+<div class="right"><div class="form">
+ <h1>Create your account</h1>
+ <p class="lead">Already have one? <a href="#" data-target="su_signin" data-kind="text" data-instruction="Click the Sign in link">Sign in</a></p>
+ <div class="two">
+  <div class="f"><label>First name</label><input class="in" value=""></div>
+  <div class="f"><label>Last name</label><input class="in" value=""></div>
+ </div>
+ <div class="f"><label>Work email</label><input class="in" placeholder="you@company.com" data-target="su_email" data-kind="text" data-instruction="Click the email field"></div>
+ <div class="f"><label>Password</label><div class="pw"><input class="in" type="password" value="hunter22hunter" data-target="su_password" data-kind="text" data-instruction="Click the Password field">
+  <span class="eye" data-target="su_eye" data-kind="icon" data-instruction="Click the eye icon to show the password"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span></div>
+  <div class="hint">At least 10 characters, with a number.</div></div>
+ <div class="f"><label>Country</label><select class="in"><option>United States</option></select></div>
+ <div class="chk"><span class="box" data-target="su_terms" data-kind="positional" data-instruction="Click the checkbox to agree to the Terms of Service"></span><span>I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.</span></div>
+ <button class="primary" data-target="su_create" data-kind="text" data-instruction="Click the Create account button">Create account</button>
+ <div class="or">or</div>
+ <button class="sso">Continue with single sign-on</button>
+</div></div>
+</body></html>

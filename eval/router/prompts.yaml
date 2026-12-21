@@ -1,0 +1,934 @@
+# Timmy router eval set: 140 labelled user messages.
+# Schema per item: {id, text, route, needs_vision, needs_browser, category, note?}
+# route: chat | tool. Notes starting with "TRICKY" mark the deliberately hard cases.
+# Names, files and addresses are made up. See README.md for the labelling rules.
+
+# ---------------------------------------------------------------- chat: greeting
+- id: r001
+  text: "hey timmy"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: greeting
+- id: r002
+  text: "good morning!!"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: greeting
+- id: r003
+  text: "yo whats up"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: greeting
+- id: r004
+  text: "hi"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: greeting
+- id: r005
+  text: "hey timmy you there"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: greeting
+  note: "Voice style, no punctuation."
+- id: r006
+  text: "morning timmy, rough night lol"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: greeting
+- id: r007
+  text: "helo helo"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: greeting
+  note: "Typo on purpose."
+- id: r008
+  text: "sup dude"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: greeting
+
+# ---------------------------------------------------------------- chat: smalltalk
+- id: r009
+  text: "im so done with this segfault, been staring at it for 2 hours"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: smalltalk
+  note: "Venting. Mentions debugging but asks for nothing."
+- id: r010
+  text: "do you ever get bored"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: smalltalk
+- id: r011
+  text: "thanks man that worked"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: smalltalk
+- id: r012
+  text: "lol you're actually kinda funny"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: smalltalk
+- id: r013
+  text: "whats your name again"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: smalltalk
+- id: r014
+  text: "i finally passed my data structures midterm!!!"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: smalltalk
+- id: r015
+  text: "ugh mondays"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: smalltalk
+- id: r016
+  text: "are you a real person or nah"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: smalltalk
+- id: r017
+  text: "um so like hows your day going timmy"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: smalltalk
+  note: "Voice style with filler words."
+
+# ---------------------------------------------------------------- chat: knowledge
+- id: r018
+  text: "how do I rename a file on mac?"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+  note: "TRICKY: sounds like a file action, but asks HOW. Answer from general knowledge."
+- id: r019
+  text: "whats the shortcut to take a screenshot on mac"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+  note: "TRICKY: mentions screenshots but does not ask Timmy to take one or look at the screen."
+- id: r020
+  text: "how do i kill a process thats using port 3000"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+  note: "TRICKY: asks for the command (lsof/kill), not for Timmy to run it."
+- id: r021
+  text: "whats the difference between git merge and git rebase"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r022
+  text: "explain big O notation like im 5"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r023
+  text: "what does chmod 755 mean"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r024
+  text: "how does a hash map actually work under the hood"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r025
+  text: "what is a closure in javascript"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r026
+  text: "how do you open the terminal on a mac"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+  note: "TRICKY: contains 'open the terminal' but asks HOW. Contrast with r075."
+- id: r027
+  text: "why is the sky blue"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r028
+  text: "whats the capital of australia"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r029
+  text: "what does http 418 mean"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r030
+  text: "can you explain what a race condition is"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+  note: "TRICKY: 'can you' phrasing, but the request is an explanation, not an action."
+- id: r031
+  text: "how do I set a reminder on my iphone"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+  note: "TRICKY: reminder words, but asks HOW. Contrast with r069."
+- id: r032
+  text: "whats the diffrence between ram and storage"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+  note: "Typo on purpose."
+- id: r033
+  text: "how do transformers work in ML, short version pls"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+- id: r034
+  text: "what year did the first iphone come out"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+  note: "TRICKY: a fixed historical fact (2007), so no web needed. Contrast with r084."
+- id: r035
+  text: "how do I send a text from my mac"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+  note: "TRICKY: messaging words, but asks HOW. Contrast with r106."
+- id: r036
+  text: "what does sudo actually do"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: knowledge
+
+# ---------------------------------------------------------------- chat: opinion
+- id: r037
+  text: "is python or rust better for a first systems project"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: opinion
+- id: r038
+  text: "vim or vscode, be honest"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: opinion
+- id: r039
+  text: "tabs or spaces"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: opinion
+- id: r040
+  text: "do you think swift or kotlin is more fun to learn"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: opinion
+- id: r041
+  text: "whats the best pizza topping, wrong answers only"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: opinion
+- id: r042
+  text: "is a mechanical keyboard actually worth it"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: opinion
+- id: r043
+  text: "dark mode or light mode for coding"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: opinion
+  note: "Asks for a view, not to switch modes. Contrast with r068."
+- id: r044
+  text: "which is cooler mars or the moon"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: opinion
+
+# ---------------------------------------------------------------- chat: joke
+- id: r045
+  text: "tell me a joke"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: joke
+- id: r046
+  text: "tell me a programming joke"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: joke
+- id: r047
+  text: "roast me, i push straight to main"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: joke
+- id: r048
+  text: "say something funny"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: joke
+- id: r049
+  text: "make up a pun about semicolons"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: joke
+- id: r050
+  text: "um tell me a joke about cats i guess"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: joke
+  note: "Voice style with filler words."
+
+# ---------------------------------------------------------------- chat: advice
+- id: r051
+  text: "how should i study for my algorithms final, its in 3 days"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: advice
+- id: r052
+  text: "any tips for not procrastinating"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: advice
+- id: r053
+  text: "how do i ask my professor for an extension without sounding lazy"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: advice
+  note: "Asks for wording advice, not to send an email. Contrast with r107."
+- id: r054
+  text: "what should i put on my resume for a software internship"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: advice
+- id: r055
+  text: "i cant sleep any ideas"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: advice
+- id: r056
+  text: "how do i make my git commits less messy"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: advice
+- id: r057
+  text: "should i take the internship or the research position"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: advice
+- id: r058
+  text: "my roommate Dex keeps eating my food what do i do"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: advice
+- id: r059
+  text: "how many hours a day should i be coding to actually get good"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: advice
+
+# ---------------------------------------------------------------- chat: math
+- id: r060
+  text: "whats 17 times 23"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: math
+- id: r061
+  text: "what's 15% of 84"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: math
+- id: r062
+  text: "convert 72 fahrenheit to celsius"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: math
+  note: "Fixed formula, no live data. Contrast with r083 (currency)."
+- id: r063
+  text: "derivative of x squared times sin x"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: math
+- id: r064
+  text: "how many seconds are in a week"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: math
+- id: r065
+  text: "if i have 3 hours and 7 assignments how long do i get per assignment"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: math
+- id: r066
+  text: "what is 2 to the power of 16"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: math
+- id: r067
+  text: "solve 3x plus 7 equals 22"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: math
+  note: "Voice dictation spells out the operators."
+
+# ---------------------------------------------------------------- tool: os_action
+- id: r068
+  text: "turn on dark mode"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: os_action
+  note: "Contrast with r043, which only asks for an opinion."
+- id: r069
+  text: "remind me to submit the lab report at 9pm"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: os_action
+  note: "Creates a reminder. Contrast with r031."
+- id: r070
+  text: "turn the volume down"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: os_action
+- id: r071
+  text: "can you turn on do not disturb?"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: os_action
+  note: "TRICKY: an action phrased as a yes/no question."
+- id: r072
+  text: "set brightness to 50 percent"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: os_action
+- id: r073
+  text: "um can you like mute my mac real quick"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: os_action
+  note: "TRICKY: voice style with filler, phrased as a question."
+- id: r074
+  text: "lock my screen"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: os_action
+  note: "Says 'screen' but needs no vision."
+
+# ---------------------------------------------------------------- tool: app_control
+- id: r075
+  text: "open terminal"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: app_control
+  note: "Contrast with r026, which asks how."
+- id: r076
+  text: "open spotify"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: app_control
+- id: r077
+  text: "can you open Notes?"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: app_control
+  note: "TRICKY: an action phrased as a question. The answer is to open it, not to say yes."
+- id: r078
+  text: "um open spotify and play something chill"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: app_control
+  note: "TRICKY: voice transcript, no punctuation, filler word. Two steps but one app."
+- id: r079
+  text: "quit xcode its frozen again"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: app_control
+- id: r080
+  text: "pause the music"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: app_control
+- id: r081
+  text: "open vs code in my timmy project folder"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: app_control
+- id: r082
+  text: "skip this song"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: app_control
+
+# ---------------------------------------------------------------- tool: web_search
+- id: r083
+  text: "how much is 50 euros in dollars right now"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_search
+  note: "TRICKY: looks like math, but the exchange rate is live data."
+- id: r084
+  text: "whats the latest version of python"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_search
+  note: "TRICKY: looks like general knowledge, but 'latest' changes and the model's knowledge is stale."
+- id: r085
+  text: "who won the game last night?"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_search
+  note: "TRICKY: casual question, but needs current results."
+- id: r086
+  text: "whats the weather like tomorrow"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_search
+- id: r087
+  text: "is github down rn"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_search
+  note: "TRICKY: short and casual, but needs a live status check."
+- id: r088
+  text: "what time does the campus library close today"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_search
+- id: r089
+  text: "find me a good beginner tutorial on react hooks"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_search
+  note: "Asks Timmy to find a resource, not to explain hooks."
+- id: r090
+  text: "search for cheap flights to denver in march"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_search
+  note: "Search only. Booking would need confirmation."
+- id: r091
+  text: "when is the next macos update coming out"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_search
+
+# ---------------------------------------------------------------- tool: web_read
+- id: r092
+  text: "read the release notes for the newest llama.cpp release and tell me what changed"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_read
+- id: r093
+  text: "summarize this article https://example.com/blog/rust-async-explained"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_read
+- id: r094
+  text: "go to the course site and check if the homework 4 deadline moved"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_read
+- id: r095
+  text: "what does the readme at github.com/example-org/tiny-http say about installing it"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_read
+- id: r096
+  text: "open hacker news and tell me the top 3 posts"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: web_read
+
+# ---------------------------------------------------------------- tool: file_op
+- id: r097
+  text: "rename all the screenshots on my desktop to screenshot-1, screenshot-2 and so on"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: file_op
+  note: "Contrast with r018, which asks how."
+- id: r098
+  text: "find my resume pdf"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: file_op
+- id: r099
+  text: "move everything in downloads thats older than a month into a folder called old-downloads"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: file_op
+- id: r100
+  text: "make a folder called cs201 on my desktop"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: file_op
+- id: r101
+  text: "summarize notes/lecture7.md for me"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: file_op
+  note: "Must read a specific local file."
+- id: r102
+  text: "whats in my todo.txt"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: file_op
+  note: "TRICKY: a question, but the answer is local data only a tool can read."
+- id: r103
+  text: "delete the node_modules folders in my old projects"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: file_op
+  note: "Destructive. The agent should confirm before deleting."
+- id: r104
+  text: "make a new python file called scraper.py with a basic requests template"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: file_op
+
+# ---------------------------------------------------------------- tool: messaging
+- id: r105
+  text: "text Maya that im running 10 min late"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: messaging
+- id: r106
+  text: "can you tell Leo ill be there soon"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: messaging
+  note: "TRICKY: 'tell Leo' means send him a message, not say something in chat."
+- id: r107
+  text: "email professor Hollis asking about office hours this week"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: messaging
+  note: "Contrast with r053, which asks for advice only."
+- id: r108
+  text: "send a message in the study group chat saying the meeting moved to 4"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: messaging
+- id: r109
+  text: "reply to Jordan's last email and say sounds good"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: messaging
+
+# ---------------------------------------------------------------- tool: screen_question
+- id: r110
+  text: "whats this error on my screen"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: screen_question
+- id: r111
+  text: "what does this popup mean"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: screen_question
+  note: "TRICKY: 'this' with nothing attached points at the screen."
+- id: r112
+  text: "which button do i click here to export"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: screen_question
+- id: r113
+  text: "is there a typo in what i just wrote"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: screen_question
+- id: r114
+  text: "uh what am i even looking at right now"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: screen_question
+  note: "Voice style with filler words."
+- id: r115
+  text: "explain this code"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: screen_question
+  note: "TRICKY: sounds like knowledge, but no code was pasted, so 'this' means the screen. If code were pasted in the message it would be chat/knowledge."
+
+# ---------------------------------------------------------------- tool: image_question
+- id: r116
+  text: "whats in this picture? [image attached: IMG_2041.jpg]"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: image_question
+- id: r117
+  text: "can you read the handwriting in this photo [image attached: notes_photo.heic]"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: image_question
+- id: r118
+  text: "is this circuit wired right [image attached: breadboard.png]"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: image_question
+- id: r119
+  text: "turn this whiteboard photo into notes [image attached: whiteboard.jpg]"
+  route: tool
+  needs_vision: true
+  needs_browser: false
+  category: image_question
+
+# ---------------------------------------------------------------- tool: system_info
+- id: r120
+  text: "how much battery do i have"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: system_info
+- id: r121
+  text: "whats eating all my ram"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: system_info
+- id: r122
+  text: "how much free disk space do i have left"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: system_info
+- id: r123
+  text: "what macos version am i on"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: system_info
+  note: "TRICKY: looks like trivia, but only this Mac knows the answer."
+- id: r124
+  text: "why is my mac so slow right now"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: system_info
+  note: "TRICKY: could be read as advice, but 'right now' asks for a live check (CPU, RAM, processes). 'why do macs get slow' would be chat."
+- id: r125
+  text: "am i on wifi"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: system_info
+
+# ---------------------------------------------------------------- tool: multi_step
+- id: r126
+  text: "find the pdf from my prof about the midterm and email it to Sam"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: multi_step
+  note: "File search then sending. The send needs confirmation."
+- id: r127
+  text: "check the weather and if its gonna rain remind me to bring an umbrella"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: multi_step
+- id: r128
+  text: "download the lecture slides from the course site and put them in my cs201 folder"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: multi_step
+- id: r129
+  text: "look at this error, search it online and tell me how to fix it"
+  route: tool
+  needs_vision: true
+  needs_browser: true
+  category: multi_step
+  note: "Needs both the screen and the web."
+- id: r130
+  text: "um so open my notes from yesterday and uh make a todo list out of them in reminders"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: multi_step
+  note: "Voice style with filler words."
+- id: r131
+  text: "clean up my desktop, put images in a pictures folder and pdfs in a docs folder"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: multi_step
+- id: r132
+  text: "research the 3 best budget mechanical keyboards and put a comparison in a new note"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: multi_step
+
+# ---------------------------------------------------------------- ambiguous follow-ups
+- id: r133
+  text: "do it again"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: ambiguous
+  note: "TRICKY: depends on the last turn. Best guess tool, because 'do' repeats an action. The router should look at the previous route when it has one."
+- id: r134
+  text: "try that again"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: ambiguous
+  note: "TRICKY: usually follows a failed action. Best guess tool; inherit the previous route if known."
+- id: r135
+  text: "what about tomorrow"
+  route: tool
+  needs_vision: false
+  needs_browser: true
+  category: ambiguous
+  note: "TRICKY: most likely a weather or schedule follow-up, which needs live data. If the last turn was chat it would stay chat."
+- id: r136
+  text: "the second one"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: ambiguous
+  note: "Picking from a list Timmy just showed (search results, files). Best guess tool."
+- id: r137
+  text: "undo that"
+  route: tool
+  needs_vision: false
+  needs_browser: false
+  category: ambiguous
+  note: "Reverses the last action, so tool. If the last turn was chat there is nothing to undo."
+- id: r138
+  text: "make it shorter"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: ambiguous
+  note: "Most likely a rewrite of Timmy's last reply, so chat. If the last turn wrote a file it would be tool."
+- id: r139
+  text: "nvm"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: ambiguous
+  note: "Cancels the previous request. Nothing to do, so chat."
+- id: r140
+  text: "what about rust"
+  route: chat
+  needs_vision: false
+  needs_browser: false
+  category: ambiguous
+  note: "Most likely follows an opinion or knowledge question (see r037). Would be tool only if the last turn was a web search."

@@ -1,0 +1,756 @@
+{
+ "width": 1280,
+ "height": 800,
+ "targets": [
+  {
+   "id": "dlg_close_x",
+   "page": "dialog",
+   "png": "screens/dialog.png",
+   "instruction": "Click the X to close the dialog",
+   "kind": "icon",
+   "bbox": [
+    838,
+    262,
+    868,
+    292
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "dlg_dont_ask",
+   "page": "dialog",
+   "png": "screens/dialog.png",
+   "instruction": "Click the checkbox next to \"Don't ask me again\"",
+   "kind": "positional",
+   "bbox": [
+    480,
+    371,
+    496,
+    387
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "dlg_cancel",
+   "page": "dialog",
+   "png": "screens/dialog.png",
+   "instruction": "Click the Cancel button",
+   "kind": "text",
+   "bbox": [
+    660,
+    409,
+    752,
+    443
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "dlg_save",
+   "page": "dialog",
+   "png": "screens/dialog.png",
+   "instruction": "Click the Save button",
+   "kind": "text",
+   "bbox": [
+    762,
+    409,
+    854,
+    443
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "files_grid_view",
+   "page": "files",
+   "png": "screens/files.png",
+   "instruction": "Click the grid view icon (four squares)",
+   "kind": "icon",
+   "bbox": [
+    1192,
+    10.5,
+    1226,
+    44.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "files_photos_nav",
+   "page": "files",
+   "png": "screens/files.png",
+   "instruction": "Click Photos in the left sidebar",
+   "kind": "text",
+   "bbox": [
+    8,
+    222,
+    228,
+    254
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "files_name_header",
+   "page": "files",
+   "png": "screens/files.png",
+   "instruction": "Click the Name column header to sort by name",
+   "kind": "text",
+   "bbox": [
+    290,
+    119,
+    339.3,
+    135
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "files_budget_row",
+   "page": "files",
+   "png": "screens/files.png",
+   "instruction": "Click the file named budget-2026.xlsx",
+   "kind": "text",
+   "bbox": [
+    282,
+    188.5,
+    744,
+    232.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "files_row3_checkbox",
+   "page": "files",
+   "png": "screens/files.png",
+   "instruction": "Click the checkbox on the third file row",
+   "kind": "positional",
+   "bbox": [
+    254,
+    246.8,
+    270,
+    262.8
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "files_last_kebab",
+   "page": "files",
+   "png": "screens/files.png",
+   "instruction": "Click the three-dot more-options button on the last row",
+   "kind": "positional",
+   "bbox": [
+    1222,
+    503.5,
+    1252,
+    533.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "grid_fill",
+   "page": "grid",
+   "png": "screens/grid.png",
+   "instruction": "Click the paint bucket fill color icon",
+   "kind": "icon",
+   "bbox": [
+    554,
+    78,
+    582,
+    106
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "grid_col_d",
+   "page": "grid",
+   "png": "screens/grid.png",
+   "instruction": "Click the column header for column D",
+   "kind": "positional",
+   "bbox": [
+    436.5,
+    146.5,
+    556.5,
+    168.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "grid_c4",
+   "page": "grid",
+   "png": "screens/grid.png",
+   "instruction": "Click cell C4",
+   "kind": "positional",
+   "bbox": [
+    316.5,
+    240.5,
+    436.5,
+    264.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "grid_total",
+   "page": "grid",
+   "png": "screens/grid.png",
+   "instruction": "Click the cell that says Total",
+   "kind": "text",
+   "bbox": [
+    46.5,
+    312.5,
+    196.5,
+    336.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "grid_add_sheet",
+   "page": "grid",
+   "png": "screens/grid.png",
+   "instruction": "Click the plus button to add a new sheet",
+   "kind": "icon",
+   "bbox": [
+    10,
+    764.5,
+    42,
+    796.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "grid_q4_tab",
+   "page": "grid",
+   "png": "screens/grid.png",
+   "instruction": "Click the Q4 Summary sheet tab",
+   "kind": "text",
+   "bbox": [
+    214.1,
+    764,
+    322.7,
+    797
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "news_menu",
+   "page": "news",
+   "png": "screens/news.png",
+   "instruction": "Click the hamburger menu icon (three horizontal lines)",
+   "kind": "icon",
+   "bbox": [
+    24,
+    1.5,
+    54,
+    31.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "news_subscribe",
+   "page": "news",
+   "png": "screens/news.png",
+   "instruction": "Click the Subscribe button",
+   "kind": "text",
+   "bbox": [
+    1011.3,
+    4.5,
+    1186.1,
+    28.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "news_tech",
+   "page": "news",
+   "png": "screens/news.png",
+   "instruction": "Click the Tech link in the top navigation bar",
+   "kind": "text",
+   "bbox": [
+    510.7,
+    126,
+    538.2,
+    141
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "news_next",
+   "page": "news",
+   "png": "screens/news.png",
+   "instruction": "Click the Next page link",
+   "kind": "text",
+   "bbox": [
+    485.4,
+    503.5,
+    537.4,
+    527.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "news_mostread_2",
+   "page": "news",
+   "png": "screens/news.png",
+   "instruction": "Click the second headline in the Most Read list",
+   "kind": "positional",
+   "bbox": [
+    996,
+    244.4,
+    1256,
+    280.8
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "news_privacy",
+   "page": "news",
+   "png": "screens/news.png",
+   "instruction": "Click the Privacy Policy link in the footer",
+   "kind": "text",
+   "bbox": [
+    766.2,
+    773.5,
+    840.9,
+    787.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "pl_library",
+   "page": "player",
+   "png": "screens/player.png",
+   "instruction": "Click Your Library in the sidebar",
+   "kind": "text",
+   "bbox": [
+    12,
+    96,
+    218,
+    134
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "pl_song4",
+   "page": "player",
+   "png": "screens/player.png",
+   "instruction": "Click the fourth song in the track list",
+   "kind": "positional",
+   "bbox": [
+    300,
+    383.5,
+    910,
+    425.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "pl_like",
+   "page": "player",
+   "png": "screens/player.png",
+   "instruction": "Click the heart icon to like the current song",
+   "kind": "icon",
+   "bbox": [
+    192.9,
+    738.5,
+    224.9,
+    770.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "pl_shuffle",
+   "page": "player",
+   "png": "screens/player.png",
+   "instruction": "Click the shuffle icon",
+   "kind": "icon",
+   "bbox": [
+    517,
+    728.5,
+    549,
+    760.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "pl_play",
+   "page": "player",
+   "png": "screens/player.png",
+   "instruction": "Click the play button",
+   "kind": "icon",
+   "bbox": [
+    621,
+    725.5,
+    659,
+    763.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "pl_next",
+   "page": "player",
+   "png": "screens/player.png",
+   "instruction": "Click the skip to next track button",
+   "kind": "icon",
+   "bbox": [
+    679,
+    728.5,
+    711,
+    760.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "pl_volume",
+   "page": "player",
+   "png": "screens/player.png",
+   "instruction": "Click the speaker icon to mute",
+   "kind": "icon",
+   "bbox": [
+    1120,
+    738.5,
+    1152,
+    770.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "settings_close",
+   "page": "settings",
+   "png": "screens/settings.png",
+   "instruction": "Click the red close button in the window's top-left corner",
+   "kind": "icon",
+   "bbox": [
+    166,
+    86,
+    178,
+    98
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "settings_search",
+   "page": "settings",
+   "png": "screens/settings.png",
+   "instruction": "Click the Search field in the sidebar",
+   "kind": "text",
+   "bbox": [
+    160,
+    112,
+    379,
+    140
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "settings_bluetooth_nav",
+   "page": "settings",
+   "png": "screens/settings.png",
+   "instruction": "Click Bluetooth in the sidebar",
+   "kind": "text",
+   "bbox": [
+    160,
+    239,
+    379,
+    269
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "settings_wifi_toggle",
+   "page": "settings",
+   "png": "screens/settings.png",
+   "instruction": "Click the toggle next to Wi-Fi",
+   "kind": "positional",
+   "bbox": [
+    1051,
+    136,
+    1089,
+    158
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "settings_details",
+   "page": "settings",
+   "png": "screens/settings.png",
+   "instruction": "Click the Details\u2026 button for the connected network",
+   "kind": "text",
+   "bbox": [
+    1013.1,
+    188.5,
+    1089,
+    212.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "settings_ask_join_toggle",
+   "page": "settings",
+   "png": "screens/settings.png",
+   "instruction": "Click the toggle for \"Ask to join networks\"",
+   "kind": "positional",
+   "bbox": [
+    1051,
+    440,
+    1089,
+    462
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "su_signin",
+   "page": "signup",
+   "png": "screens/signup.png",
+   "instruction": "Click the Sign in link",
+   "kind": "text",
+   "bbox": [
+    799.5,
+    156.5,
+    844.9,
+    173.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "su_email",
+   "page": "signup",
+   "png": "screens/signup.png",
+   "instruction": "Click the email field",
+   "kind": "text",
+   "bbox": [
+    680,
+    293.5,
+    1120,
+    333.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "su_password",
+   "page": "signup",
+   "png": "screens/signup.png",
+   "instruction": "Click the Password field",
+   "kind": "text",
+   "bbox": [
+    680,
+    368.5,
+    1120,
+    408.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "su_eye",
+   "page": "signup",
+   "png": "screens/signup.png",
+   "instruction": "Click the eye icon to show the password",
+   "kind": "icon",
+   "bbox": [
+    1084,
+    373.5,
+    1114,
+    403.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "su_terms",
+   "page": "signup",
+   "png": "screens/signup.png",
+   "instruction": "Click the checkbox to agree to the Terms of Service",
+   "kind": "positional",
+   "bbox": [
+    680,
+    517.5,
+    698,
+    535.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "su_create",
+   "page": "signup",
+   "png": "screens/signup.png",
+   "instruction": "Click the Create account button",
+   "kind": "text",
+   "bbox": [
+    680,
+    553.5,
+    1120,
+    595.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "tb_new",
+   "page": "toolbar",
+   "png": "screens/toolbar.png",
+   "instruction": "Click the plus icon to create a new note",
+   "kind": "icon",
+   "bbox": [
+    50,
+    10.5,
+    84,
+    40.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "tb_undo",
+   "page": "toolbar",
+   "png": "screens/toolbar.png",
+   "instruction": "Click the undo arrow",
+   "kind": "icon",
+   "bbox": [
+    109,
+    10.5,
+    143,
+    40.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "tb_search",
+   "page": "toolbar",
+   "png": "screens/toolbar.png",
+   "instruction": "Click the magnifying glass search icon",
+   "kind": "icon",
+   "bbox": [
+    941.8,
+    10.5,
+    975.8,
+    40.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "tb_star",
+   "page": "toolbar",
+   "png": "screens/toolbar.png",
+   "instruction": "Click the star icon to favorite this note",
+   "kind": "icon",
+   "bbox": [
+    979.8,
+    10.5,
+    1013.8,
+    40.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "tb_print",
+   "page": "toolbar",
+   "png": "screens/toolbar.png",
+   "instruction": "Click the printer icon",
+   "kind": "icon",
+   "bbox": [
+    1017.8,
+    10.5,
+    1051.8,
+    40.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "tb_share",
+   "page": "toolbar",
+   "png": "screens/toolbar.png",
+   "instruction": "Click the share icon",
+   "kind": "icon",
+   "bbox": [
+    1055.8,
+    10.5,
+    1089.8,
+    40.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "tb_trash",
+   "page": "toolbar",
+   "png": "screens/toolbar.png",
+   "instruction": "Click the trash icon",
+   "kind": "icon",
+   "bbox": [
+    1093.8,
+    10.5,
+    1127.8,
+    40.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "tb_gear",
+   "page": "toolbar",
+   "png": "screens/toolbar.png",
+   "instruction": "Click the gear icon to open settings",
+   "kind": "icon",
+   "bbox": [
+    1131.8,
+    10.5,
+    1165.8,
+    40.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  },
+  {
+   "id": "tb_publish",
+   "page": "toolbar",
+   "png": "screens/toolbar.png",
+   "instruction": "Click the Publish button",
+   "kind": "text",
+   "bbox": [
+    1190.8,
+    10.5,
+    1268,
+    40.5
+   ],
+   "img_w": 1280,
+   "img_h": 800
+  }
+ ]
+}

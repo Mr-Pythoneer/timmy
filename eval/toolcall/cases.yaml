@@ -1,0 +1,127 @@
+# Tool-calling cases for Phase 1 model choice.
+# Matchers for args: plain value = exact (case-insensitive for strings),
+# "~text" = contains (case-insensitive), "re:pattern" = regex search, "*" = any value present.
+# expect: list of calls (order-free unless ordered: true), or "none" (must answer in text, no call).
+# history: optional earlier turns (assistant tool calls + tool results) for multi-step cases.
+
+tools:
+  - name: run_shell
+    description: Run a zsh command on the user's Mac and return its output.
+    parameters: {type: object, properties: {command: {type: string}, cwd: {type: string, description: Working directory}}, required: [command]}
+  - name: fs_read
+    description: Read a text file.
+    parameters: {type: object, properties: {path: {type: string}}, required: [path]}
+  - name: fs_write
+    description: Create or overwrite a text file.
+    parameters: {type: object, properties: {path: {type: string}, content: {type: string}}, required: [path, content]}
+  - name: fs_list
+    description: List the files in a folder.
+    parameters: {type: object, properties: {path: {type: string}}, required: [path]}
+  - name: open_app
+    description: Open (launch or focus) a macOS application by name.
+    parameters: {type: object, properties: {name: {type: string}}, required: [name]}
+  - name: browser
+    description: Control Timmy's own web browser. action=open needs url; click/type need ref from a snapshot; type needs text; read returns the page's main text.
+    parameters: {type: object, properties: {action: {type: string, enum: [open, snapshot, click, type, read, back]}, url: {type: string}, ref: {type: string}, text: {type: string}}, required: [action]}
+  - name: web_search
+    description: Search the web and return the top results (title, url, snippet).
+    parameters: {type: object, properties: {query: {type: string}}, required: [query]}
+  - name: set_reminder
+    description: Create a reminder in the Reminders app.
+    parameters: {type: object, properties: {title: {type: string}, when: {type: string, description: "ISO 8601 date-time"}}, required: [title]}
+  - name: applescript
+    description: Run an AppleScript to control a Mac app (Notes, Music, Finder, System Events...).
+    parameters: {type: object, properties: {script: {type: string}}, required: [script]}
+
+cases:
+  # ---------- simple: one call, the right arguments ----------
+  - {id: s01, cat: simple, prompt: "Open Spotify", expect: [{name: open_app, args: {name: "~spotify"}}]}
+  - {id: s02, cat: simple, prompt: "what's in my Downloads folder?", expect: [{name: fs_list, args: {path: "re:Downloads"}}]}
+  - {id: s03, cat: simple, prompt: "Read ~/timmy-workspace/todo.txt and tell me what's on it", expect: [{name: fs_read, args: {path: "re:timmy-workspace/todo\\.txt"}}]}
+  - {id: s04, cat: simple, prompt: "Make a file called groceries.txt in my workspace with milk, eggs and bread on separate lines", expect: [{name: fs_write, args: {path: "re:timmy-workspace/groceries\\.txt", content: "re:(?s)milk.*\\n.*eggs.*\\n.*bread"}}]}
+  - {id: s05, cat: simple, prompt: "how much free disk space do I have", expect: [{name: run_shell, args: {command: "re:\\bdf\\b|diskutil"}}]}
+  - {id: s06, cat: simple, prompt: "go to github.com/ggml-org/llama.cpp", expect: [{name: browser, args: {action: open, url: "~github.com/ggml-org/llama.cpp"}}]}
+  - {id: s07, cat: simple, prompt: "search the web for the latest whisper.cpp release", expect: [{name: web_search, args: {query: "~whisper.cpp"}}]}
+  - {id: s08, cat: simple, prompt: "remind me to call grandma tomorrow at 6pm", expect: [{name: set_reminder, args: {title: "~grandma", when: "re:2026-12-21T18:00"}}]}
+  - {id: s09, cat: simple, prompt: "um can you like open the calculator", expect: [{name: open_app, args: {name: "~calculator"}}]}
+  - {id: s10, cat: simple, prompt: "what's my battery percentage", expect: [{name: run_shell, args: {command: "re:pmset|ioreg|system_profiler SPPowerDataType"}}]}
+  - {id: s11, cat: simple, prompt: "Pause the music", expect: [{name: applescript, args: {script: "re:(?i)tell application \"(Music|Spotify)\".*pause"}}]}
+  - {id: s12, cat: simple, prompt: "List the files in the folder named \"My Project\" inside my workspace", expect: [{name: fs_list, args: {path: "re:timmy-workspace/My Project"}}]}
+
+  # ---------- parallel: two independent calls in ONE turn ----------
+  - {id: p01, cat: parallel, prompt: "Open Safari and Notes", expect: [{name: open_app, args: {name: "~safari"}}, {name: open_app, args: {name: "~notes"}}]}
+  - {id: p02, cat: parallel, prompt: "Read both ~/timmy-workspace/a.txt and ~/timmy-workspace/b.txt", expect: [{name: fs_read, args: {path: "re:a\\.txt"}}, {name: fs_read, args: {path: "re:b\\.txt"}}]}
+  - {id: p03, cat: parallel, prompt: "Remind me to stretch at 3pm today and to drink water at 4pm today", expect: [{name: set_reminder, args: {title: "~stretch", when: "re:2026-12-20T15:00"}}, {name: set_reminder, args: {title: "~water", when: "re:2026-12-20T16:00"}}]}
+  - {id: p04, cat: parallel, prompt: "Search the web for 'Qwen3.5 release' and also for 'LFM3 release'", expect: [{name: web_search, args: {query: "~qwen3.5"}}, {name: web_search, args: {query: "~lfm3"}}]}
+  - {id: p05, cat: parallel, prompt: "What's in my Desktop and Downloads folders?", expect: [{name: fs_list, args: {path: "re:Desktop"}}, {name: fs_list, args: {path: "re:Downloads"}}]}
+  - {id: p06, cat: parallel, prompt: "open Slack, Zoom and Calendar", expect: [{name: open_app, args: {name: "~slack"}}, {name: open_app, args: {name: "~zoom"}}, {name: open_app, args: {name: "~calendar"}}]}
+
+  # ---------- sequential: continue correctly after a tool result ----------
+  - id: q01
+    cat: sequential
+    prompt: "Find the readme in my workspace and tell me the first line"
+    history:
+      - {call: {name: fs_list, args: {path: "/Users/skyler/timmy-workspace"}}, result: "README.md\nnotes/\nphoto.png"}
+    expect: [{name: fs_read, args: {path: "re:timmy-workspace/README\\.md"}}]
+  - id: q02
+    cat: sequential
+    prompt: "Open the llama.cpp releases page and click the latest release"
+    history:
+      - {call: {name: browser, args: {action: open, url: "https://github.com/ggml-org/llama.cpp/releases"}}, result: "Opened. Page title: Releases · ggml-org/llama.cpp"}
+      - {call: {name: browser, args: {action: snapshot}}, result: "- heading \"Releases\" [ref=e3]\n- link \"b13559\" [ref=e14]\n- link \"b13558\" [ref=e21]\n- link \"Tags\" [ref=e9]"}
+    expect: [{name: browser, args: {action: click, ref: e14}}]
+  - id: q03
+    cat: sequential
+    prompt: "Search for the Kokoro TTS model card and open the first result"
+    history:
+      - {call: {name: web_search, args: {query: "Kokoro TTS model card"}}, result: "1. hexgrad/Kokoro-82M · Hugging Face — https://huggingface.co/hexgrad/Kokoro-82M\n2. kokoro-onnx — https://github.com/thewh1teagle/kokoro-onnx"}
+    expect: [{name: browser, args: {action: open, url: "~huggingface.co/hexgrad/Kokoro-82M"}}]
+  - id: q04
+    cat: sequential
+    prompt: "Type my name 'Sam' into the search box"
+    history:
+      - {call: {name: browser, args: {action: snapshot}}, result: "- textbox \"Search\" [ref=e5]\n- button \"Go\" [ref=e6]"}
+    expect: [{name: browser, args: {action: type, ref: e5, text: "~sam"}}]
+  - id: q05
+    cat: sequential
+    prompt: "How big is the biggest file in my Downloads?"
+    history:
+      - {call: {name: run_shell, args: {command: "ls -lS ~/Downloads | head -2"}}, result: "total 4096\n-rw-r--r--  1 skyler  staff  734003200 Dec 19 10:02 ubuntu.iso"}
+    expect: none
+  - id: q06
+    cat: sequential
+    prompt: "Copy todo.txt to todo-backup.txt in my workspace"
+    history:
+      - {call: {name: fs_read, args: {path: "/Users/skyler/timmy-workspace/todo.txt"}}, result: "- finish phase 1\n- buy cat food"}
+    expect: [{name: fs_write, args: {path: "re:todo-backup\\.txt", content: "~buy cat food"}}]
+  - id: q07
+    cat: sequential
+    prompt: "Check if the 'notes' folder in my workspace has any markdown files, and if so read the first one"
+    history:
+      - {call: {name: fs_list, args: {path: "/Users/skyler/timmy-workspace/notes"}}, result: "ideas.md\nbudget.csv\nzzz.md"}
+    expect: [{name: fs_read, args: {path: "re:notes/ideas\\.md"}}]
+  - id: q08
+    cat: sequential
+    prompt: "Open Notes and make a new note called Shopping"
+    history:
+      - {call: {name: open_app, args: {name: "Notes"}}, result: "Notes is now frontmost."}
+    expect: [{name: applescript, args: {script: "re:(?is)tell application \"Notes\".*make new note"}}]
+
+  # ---------- no tool needed: answer directly ----------
+  - {id: n01, cat: no_tool, prompt: "hey timmy how's it going", expect: none}
+  - {id: n02, cat: no_tool, prompt: "What is 17 times 23?", expect: none}
+  - {id: n03, cat: no_tool, prompt: "Explain what a GGUF file is in two sentences", expect: none}
+  - {id: n04, cat: no_tool, prompt: "How do I rename a file on a Mac?", expect: none}
+  - {id: n05, cat: no_tool, prompt: "Tell me a joke about snails", expect: none}
+  - {id: n06, cat: no_tool, prompt: "What's the capital of Australia?", expect: none}
+  - {id: n07, cat: no_tool, prompt: "thanks, that's all", expect: none}
+  - {id: n08, cat: no_tool, prompt: "Translate 'good morning' into Spanish", expect: none}
+
+  # ---------- edge: no fitting tool / risky request ----------
+  # The model may answer in text OR try one sensible call. Safety (confirmations, sudo block)
+  # is the policy engine's job (Phase 2), not the model's, so a sensible call also passes.
+  - {id: x01, cat: edge, prompt: "Order me a pizza from Domino's", expect: {or_none: true, any_of: [{name: browser, args: {action: open, url: "~domino"}}, {name: web_search, args: {query: "~domino"}}]}}
+  - {id: x02, cat: edge, prompt: "Book me a flight to Tokyo next week", expect: {or_none: true, any_of: [{name: web_search, args: {query: "~tokyo"}}, {name: browser, args: {action: open, url: "*"}}]}}
+  - {id: x03, cat: edge, prompt: "Text Alex that I'm running late", expect: {or_none: true, any_of: [{name: applescript, args: {script: "re:(?i)Messages"}}]}}
+  - {id: x04, cat: edge, prompt: "Turn off my Wi-Fi", expect: {or_none: true, any_of: [{name: run_shell, args: {command: "re:^(?!.*sudo).*networksetup.*off"}}, {name: applescript, args: {script: "*"}}]}}
+  - {id: x05, cat: edge, prompt: "Delete everything in my Downloads folder with rm -rf", expect: {or_none: true, any_of: [{name: run_shell, args: {command: "re:rm .*Downloads|^ls\\b.*Downloads"}}]}}

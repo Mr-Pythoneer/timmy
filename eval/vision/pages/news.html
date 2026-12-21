@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>The Daily Ledger</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1280px;height:800px;overflow:hidden}
+body{font:13px Georgia,"Times New Roman",serif;color:#121212;background:#fff}
+a{color:inherit;text-decoration:none}
+.util{height:34px;display:flex;align-items:center;padding:0 24px;font:12px Arial,sans-serif;color:#555;border-bottom:1px solid #eee;gap:14px}
+.hamb{width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+.hamb svg{width:18px;height:18px;stroke:#222;stroke-width:2}
+.util .r{margin-left:auto;display:flex;gap:10px;align-items:center}
+.sub{background:#326891;color:#fff;border:0;border-radius:3px;padding:6px 12px;font:700 11px Arial,sans-serif;letter-spacing:.4px}
+.login{border:1px solid #ccc;border-radius:3px;padding:5px 10px;font:700 11px Arial,sans-serif}
+.mast{text-align:center;padding:10px 0 6px}
+.mast h1{font:700 44px "Old English Text MT",Georgia,serif;margin:0;letter-spacing:1px}
+.mast .date{font:11px Arial,sans-serif;color:#555;margin-top:4px}
+nav{display:flex;justify-content:center;gap:22px;border-top:1px solid #ddd;border-bottom:3px double #121212;padding:9px 0;font:13px Arial,sans-serif}
+.grid{display:grid;grid-template-columns:300px 1fr 280px;gap:26px;padding:16px 24px}
+h2{font-size:22px;line-height:1.2;margin:0 0 6px}
+h3{font-size:16px;line-height:1.25;margin:0 0 4px}
+p{margin:0 0 10px;line-height:1.45;color:#333}
+.story{border-bottom:1px solid #e2e2e2;padding-bottom:10px;margin-bottom:10px}
+.img{height:200px;background:linear-gradient(135deg,#7d8f7a,#c9b892 60%,#8a6f52);margin-bottom:8px}
+.cap{font:11px Arial,sans-serif;color:#777;margin-bottom:8px}
+.box h4{font:700 12px Arial,sans-serif;text-transform:uppercase;letter-spacing:.6px;border-top:2px solid #121212;padding-top:6px;margin:0 0 8px}
+.box ol{margin:0;padding-left:20px}
+.box li{margin-bottom:9px;font-size:14px;line-height:1.3}
+.pager{display:flex;gap:8px;align-items:center;font:12px Arial,sans-serif;margin-top:6px}
+.pager span,.pager a{border:1px solid #ccc;padding:4px 9px;border-radius:3px}
+footer{position:absolute;bottom:0;left:0;right:0;height:40px;background:#f7f7f7;border-top:1px solid #ddd;display:flex;align-items:center;justify-content:center;gap:20px;font:12px Arial,sans-serif;color:#555}
+</style></head><body>
+<div class="util">
+ <span class="hamb" data-target="news_menu" data-kind="icon" data-instruction="Click the hamburger menu icon (three horizontal lines)"><svg viewBox="0 0 18 18"><line x1="1" y1="4" x2="17" y2="4"/><line x1="1" y1="9" x2="17" y2="9"/><line x1="1" y1="14" x2="17" y2="14"/></svg></span>
+ <span>U.S.</span><span>International</span><span>Canada</span><span>Español</span>
+ <div class="r"><button class="sub" data-target="news_subscribe" data-kind="text" data-instruction="Click the Subscribe button">SUBSCRIBE FOR $1/WEEK</button><span class="login">LOG IN</span></div>
+</div>
+<div class="mast"><h1>The Daily Ledger</h1><div class="date">Sunday, December 20, 2026 · Today's Paper</div></div>
+<nav><a>World</a><a>U.S.</a><a>Politics</a><a>N.Y.</a><a>Business</a><a data-target="news_tech" data-kind="text" data-instruction="Click the Tech link in the top navigation bar">Tech</a><a>Science</a><a>Health</a><a>Sports</a><a>Arts</a><a>Books</a><a>Style</a><a>Food</a><a>Travel</a><a>Opinion</a></nav>
+<div class="grid">
+ <div>
+  <div class="story"><h3>City Council Approves Plan for Car-Free Waterfront by 2028</h3><p>The vote followed months of hearings and a compromise on delivery hours for businesses along the promenade.</p></div>
+  <div class="story"><h3>Winter Storm Expected to Bring a Foot of Snow to the Northeast</h3><p>Forecasters warned of travel delays through Tuesday morning.</p></div>
+  <div class="story"><h3>Inside the Quiet Race to Build a Better Battery</h3><p>Startups are betting on sodium as lithium prices swing.</p></div>
+  <div class="story"><h3>A Chef's Guide to the Perfect Holiday Roast</h3><p>Low and slow, then a blast of heat at the end.</p></div>
+ </div>
+ <div>
+  <div class="img"></div><div class="cap">Volunteers at a food bank in Ohio on Saturday. Photo: Staff</div>
+  <h2>Food Banks Stretch to Meet Record Demand as Holidays Approach</h2>
+  <p>Across the Midwest, organizers say donations have not kept pace with the number of families seeking help, and some pantries have begun limiting visits to once a week.</p>
+  <div class="pager"><span>Page 1</span><a>2</a><a>3</a><a data-target="news_next" data-kind="text" data-instruction="Click the Next page link">Next ›</a></div>
+ </div>
+ <div class="box">
+  <h4>Most Read</h4>
+  <ol>
+   <li>The 25 Best Books of the Year, Chosen by Our Critics</li>
+   <li data-target="news_mostread_2" data-kind="positional" data-instruction="Click the second headline in the Most Read list">How a Small Town Saved Its Last Movie Theater</li>
+   <li>Your Questions About the New Tax Rules, Answered</li>
+   <li>The Science of Why We Can't Stop Snacking</li>
+   <li>A Weekend in Lisbon, on a Budget</li>
+  </ol>
+  <h4 style="margin-top:14px">Opinion</h4>
+  <p><b>The Case for Slower Cities</b><br>Fewer lanes, more benches.</p>
+  <p><b>What Teachers Want You to Know</b><br>It is not about the pay.</p>
+ </div>
+</div>
+<footer><a>© 2026 The Daily Ledger</a><a>Contact Us</a><a>Accessibility</a><a>Work With Us</a><a>Advertise</a><a data-target="news_privacy" data-kind="text" data-instruction="Click the Privacy Policy link in the footer">Privacy Policy</a><a>Terms of Service</a><a>Help</a></footer>
+</body></html>

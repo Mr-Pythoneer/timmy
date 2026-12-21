@@ -1,0 +1,5246 @@
+{
+ "generated": "2026-12-20 19:34:14",
+ "models": [
+  "qwen3.5-4b",
+  "lfm3-vl-2b",
+  "holo2-4b",
+  "lfm3-omni-2b"
+ ],
+ "targets": "/Users/skyler/timmy/eval/vision/targets.json",
+ "summary": {
+  "qwen3.5-4b": {
+   "n": 50,
+   "hits": 41,
+   "accuracy": 0.82,
+   "parse_failures": 4,
+   "errors": 0,
+   "mean_latency_s": 1.661,
+   "median_latency_s": 1.658,
+   "median_dist_center_px": 10.2,
+   "by_kind": {
+    "text": {
+     "n": 20,
+     "hits": 17,
+     "accuracy": 0.85
+    },
+    "icon": {
+     "n": 20,
+     "hits": 14,
+     "accuracy": 0.7
+    },
+    "positional": {
+     "n": 10,
+     "hits": 10,
+     "accuracy": 1.0
+    }
+   },
+   "by_page": {
+    "dialog": {
+     "n": 4,
+     "hits": 4,
+     "accuracy": 1.0
+    },
+    "files": {
+     "n": 6,
+     "hits": 5,
+     "accuracy": 0.833
+    },
+    "grid": {
+     "n": 6,
+     "hits": 5,
+     "accuracy": 0.833
+    },
+    "news": {
+     "n": 6,
+     "hits": 5,
+     "accuracy": 0.833
+    },
+    "player": {
+     "n": 7,
+     "hits": 6,
+     "accuracy": 0.857
+    },
+    "settings": {
+     "n": 6,
+     "hits": 5,
+     "accuracy": 0.833
+    },
+    "signup": {
+     "n": 6,
+     "hits": 6,
+     "accuracy": 1.0
+    },
+    "toolbar": {
+     "n": 9,
+     "hits": 5,
+     "accuracy": 0.556
+    }
+   }
+  },
+  "lfm3-vl-2b": {
+   "n": 50,
+   "hits": 37,
+   "accuracy": 0.74,
+   "parse_failures": 8,
+   "errors": 0,
+   "mean_latency_s": 1.541,
+   "median_latency_s": 1.296,
+   "median_dist_center_px": 9.1,
+   "by_kind": {
+    "text": {
+     "n": 20,
+     "hits": 14,
+     "accuracy": 0.7
+    },
+    "icon": {
+     "n": 20,
+     "hits": 16,
+     "accuracy": 0.8
+    },
+    "positional": {
+     "n": 10,
+     "hits": 7,
+     "accuracy": 0.7
+    }
+   },
+   "by_page": {
+    "dialog": {
+     "n": 4,
+     "hits": 3,
+     "accuracy": 0.75
+    },
+    "files": {
+     "n": 6,
+     "hits": 1,
+     "accuracy": 0.167
+    },
+    "grid": {
+     "n": 6,
+     "hits": 4,
+     "accuracy": 0.667
+    },
+    "news": {
+     "n": 6,
+     "hits": 6,
+     "accuracy": 1.0
+    },
+    "player": {
+     "n": 7,
+     "hits": 5,
+     "accuracy": 0.714
+    },
+    "settings": {
+     "n": 6,
+     "hits": 4,
+     "accuracy": 0.667
+    },
+    "signup": {
+     "n": 6,
+     "hits": 5,
+     "accuracy": 0.833
+    },
+    "toolbar": {
+     "n": 9,
+     "hits": 9,
+     "accuracy": 1.0
+    }
+   }
+  },
+  "holo2-4b": {
+   "n": 50,
+   "hits": 38,
+   "accuracy": 0.76,
+   "parse_failures": 5,
+   "errors": 0,
+   "mean_latency_s": 1.778,
+   "median_latency_s": 1.763,
+   "median_dist_center_px": 9.8,
+   "by_kind": {
+    "text": {
+     "n": 20,
+     "hits": 17,
+     "accuracy": 0.85
+    },
+    "icon": {
+     "n": 20,
+     "hits": 14,
+     "accuracy": 0.7
+    },
+    "positional": {
+     "n": 10,
+     "hits": 7,
+     "accuracy": 0.7
+    }
+   },
+   "by_page": {
+    "dialog": {
+     "n": 4,
+     "hits": 3,
+     "accuracy": 0.75
+    },
+    "files": {
+     "n": 6,
+     "hits": 5,
+     "accuracy": 0.833
+    },
+    "grid": {
+     "n": 6,
+     "hits": 5,
+     "accuracy": 0.833
+    },
+    "news": {
+     "n": 6,
+     "hits": 3,
+     "accuracy": 0.5
+    },
+    "player": {
+     "n": 7,
+     "hits": 4,
+     "accuracy": 0.571
+    },
+    "settings": {
+     "n": 6,
+     "hits": 6,
+     "accuracy": 1.0
+    },
+    "signup": {
+     "n": 6,
+     "hits": 5,
+     "accuracy": 0.833
+    },
+    "toolbar": {
+     "n": 9,
+     "hits": 7,
+     "accuracy": 0.778
+    }
+   }
+  },
+  "lfm3-omni-2b": {
+   "n": 50,
+   "hits": 31,
+   "accuracy": 0.62,
+   "parse_failures": 6,
+   "errors": 0,
+   "mean_latency_s": 1.436,
+   "median_latency_s": 1.446,
+   "median_dist_center_px": 12.3,
+   "by_kind": {
+    "text": {
+     "n": 20,
+     "hits": 13,
+     "accuracy": 0.65
+    },
+    "icon": {
+     "n": 20,
+     "hits": 11,
+     "accuracy": 0.55
+    },
+    "positional": {
+     "n": 10,
+     "hits": 7,
+     "accuracy": 0.7
+    }
+   },
+   "by_page": {
+    "dialog": {
+     "n": 4,
+     "hits": 0,
+     "accuracy": 0.0
+    },
+    "files": {
+     "n": 6,
+     "hits": 6,
+     "accuracy": 1.0
+    },
+    "grid": {
+     "n": 6,
+     "hits": 4,
+     "accuracy": 0.667
+    },
+    "news": {
+     "n": 6,
+     "hits": 2,
+     "accuracy": 0.333
+    },
+    "player": {
+     "n": 7,
+     "hits": 4,
+     "accuracy": 0.571
+    },
+    "settings": {
+     "n": 6,
+     "hits": 4,
+     "accuracy": 0.667
+    },
+    "signup": {
+     "n": 6,
+     "hits": 6,
+     "accuracy": 1.0
+    },
+    "toolbar": {
+     "n": 9,
+     "hits": 5,
+     "accuracy": 0.556
+    }
+   }
+  }
+ },
+ "results": [
+  {
+   "model": "qwen3.5-4b",
+   "id": "dlg_close_x",
+   "page": "dialog",
+   "kind": "icon",
+   "instruction": "Click the X to close the dialog",
+   "bbox": [
+    838,
+    262,
+    868,
+    292
+   ],
+   "point": [
+    846.1,
+    280.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.5,
+   "dist_edge": 0.0,
+   "latency_s": 0.588,
+   "raw": "```json\n[\n\t{\"point_2d\": [661, 350], \"label\": \"x\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "dlg_dont_ask",
+   "page": "dialog",
+   "kind": "positional",
+   "instruction": "Click the checkbox next to \"Don't ask me again\"",
+   "bbox": [
+    480,
+    371,
+    496,
+    387
+   ],
+   "point": [
+    486.4,
+    374.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 4.9,
+   "dist_edge": 0.0,
+   "latency_s": 1.719,
+   "raw": "```json\n[\n\t{\"point_2d\": [380, 468], \"label\": \"checkbox\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "dlg_cancel",
+   "page": "dialog",
+   "kind": "text",
+   "instruction": "Click the Cancel button",
+   "bbox": [
+    660,
+    409,
+    752,
+    443
+   ],
+   "point": [
+    702.7,
+    417.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 9.0,
+   "dist_edge": 0.0,
+   "latency_s": 0.636,
+   "raw": "```json\n[\n\t{\"point_2d\": [549, 522], \"label\": \"cancel\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "dlg_save",
+   "page": "dialog",
+   "kind": "text",
+   "instruction": "Click the Save button",
+   "bbox": [
+    762,
+    409,
+    854,
+    443
+   ],
+   "point": [
+    825.6,
+    418.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 19.2,
+   "dist_edge": 0.0,
+   "latency_s": 0.98,
+   "raw": "```json\n[\n\t{\"point_2d\": [645, 523], \"label\": \"save\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "files_grid_view",
+   "page": "files",
+   "kind": "icon",
+   "instruction": "Click the grid view icon (four squares)",
+   "bbox": [
+    1192,
+    10.5,
+    1226,
+    44.5
+   ],
+   "point": [
+    1218.6,
+    28.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 9.6,
+   "dist_edge": 0.0,
+   "latency_s": 1.431,
+   "raw": "```json\n[\n\t{\"point_2d\": [952, 36], \"label\": \"grid\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "files_photos_nav",
+   "page": "files",
+   "kind": "text",
+   "instruction": "Click Photos in the left sidebar",
+   "bbox": [
+    8,
+    222,
+    228,
+    254
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 1.847,
+   "raw": "I'm sorry, I can't find that element on the screen.",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "files_name_header",
+   "page": "files",
+   "kind": "text",
+   "instruction": "Click the Name column header to sort by name",
+   "bbox": [
+    290,
+    119,
+    339.3,
+    135
+   ],
+   "point": [
+    312.3,
+    127.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 2.3,
+   "dist_edge": 0.0,
+   "latency_s": 1.884,
+   "raw": "```json\n[\n\t{\"point_2d\": [244, 159], \"label\": \"name\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "files_budget_row",
+   "page": "files",
+   "kind": "text",
+   "instruction": "Click the file named budget-2026.xlsx",
+   "bbox": [
+    282,
+    188.5,
+    744,
+    232.5
+   ],
+   "point": [
+    563.2,
+    200.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 51.3,
+   "dist_edge": 0.0,
+   "latency_s": 1.885,
+   "raw": "```json\n[\n\t{\"point_2d\": [440, 250], \"label\": \"file\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "files_row3_checkbox",
+   "page": "files",
+   "kind": "positional",
+   "instruction": "Click the checkbox on the third file row",
+   "bbox": [
+    254,
+    246.8,
+    270,
+    262.8
+   ],
+   "point": [
+    258.6,
+    256.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 4.0,
+   "dist_edge": 0.0,
+   "latency_s": 1.867,
+   "raw": "```json\n[\n\t{\"point_2d\": [202, 321], \"label\": \"checkbox\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "files_last_kebab",
+   "page": "files",
+   "kind": "positional",
+   "instruction": "Click the three-dot more-options button on the last row",
+   "bbox": [
+    1222,
+    503.5,
+    1252,
+    533.5
+   ],
+   "point": [
+    1236.5,
+    519.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 0.9,
+   "dist_edge": 0.0,
+   "latency_s": 2.421,
+   "raw": "```json\n[\n\t{\"point_2d\": [966, 649], \"label\": \"three-dot\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "grid_fill",
+   "page": "grid",
+   "kind": "icon",
+   "instruction": "Click the paint bucket fill color icon",
+   "bbox": [
+    554,
+    78,
+    582,
+    106
+   ],
+   "point": [
+    574.7,
+    89.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.1,
+   "dist_edge": 0.0,
+   "latency_s": 1.046,
+   "raw": "```json\n[\n\t{\"point_2d\": [449, 112], \"label\": \"paint\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "grid_col_d",
+   "page": "grid",
+   "kind": "positional",
+   "instruction": "Click the column header for column D",
+   "bbox": [
+    436.5,
+    146.5,
+    556.5,
+    168.5
+   ],
+   "point": [
+    517.1,
+    152.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 21.3,
+   "dist_edge": 0.0,
+   "latency_s": 1.181,
+   "raw": "```json\n[\n\t{\"point_2d\": [404, 190], \"label\": \"column\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "grid_c4",
+   "page": "grid",
+   "kind": "positional",
+   "instruction": "Click cell C4",
+   "bbox": [
+    316.5,
+    240.5,
+    436.5,
+    264.5
+   ],
+   "point": [
+    364.8,
+    252.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 11.7,
+   "dist_edge": 0.0,
+   "latency_s": 1.983,
+   "raw": "```json\n[\n\t{\"point_2d\": [285, 315], \"label\": \"click\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "grid_total",
+   "page": "grid",
+   "kind": "text",
+   "instruction": "Click the cell that says Total",
+   "bbox": [
+    46.5,
+    312.5,
+    196.5,
+    336.5
+   ],
+   "point": [
+    122.9,
+    320.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 4.7,
+   "dist_edge": 0.0,
+   "latency_s": 1.289,
+   "raw": "```json\n[\n\t{\"point_2d\": [96, 400], \"label\": \"cell\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "grid_add_sheet",
+   "page": "grid",
+   "kind": "icon",
+   "instruction": "Click the plus button to add a new sheet",
+   "bbox": [
+    10,
+    764.5,
+    42,
+    796.5
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 0.502,
+   "raw": "<think>\nThe user wants me to find the element. Let me look at the toolbar",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "grid_q4_tab",
+   "page": "grid",
+   "kind": "text",
+   "instruction": "Click the Q4 Summary sheet tab",
+   "bbox": [
+    214.1,
+    764,
+    322.7,
+    797
+   ],
+   "point": [
+    285.4,
+    781.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 17.1,
+   "dist_edge": 0.0,
+   "latency_s": 2.676,
+   "raw": "```json\n[\n\t{\"point_2d\": [223, 977], \"label\": \"q4\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "news_menu",
+   "page": "news",
+   "kind": "icon",
+   "instruction": "Click the hamburger menu icon (three horizontal lines)",
+   "bbox": [
+    24,
+    1.5,
+    54,
+    31.5
+   ],
+   "point": [
+    42.2,
+    18.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 3.8,
+   "dist_edge": 0.0,
+   "latency_s": 1.908,
+   "raw": "```json\n[\n\t{\"point_2d\": [33, 23], \"label\": \"hamburger\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "news_subscribe",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Subscribe button",
+   "bbox": [
+    1011.3,
+    4.5,
+    1186.1,
+    28.5
+   ],
+   "point": [
+    1134.1,
+    23.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 36.0,
+   "dist_edge": 0.0,
+   "latency_s": 1.633,
+   "raw": "```json\n[\n\t{\"point_2d\": [886, 29], \"label\": \"subscribe\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "news_tech",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Tech link in the top navigation bar",
+   "bbox": [
+    510.7,
+    126,
+    538.2,
+    141
+   ],
+   "point": [
+    517.1,
+    135.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.5,
+   "dist_edge": 0.0,
+   "latency_s": 2.083,
+   "raw": "```json\n[\n\t{\"point_2d\": [404, 169], \"label\": \"tech\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "news_next",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Next page link",
+   "bbox": [
+    485.4,
+    503.5,
+    537.4,
+    527.5
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 1.14,
+   "raw": "<think>\nThe user wants me to find the element. Let me look at the toolbar",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "news_mostread_2",
+   "page": "news",
+   "kind": "positional",
+   "instruction": "Click the second headline in the Most Read list",
+   "bbox": [
+    996,
+    244.4,
+    1256,
+    280.8
+   ],
+   "point": [
+    1152.0,
+    252.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 28.1,
+   "dist_edge": 0.0,
+   "latency_s": 1.6,
+   "raw": "```json\n[\n\t{\"point_2d\": [900, 315], \"label\": \"second\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "news_privacy",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Privacy Policy link in the footer",
+   "bbox": [
+    766.2,
+    773.5,
+    840.9,
+    787.5
+   ],
+   "point": [
+    785.9,
+    776.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 18.0,
+   "dist_edge": 0.0,
+   "latency_s": 2.397,
+   "raw": "```json\n[\n\t{\"point_2d\": [614, 971], \"label\": \"privacy\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "pl_library",
+   "page": "player",
+   "kind": "text",
+   "instruction": "Click Your Library in the sidebar",
+   "bbox": [
+    12,
+    96,
+    218,
+    134
+   ],
+   "point": [
+    83.2,
+    112.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 31.9,
+   "dist_edge": 0.0,
+   "latency_s": 2.666,
+   "raw": "```json\n[\n\t{\"point_2d\": [65, 141], \"label\": \"click\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "pl_song4",
+   "page": "player",
+   "kind": "positional",
+   "instruction": "Click the fourth song in the track list",
+   "bbox": [
+    300,
+    383.5,
+    910,
+    425.5
+   ],
+   "point": [
+    586.2,
+    405.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 18.8,
+   "dist_edge": 0.0,
+   "latency_s": 2.697,
+   "raw": "```json\n[\n\t{\"point_2d\": [458, 507], \"label\": \"fourth\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "pl_like",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the heart icon to like the current song",
+   "bbox": [
+    192.9,
+    738.5,
+    224.9,
+    770.5
+   ],
+   "point": [
+    1102.1,
+    224.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 1038.4,
+   "dist_edge": 1016.5,
+   "latency_s": 1.48,
+   "raw": "```json\n[\n\t{\"point_2d\": [861, 281], \"label\": \"heart\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "pl_shuffle",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the shuffle icon",
+   "bbox": [
+    517,
+    728.5,
+    549,
+    760.5
+   ],
+   "point": [
+    540.2,
+    753.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 11.6,
+   "dist_edge": 0.0,
+   "latency_s": 0.792,
+   "raw": "```json\n[\n\t{\"point_2d\": [422, 942], \"label\": \"shuffle\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "pl_play",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the play button",
+   "bbox": [
+    621,
+    725.5,
+    659,
+    763.5
+   ],
+   "point": [
+    633.6,
+    738.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 8.8,
+   "dist_edge": 0.0,
+   "latency_s": 1.661,
+   "raw": "```json\n[\n\t{\"point_2d\": [495, 923], \"label\": \"play\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "pl_next",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the skip to next track button",
+   "bbox": [
+    679,
+    728.5,
+    711,
+    760.5
+   ],
+   "point": [
+    689.9,
+    735.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 10.6,
+   "dist_edge": 0.0,
+   "latency_s": 1.489,
+   "raw": "```json\n[\n\t{\"point_2d\": [539, 919], \"label\": \"skip\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "pl_volume",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the speaker icon to mute",
+   "bbox": [
+    1120,
+    738.5,
+    1152,
+    770.5
+   ],
+   "point": [
+    1136.6,
+    763.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 8.7,
+   "dist_edge": 0.0,
+   "latency_s": 2.195,
+   "raw": "```json\n[\n\t{\"point_2d\": [888, 954], \"label\": \"speaker\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "settings_close",
+   "page": "settings",
+   "kind": "icon",
+   "instruction": "Click the red close button in the window's top-left corner",
+   "bbox": [
+    166,
+    86,
+    178,
+    98
+   ],
+   "point": [
+    172.8,
+    93.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 1.8,
+   "dist_edge": 0.0,
+   "latency_s": 0.54,
+   "raw": "```json\n[\n\t{\"point_2d\": [135, 117], \"label\": \"red\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "settings_search",
+   "page": "settings",
+   "kind": "text",
+   "instruction": "Click the Search field in the sidebar",
+   "bbox": [
+    160,
+    112,
+    379,
+    140
+   ],
+   "point": [
+    995.8,
+    696.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 923.3,
+   "dist_edge": 830.4,
+   "latency_s": 2.474,
+   "raw": "```json\n[\n\t{\"point_2d\": [778, 870], \"label\": \"search\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "settings_bluetooth_nav",
+   "page": "settings",
+   "kind": "text",
+   "instruction": "Click Bluetooth in the sidebar",
+   "bbox": [
+    160,
+    239,
+    379,
+    269
+   ],
+   "point": [
+    256.0,
+    247.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 15.1,
+   "dist_edge": 0.0,
+   "latency_s": 2.049,
+   "raw": "```json\n[\n\t{\"point_2d\": [200, 309], \"label\": \"click\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "settings_wifi_toggle",
+   "page": "settings",
+   "kind": "positional",
+   "instruction": "Click the toggle next to Wi-Fi",
+   "bbox": [
+    1051,
+    136,
+    1089,
+    158
+   ],
+   "point": [
+    1059.8,
+    143.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 10.8,
+   "dist_edge": 0.0,
+   "latency_s": 0.822,
+   "raw": "```json\n[\n\t{\"point_2d\": [828, 179], \"label\": \"toggle\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "settings_details",
+   "page": "settings",
+   "kind": "text",
+   "instruction": "Click the Details… button for the connected network",
+   "bbox": [
+    1013.1,
+    188.5,
+    1089,
+    212.5
+   ],
+   "point": [
+    1030.4,
+    193.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 21.8,
+   "dist_edge": 0.0,
+   "latency_s": 0.793,
+   "raw": "```json\n[\n\t{\"point_2d\": [805, 242], \"label\": \"details…\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "settings_ask_join_toggle",
+   "page": "settings",
+   "kind": "positional",
+   "instruction": "Click the toggle for \"Ask to join networks\"",
+   "bbox": [
+    1051,
+    440,
+    1089,
+    462
+   ],
+   "point": [
+    1067.5,
+    444.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 6.7,
+   "dist_edge": 0.0,
+   "latency_s": 2.673,
+   "raw": "```json\n[\n\t{\"point_2d\": [834, 556], \"label\": \"toggle\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "su_signin",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the Sign in link",
+   "bbox": [
+    799.5,
+    156.5,
+    844.9,
+    173.5
+   ],
+   "point": [
+    812.8,
+    162.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 9.8,
+   "dist_edge": 0.0,
+   "latency_s": 1.303,
+   "raw": "```json\n[\n\t{\"point_2d\": [635, 203], \"label\": \"sign\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "su_email",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the email field",
+   "bbox": [
+    680,
+    293.5,
+    1120,
+    333.5
+   ],
+   "point": [
+    800.0,
+    321.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 100.3,
+   "dist_edge": 0.0,
+   "latency_s": 2.982,
+   "raw": "```json\n[\n\t{\"point_2d\": [625, 402], \"label\": \"email\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "su_password",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the Password field",
+   "bbox": [
+    680,
+    368.5,
+    1120,
+    408.5
+   ],
+   "point": [
+    896.0,
+    378.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 10.9,
+   "dist_edge": 0.0,
+   "latency_s": 0.666,
+   "raw": "```json\n[\n\t{\"point_2d\": [700, 473], \"label\": \"password\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "su_eye",
+   "page": "signup",
+   "kind": "icon",
+   "instruction": "Click the eye icon to show the password",
+   "bbox": [
+    1084,
+    373.5,
+    1114,
+    403.5
+   ],
+   "point": [
+    1094.4,
+    394.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.5,
+   "dist_edge": 0.0,
+   "latency_s": 0.82,
+   "raw": "```json\n[\n\t{\"point_2d\": [855, 493], \"label\": \"eye\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "su_terms",
+   "page": "signup",
+   "kind": "positional",
+   "instruction": "Click the checkbox to agree to the Terms of Service",
+   "bbox": [
+    680,
+    517.5,
+    698,
+    535.5
+   ],
+   "point": [
+    693.8,
+    527.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 4.8,
+   "dist_edge": 0.0,
+   "latency_s": 0.781,
+   "raw": "```json\n[\n\t{\"point_2d\": [542, 659], \"label\": \"checkbox\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "su_create",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the Create account button",
+   "bbox": [
+    680,
+    553.5,
+    1120,
+    595.5
+   ],
+   "point": [
+    775.7,
+    575.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 124.3,
+   "dist_edge": 0.0,
+   "latency_s": 2.944,
+   "raw": "```json\n[\n\t{\"point_2d\": [606, 719], \"label\": \"create\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "tb_new",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the plus icon to create a new note",
+   "bbox": [
+    50,
+    10.5,
+    84,
+    40.5
+   ],
+   "point": [
+    889.6,
+    211.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 843.3,
+   "dist_edge": 823.5,
+   "latency_s": 1.353,
+   "raw": "```json\n[\n\t{\"point_2d\": [695, 264], \"label\": \"plus\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "tb_undo",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the undo arrow",
+   "bbox": [
+    109,
+    10.5,
+    143,
+    40.5
+   ],
+   "point": [
+    131.8,
+    26.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 5.9,
+   "dist_edge": 0.0,
+   "latency_s": 2.426,
+   "raw": "```json\n[\n\t{\"point_2d\": [103, 33], \"label\": \"undo\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "tb_search",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the magnifying glass search icon",
+   "bbox": [
+    941.8,
+    10.5,
+    975.8,
+    40.5
+   ],
+   "point": [
+    953.6,
+    31.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.7,
+   "dist_edge": 0.0,
+   "latency_s": 2.961,
+   "raw": "```json\n[\n\t{\"point_2d\": [745, 39], \"label\": \"magnifying\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "tb_star",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the star icon to favorite this note",
+   "bbox": [
+    979.8,
+    10.5,
+    1013.8,
+    40.5
+   ],
+   "point": [
+    1029.1,
+    651.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 626.5,
+   "dist_edge": 610.9,
+   "latency_s": 2.324,
+   "raw": "```json\n[\n\t{\"point_2d\": [804, 814], \"label\": \"star\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "tb_print",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the printer icon",
+   "bbox": [
+    1017.8,
+    10.5,
+    1051.8,
+    40.5
+   ],
+   "point": [
+    1035.5,
+    23.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 2.4,
+   "dist_edge": 0.0,
+   "latency_s": 0.475,
+   "raw": "```json\n[\n\t{\"point_2d\": [809, 29], \"label\": \"printer\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "tb_share",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the share icon",
+   "bbox": [
+    1055.8,
+    10.5,
+    1089.8,
+    40.5
+   ],
+   "point": [
+    1068.8,
+    20.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 6.2,
+   "dist_edge": 0.0,
+   "latency_s": 2.201,
+   "raw": "```json\n[\n\t{\"point_2d\": [835, 26], \"label\": \"share\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "tb_trash",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the trash icon",
+   "bbox": [
+    1093.8,
+    10.5,
+    1127.8,
+    40.5
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 2.502,
+   "raw": "<think>\nThe user wants me to find the element. Let me look at the toolbar",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "tb_gear",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the gear icon to open settings",
+   "bbox": [
+    1131.8,
+    10.5,
+    1165.8,
+    40.5
+   ],
+   "point": [
+    449.3,
+    775.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 1025.4,
+   "dist_edge": 1002.8,
+   "latency_s": 0.609,
+   "raw": "```json\n[\n\t{\"point_2d\": [351, 969], \"label\": \"gear\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "qwen3.5-4b",
+   "id": "tb_publish",
+   "page": "toolbar",
+   "kind": "text",
+   "instruction": "Click the Publish button",
+   "bbox": [
+    1190.8,
+    10.5,
+    1268,
+    40.5
+   ],
+   "point": [
+    1227.5,
+    22.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 3.6,
+   "dist_edge": 0.0,
+   "latency_s": 1.655,
+   "raw": "```json\n[\n\t{\"point_2d\": [959, 28], \"label\": \"publish\"}\n]\n```",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "dlg_close_x",
+   "page": "dialog",
+   "kind": "icon",
+   "instruction": "Click the X to close the dialog",
+   "bbox": [
+    838,
+    262,
+    868,
+    292
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 2.585,
+   "raw": "The element is near the top of the window.",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "dlg_dont_ask",
+   "page": "dialog",
+   "kind": "positional",
+   "instruction": "Click the checkbox next to \"Don't ask me again\"",
+   "bbox": [
+    480,
+    371,
+    496,
+    387
+   ],
+   "point": [
+    489.0,
+    381.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 2.8,
+   "dist_edge": 0.0,
+   "latency_s": 0.62,
+   "raw": "[{\"point_2d\": [382, 477], \"label\": \"checkbox\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "dlg_cancel",
+   "page": "dialog",
+   "kind": "text",
+   "instruction": "Click the Cancel button",
+   "bbox": [
+    660,
+    409,
+    752,
+    443
+   ],
+   "point": [
+    728.3,
+    432.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 23.1,
+   "dist_edge": 0.0,
+   "latency_s": 2.35,
+   "raw": "[{\"point_2d\": [569, 540], \"label\": \"cancel\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "dlg_save",
+   "page": "dialog",
+   "kind": "text",
+   "instruction": "Click the Save button",
+   "bbox": [
+    762,
+    409,
+    854,
+    443
+   ],
+   "point": [
+    789.8,
+    432.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 19.2,
+   "dist_edge": 0.0,
+   "latency_s": 1.265,
+   "raw": "[{\"point_2d\": [617, 540], \"label\": \"save\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "files_grid_view",
+   "page": "files",
+   "kind": "icon",
+   "instruction": "Click the grid view icon (four squares)",
+   "bbox": [
+    1192,
+    10.5,
+    1226,
+    44.5
+   ],
+   "point": [
+    1239.0,
+    317.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 291.7,
+   "dist_edge": 273.4,
+   "latency_s": 1.444,
+   "raw": "[{\"point_2d\": [968, 397], \"label\": \"grid\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "files_photos_nav",
+   "page": "files",
+   "kind": "text",
+   "instruction": "Click Photos in the left sidebar",
+   "bbox": [
+    8,
+    222,
+    228,
+    254
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 0.813,
+   "raw": "The element is near the top of the window.",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "files_name_header",
+   "page": "files",
+   "kind": "text",
+   "instruction": "Click the Name column header to sort by name",
+   "bbox": [
+    290,
+    119,
+    339.3,
+    135
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 0.793,
+   "raw": "I'm sorry, I can't find that element on the screen.",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "files_budget_row",
+   "page": "files",
+   "kind": "text",
+   "instruction": "Click the file named budget-2026.xlsx",
+   "bbox": [
+    282,
+    188.5,
+    744,
+    232.5
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 0.78,
+   "raw": "The element is near the top of the window.",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "files_row3_checkbox",
+   "page": "files",
+   "kind": "positional",
+   "instruction": "Click the checkbox on the third file row",
+   "bbox": [
+    254,
+    246.8,
+    270,
+    262.8
+   ],
+   "point": [
+    1250.6,
+    524.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 1024.6,
+   "dist_edge": 1014.8,
+   "latency_s": 1.311,
+   "raw": "[{\"point_2d\": [977, 655], \"label\": \"checkbox\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "files_last_kebab",
+   "page": "files",
+   "kind": "positional",
+   "instruction": "Click the three-dot more-options button on the last row",
+   "bbox": [
+    1222,
+    503.5,
+    1252,
+    533.5
+   ],
+   "point": [
+    1230.1,
+    509.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 11.3,
+   "dist_edge": 0.0,
+   "latency_s": 2.924,
+   "raw": "[{\"point_2d\": [961, 637], \"label\": \"three-dot\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "grid_fill",
+   "page": "grid",
+   "kind": "icon",
+   "instruction": "Click the paint bucket fill color icon",
+   "bbox": [
+    554,
+    78,
+    582,
+    106
+   ],
+   "point": [
+    568.3,
+    99.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.2,
+   "dist_edge": 0.0,
+   "latency_s": 1.528,
+   "raw": "[{\"point_2d\": [444, 124], \"label\": \"paint\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "grid_col_d",
+   "page": "grid",
+   "kind": "positional",
+   "instruction": "Click the column header for column D",
+   "bbox": [
+    436.5,
+    146.5,
+    556.5,
+    168.5
+   ],
+   "point": [
+    1054.7,
+    172.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 558.4,
+   "dist_edge": 498.2,
+   "latency_s": 1.055,
+   "raw": "[{\"point_2d\": [824, 215], \"label\": \"column\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "grid_c4",
+   "page": "grid",
+   "kind": "positional",
+   "instruction": "Click cell C4",
+   "bbox": [
+    316.5,
+    240.5,
+    436.5,
+    264.5
+   ],
+   "point": [
+    358.4,
+    253.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 18.1,
+   "dist_edge": 0.0,
+   "latency_s": 1.074,
+   "raw": "[{\"point_2d\": [280, 317], \"label\": \"click\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "grid_total",
+   "page": "grid",
+   "kind": "text",
+   "instruction": "Click the cell that says Total",
+   "bbox": [
+    46.5,
+    312.5,
+    196.5,
+    336.5
+   ],
+   "point": [
+    88.3,
+    330.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 33.7,
+   "dist_edge": 0.0,
+   "latency_s": 1.32,
+   "raw": "[{\"point_2d\": [69, 413], \"label\": \"cell\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "grid_add_sheet",
+   "page": "grid",
+   "kind": "icon",
+   "instruction": "Click the plus button to add a new sheet",
+   "bbox": [
+    10,
+    764.5,
+    42,
+    796.5
+   ],
+   "point": [
+    28.2,
+    788.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.8,
+   "dist_edge": 0.0,
+   "latency_s": 1.494,
+   "raw": "[{\"point_2d\": [22, 985], \"label\": \"plus\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "grid_q4_tab",
+   "page": "grid",
+   "kind": "text",
+   "instruction": "Click the Q4 Summary sheet tab",
+   "bbox": [
+    214.1,
+    764,
+    322.7,
+    797
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 0.74,
+   "raw": "The element is near the top of the window.",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "news_menu",
+   "page": "news",
+   "kind": "icon",
+   "instruction": "Click the hamburger menu icon (three horizontal lines)",
+   "bbox": [
+    24,
+    1.5,
+    54,
+    31.5
+   ],
+   "point": [
+    39.7,
+    23.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 6.7,
+   "dist_edge": 0.0,
+   "latency_s": 2.419,
+   "raw": "[{\"point_2d\": [31, 29], \"label\": \"hamburger\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "news_subscribe",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Subscribe button",
+   "bbox": [
+    1011.3,
+    4.5,
+    1186.1,
+    28.5
+   ],
+   "point": [
+    1127.7,
+    11.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 29.5,
+   "dist_edge": 0.0,
+   "latency_s": 0.768,
+   "raw": "[{\"point_2d\": [881, 14], \"label\": \"subscribe\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "news_tech",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Tech link in the top navigation bar",
+   "bbox": [
+    510.7,
+    126,
+    538.2,
+    141
+   ],
+   "point": [
+    518.4,
+    129.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.2,
+   "dist_edge": 0.0,
+   "latency_s": 2.174,
+   "raw": "[{\"point_2d\": [405, 162], \"label\": \"tech\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "news_next",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Next page link",
+   "bbox": [
+    485.4,
+    503.5,
+    537.4,
+    527.5
+   ],
+   "point": [
+    510.7,
+    519.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 3.8,
+   "dist_edge": 0.0,
+   "latency_s": 2.696,
+   "raw": "[{\"point_2d\": [399, 649], \"label\": \"next\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "news_mostread_2",
+   "page": "news",
+   "kind": "positional",
+   "instruction": "Click the second headline in the Most Read list",
+   "bbox": [
+    996,
+    244.4,
+    1256,
+    280.8
+   ],
+   "point": [
+    1077.8,
+    252.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 49.2,
+   "dist_edge": 0.0,
+   "latency_s": 0.654,
+   "raw": "[{\"point_2d\": [842, 316], \"label\": \"second\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "news_privacy",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Privacy Policy link in the footer",
+   "bbox": [
+    766.2,
+    773.5,
+    840.9,
+    787.5
+   ],
+   "point": [
+    782.1,
+    784.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 21.8,
+   "dist_edge": 0.0,
+   "latency_s": 0.565,
+   "raw": "[{\"point_2d\": [611, 980], \"label\": \"privacy\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "pl_library",
+   "page": "player",
+   "kind": "text",
+   "instruction": "Click Your Library in the sidebar",
+   "bbox": [
+    12,
+    96,
+    218,
+    134
+   ],
+   "point": [
+    174.1,
+    117.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 59.1,
+   "dist_edge": 0.0,
+   "latency_s": 0.918,
+   "raw": "[{\"point_2d\": [136, 147], \"label\": \"click\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "pl_song4",
+   "page": "player",
+   "kind": "positional",
+   "instruction": "Click the fourth song in the track list",
+   "bbox": [
+    300,
+    383.5,
+    910,
+    425.5
+   ],
+   "point": [
+    608.0,
+    412.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 8.1,
+   "dist_edge": 0.0,
+   "latency_s": 1.72,
+   "raw": "[{\"point_2d\": [475, 515], \"label\": \"fourth\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "pl_like",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the heart icon to like the current song",
+   "bbox": [
+    192.9,
+    738.5,
+    224.9,
+    770.5
+   ],
+   "point": [
+    209.9,
+    761.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.2,
+   "dist_edge": 0.0,
+   "latency_s": 2.812,
+   "raw": "[{\"point_2d\": [164, 952], \"label\": \"heart\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "pl_shuffle",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the shuffle icon",
+   "bbox": [
+    517,
+    728.5,
+    549,
+    760.5
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 2.584,
+   "raw": "I'm sorry, I can't find that element on the screen.",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "pl_play",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the play button",
+   "bbox": [
+    621,
+    725.5,
+    659,
+    763.5
+   ],
+   "point": [
+    631.0,
+    743.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 9.1,
+   "dist_edge": 0.0,
+   "latency_s": 0.589,
+   "raw": "[{\"point_2d\": [493, 929], \"label\": \"play\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "pl_next",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the skip to next track button",
+   "bbox": [
+    679,
+    728.5,
+    711,
+    760.5
+   ],
+   "point": [
+    687.4,
+    748.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 8.4,
+   "dist_edge": 0.0,
+   "latency_s": 2.438,
+   "raw": "[{\"point_2d\": [537, 935], \"label\": \"skip\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "pl_volume",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the speaker icon to mute",
+   "bbox": [
+    1120,
+    738.5,
+    1152,
+    770.5
+   ],
+   "point": [
+    201.0,
+    570.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 953.0,
+   "dist_edge": 934.3,
+   "latency_s": 2.117,
+   "raw": "[{\"point_2d\": [157, 713], \"label\": \"speaker\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "settings_close",
+   "page": "settings",
+   "kind": "icon",
+   "instruction": "Click the red close button in the window's top-left corner",
+   "bbox": [
+    166,
+    86,
+    178,
+    98
+   ],
+   "point": [
+    175.4,
+    95.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 4.6,
+   "dist_edge": 0.0,
+   "latency_s": 0.971,
+   "raw": "[{\"point_2d\": [137, 119], \"label\": \"red\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "settings_search",
+   "page": "settings",
+   "kind": "text",
+   "instruction": "Click the Search field in the sidebar",
+   "bbox": [
+    160,
+    112,
+    379,
+    140
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 2.701,
+   "raw": "<think>\nThe user wants me to find the element. Let me look at the toolbar",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "settings_bluetooth_nav",
+   "page": "settings",
+   "kind": "text",
+   "instruction": "Click Bluetooth in the sidebar",
+   "bbox": [
+    160,
+    239,
+    379,
+    269
+   ],
+   "point": [
+    291.8,
+    248.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 22.9,
+   "dist_edge": 0.0,
+   "latency_s": 2.236,
+   "raw": "[{\"point_2d\": [228, 311], \"label\": \"click\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "settings_wifi_toggle",
+   "page": "settings",
+   "kind": "positional",
+   "instruction": "Click the toggle next to Wi-Fi",
+   "bbox": [
+    1051,
+    136,
+    1089,
+    158
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 1.282,
+   "raw": "<think>\nThe user wants me to find the element. Let me look at the toolbar",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "settings_details",
+   "page": "settings",
+   "kind": "text",
+   "instruction": "Click the Details… button for the connected network",
+   "bbox": [
+    1013.1,
+    188.5,
+    1089,
+    212.5
+   ],
+   "point": [
+    1043.2,
+    204.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 8.6,
+   "dist_edge": 0.0,
+   "latency_s": 0.451,
+   "raw": "[{\"point_2d\": [815, 255], \"label\": \"details…\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "settings_ask_join_toggle",
+   "page": "settings",
+   "kind": "positional",
+   "instruction": "Click the toggle for \"Ask to join networks\"",
+   "bbox": [
+    1051,
+    440,
+    1089,
+    462
+   ],
+   "point": [
+    1068.8,
+    444.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 6.3,
+   "dist_edge": 0.0,
+   "latency_s": 1.262,
+   "raw": "[{\"point_2d\": [835, 556], \"label\": \"toggle\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "su_signin",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the Sign in link",
+   "bbox": [
+    799.5,
+    156.5,
+    844.9,
+    173.5
+   ],
+   "point": [
+    823.0,
+    160.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 4.3,
+   "dist_edge": 0.0,
+   "latency_s": 2.961,
+   "raw": "[{\"point_2d\": [643, 201], \"label\": \"sign\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "su_email",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the email field",
+   "bbox": [
+    680,
+    293.5,
+    1120,
+    333.5
+   ],
+   "point": [
+    1239.0,
+    88.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 407.2,
+   "dist_edge": 237.5,
+   "latency_s": 1.09,
+   "raw": "[{\"point_2d\": [968, 110], \"label\": \"email\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "su_password",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the Password field",
+   "bbox": [
+    680,
+    368.5,
+    1120,
+    408.5
+   ],
+   "point": [
+    974.1,
+    383.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 74.3,
+   "dist_edge": 0.0,
+   "latency_s": 0.737,
+   "raw": "[{\"point_2d\": [761, 479], \"label\": \"password\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "su_eye",
+   "page": "signup",
+   "kind": "icon",
+   "instruction": "Click the eye icon to show the password",
+   "bbox": [
+    1084,
+    373.5,
+    1114,
+    403.5
+   ],
+   "point": [
+    1105.9,
+    394.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 9.1,
+   "dist_edge": 0.0,
+   "latency_s": 1.072,
+   "raw": "[{\"point_2d\": [864, 493], \"label\": \"eye\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "su_terms",
+   "page": "signup",
+   "kind": "positional",
+   "instruction": "Click the checkbox to agree to the Terms of Service",
+   "bbox": [
+    680,
+    517.5,
+    698,
+    535.5
+   ],
+   "point": [
+    693.8,
+    527.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 4.8,
+   "dist_edge": 0.0,
+   "latency_s": 2.221,
+   "raw": "[{\"point_2d\": [542, 659], \"label\": \"checkbox\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "su_create",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the Create account button",
+   "bbox": [
+    680,
+    553.5,
+    1120,
+    595.5
+   ],
+   "point": [
+    783.4,
+    579.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 116.7,
+   "dist_edge": 0.0,
+   "latency_s": 1.506,
+   "raw": "[{\"point_2d\": [612, 724], \"label\": \"create\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "tb_new",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the plus icon to create a new note",
+   "bbox": [
+    50,
+    10.5,
+    84,
+    40.5
+   ],
+   "point": [
+    75.5,
+    28.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 8.9,
+   "dist_edge": 0.0,
+   "latency_s": 2.484,
+   "raw": "[{\"point_2d\": [59, 35], \"label\": \"plus\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "tb_undo",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the undo arrow",
+   "bbox": [
+    109,
+    10.5,
+    143,
+    40.5
+   ],
+   "point": [
+    133.1,
+    17.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 10.6,
+   "dist_edge": 0.0,
+   "latency_s": 2.643,
+   "raw": "[{\"point_2d\": [104, 22], \"label\": \"undo\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "tb_search",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the magnifying glass search icon",
+   "bbox": [
+    941.8,
+    10.5,
+    975.8,
+    40.5
+   ],
+   "point": [
+    954.9,
+    26.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 4.0,
+   "dist_edge": 0.0,
+   "latency_s": 2.809,
+   "raw": "[{\"point_2d\": [746, 33], \"label\": \"magnifying\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "tb_star",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the star icon to favorite this note",
+   "bbox": [
+    979.8,
+    10.5,
+    1013.8,
+    40.5
+   ],
+   "point": [
+    989.4,
+    25.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.4,
+   "dist_edge": 0.0,
+   "latency_s": 1.02,
+   "raw": "[{\"point_2d\": [773, 32], \"label\": \"star\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "tb_print",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the printer icon",
+   "bbox": [
+    1017.8,
+    10.5,
+    1051.8,
+    40.5
+   ],
+   "point": [
+    1027.8,
+    17.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 10.5,
+   "dist_edge": 0.0,
+   "latency_s": 0.925,
+   "raw": "[{\"point_2d\": [803, 22], \"label\": \"printer\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "tb_share",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the share icon",
+   "bbox": [
+    1055.8,
+    10.5,
+    1089.8,
+    40.5
+   ],
+   "point": [
+    1068.8,
+    30.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 6.3,
+   "dist_edge": 0.0,
+   "latency_s": 1.154,
+   "raw": "[{\"point_2d\": [835, 38], \"label\": \"share\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "tb_trash",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the trash icon",
+   "bbox": [
+    1093.8,
+    10.5,
+    1127.8,
+    40.5
+   ],
+   "point": [
+    1104.6,
+    22.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 6.9,
+   "dist_edge": 0.0,
+   "latency_s": 0.447,
+   "raw": "[{\"point_2d\": [863, 28], \"label\": \"trash\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "tb_gear",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the gear icon to open settings",
+   "bbox": [
+    1131.8,
+    10.5,
+    1165.8,
+    40.5
+   ],
+   "point": [
+    1139.2,
+    29.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 10.4,
+   "dist_edge": 0.0,
+   "latency_s": 1.833,
+   "raw": "[{\"point_2d\": [890, 37], \"label\": \"gear\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-vl-2b",
+   "id": "tb_publish",
+   "page": "toolbar",
+   "kind": "text",
+   "instruction": "Click the Publish button",
+   "bbox": [
+    1190.8,
+    10.5,
+    1268,
+    40.5
+   ],
+   "point": [
+    1228.8,
+    33.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 8.1,
+   "dist_edge": 0.0,
+   "latency_s": 0.676,
+   "raw": "[{\"point_2d\": [960, 42], \"label\": \"publish\"}]",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "dlg_close_x",
+   "page": "dialog",
+   "kind": "icon",
+   "instruction": "Click the X to close the dialog",
+   "bbox": [
+    838,
+    262,
+    868,
+    292
+   ],
+   "point": [
+    554.2,
+    396.0
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 321.6,
+   "dist_edge": 302.2,
+   "latency_s": 2.57,
+   "raw": "<think>\nThe target is the x. I will click its centre.\n</think>\n{\"x\": 433, \"y\": 495}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "dlg_dont_ask",
+   "page": "dialog",
+   "kind": "positional",
+   "instruction": "Click the checkbox next to \"Don't ask me again\"",
+   "bbox": [
+    480,
+    371,
+    496,
+    387
+   ],
+   "point": [
+    487.7,
+    380.8
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 1.8,
+   "dist_edge": 0.0,
+   "latency_s": 2.954,
+   "raw": "<think>\nThe target is the checkbox. I will click its centre.\n</think>\n{\"x\": 381, \"y\": 476}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "dlg_cancel",
+   "page": "dialog",
+   "kind": "text",
+   "instruction": "Click the Cancel button",
+   "bbox": [
+    660,
+    409,
+    752,
+    443
+   ],
+   "point": [
+    724.5,
+    430.4
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 19.0,
+   "dist_edge": 0.0,
+   "latency_s": 2.054,
+   "raw": "<think>\nThe target is the cancel. I will click its centre.\n</think>\n{\"x\": 566, \"y\": 538}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "dlg_save",
+   "page": "dialog",
+   "kind": "text",
+   "instruction": "Click the Save button",
+   "bbox": [
+    762,
+    409,
+    854,
+    443
+   ],
+   "point": [
+    800.0,
+    416.8
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 12.2,
+   "dist_edge": 0.0,
+   "latency_s": 0.738,
+   "raw": "<think>\nThe target is the save. I will click its centre.\n</think>\n{\"x\": 625, \"y\": 521}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "files_grid_view",
+   "page": "files",
+   "kind": "icon",
+   "instruction": "Click the grid view icon (four squares)",
+   "bbox": [
+    1192,
+    10.5,
+    1226,
+    44.5
+   ],
+   "point": [
+    1213.4,
+    22.4
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 6.8,
+   "dist_edge": 0.0,
+   "latency_s": 0.824,
+   "raw": "<think>\nThe target is the grid. I will click its centre.\n</think>\n{\"x\": 948, \"y\": 28}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "files_photos_nav",
+   "page": "files",
+   "kind": "text",
+   "instruction": "Click Photos in the left sidebar",
+   "bbox": [
+    8,
+    222,
+    228,
+    254
+   ],
+   "point": [
+    162.6,
+    244.8
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 45.1,
+   "dist_edge": 0.0,
+   "latency_s": 2.143,
+   "raw": "<think>\nThe target is the click. I will click its centre.\n</think>\n{\"x\": 127, \"y\": 306}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "files_name_header",
+   "page": "files",
+   "kind": "text",
+   "instruction": "Click the Name column header to sort by name",
+   "bbox": [
+    290,
+    119,
+    339.3,
+    135
+   ],
+   "point": [
+    307.2,
+    124.8
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.8,
+   "dist_edge": 0.0,
+   "latency_s": 1.595,
+   "raw": "<think>\nThe target is the name. I will click its centre.\n</think>\n{\"x\": 240, \"y\": 156}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "files_budget_row",
+   "page": "files",
+   "kind": "text",
+   "instruction": "Click the file named budget-2026.xlsx",
+   "bbox": [
+    282,
+    188.5,
+    744,
+    232.5
+   ],
+   "point": [
+    497.9,
+    204.0
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 16.4,
+   "dist_edge": 0.0,
+   "latency_s": 2.901,
+   "raw": "<think>\nThe target is the file. I will click its centre.\n</think>\n{\"x\": 389, \"y\": 255}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "files_row3_checkbox",
+   "page": "files",
+   "kind": "positional",
+   "instruction": "Click the checkbox on the third file row",
+   "bbox": [
+    254,
+    246.8,
+    270,
+    262.8
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 1.241,
+   "raw": "The element is near the top of the window.",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "files_last_kebab",
+   "page": "files",
+   "kind": "positional",
+   "instruction": "Click the three-dot more-options button on the last row",
+   "bbox": [
+    1222,
+    503.5,
+    1252,
+    533.5
+   ],
+   "point": [
+    1244.2,
+    513.6
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 8.7,
+   "dist_edge": 0.0,
+   "latency_s": 0.876,
+   "raw": "<think>\nThe target is the three-dot. I will click its centre.\n</think>\n{\"x\": 972, \"y\": 642}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "grid_fill",
+   "page": "grid",
+   "kind": "icon",
+   "instruction": "Click the paint bucket fill color icon",
+   "bbox": [
+    554,
+    78,
+    582,
+    106
+   ],
+   "point": [
+    560.6,
+    88.0
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 8.4,
+   "dist_edge": 0.0,
+   "latency_s": 2.106,
+   "raw": "<think>\nThe target is the paint. I will click its centre.\n</think>\n{\"x\": 438, \"y\": 110}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "grid_col_d",
+   "page": "grid",
+   "kind": "positional",
+   "instruction": "Click the column header for column D",
+   "bbox": [
+    436.5,
+    146.5,
+    556.5,
+    168.5
+   ],
+   "point": [
+    515.8,
+    152.0
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 20.1,
+   "dist_edge": 0.0,
+   "latency_s": 2.524,
+   "raw": "<think>\nThe target is the column. I will click its centre.\n</think>\n{\"x\": 403, \"y\": 190}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "grid_c4",
+   "page": "grid",
+   "kind": "positional",
+   "instruction": "Click cell C4",
+   "bbox": [
+    316.5,
+    240.5,
+    436.5,
+    264.5
+   ],
+   "point": [
+    382.7,
+    251.2
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 6.4,
+   "dist_edge": 0.0,
+   "latency_s": 1.179,
+   "raw": "<think>\nThe target is the click. I will click its centre.\n</think>\n{\"x\": 299, \"y\": 314}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "grid_total",
+   "page": "grid",
+   "kind": "text",
+   "instruction": "Click the cell that says Total",
+   "bbox": [
+    46.5,
+    312.5,
+    196.5,
+    336.5
+   ],
+   "point": [
+    84.5,
+    331.2
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 37.6,
+   "dist_edge": 0.0,
+   "latency_s": 2.618,
+   "raw": "<think>\nThe target is the cell. I will click its centre.\n</think>\n{\"x\": 66, \"y\": 414}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "grid_add_sheet",
+   "page": "grid",
+   "kind": "icon",
+   "instruction": "Click the plus button to add a new sheet",
+   "bbox": [
+    10,
+    764.5,
+    42,
+    796.5
+   ],
+   "point": [
+    33.3,
+    785.6
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 8.9,
+   "dist_edge": 0.0,
+   "latency_s": 1.951,
+   "raw": "<think>\nThe target is the plus. I will click its centre.\n</think>\n{\"x\": 26, \"y\": 982}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "grid_q4_tab",
+   "page": "grid",
+   "kind": "text",
+   "instruction": "Click the Q4 Summary sheet tab",
+   "bbox": [
+    214.1,
+    764,
+    322.7,
+    797
+   ],
+   "point": [
+    920.3,
+    395.2
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 757.3,
+   "dist_edge": 702.3,
+   "latency_s": 1.139,
+   "raw": "<think>\nThe target is the q4. I will click its centre.\n</think>\n{\"x\": 719, \"y\": 494}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "news_menu",
+   "page": "news",
+   "kind": "icon",
+   "instruction": "Click the hamburger menu icon (three horizontal lines)",
+   "bbox": [
+    24,
+    1.5,
+    54,
+    31.5
+   ],
+   "point": [
+    32.0,
+    22.4
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 9.2,
+   "dist_edge": 0.0,
+   "latency_s": 2.259,
+   "raw": "<think>\nThe target is the hamburger. I will click its centre.\n</think>\n{\"x\": 25, \"y\": 28}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "news_subscribe",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Subscribe button",
+   "bbox": [
+    1011.3,
+    4.5,
+    1186.1,
+    28.5
+   ],
+   "point": [
+    1091.8,
+    19.2
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.4,
+   "dist_edge": 0.0,
+   "latency_s": 1.714,
+   "raw": "<think>\nThe target is the subscribe. I will click its centre.\n</think>\n{\"x\": 853, \"y\": 24}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "news_tech",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Tech link in the top navigation bar",
+   "bbox": [
+    510.7,
+    126,
+    538.2,
+    141
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 1.878,
+   "raw": "The element is near the top of the window.",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "news_next",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Next page link",
+   "bbox": [
+    485.4,
+    503.5,
+    537.4,
+    527.5
+   ],
+   "point": [
+    25.6,
+    547.2
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 486.8,
+   "dist_edge": 460.2,
+   "latency_s": 2.475,
+   "raw": "<think>\nThe target is the next. I will click its centre.\n</think>\n{\"x\": 20, \"y\": 684}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "news_mostread_2",
+   "page": "news",
+   "kind": "positional",
+   "instruction": "Click the second headline in the Most Read list",
+   "bbox": [
+    996,
+    244.4,
+    1256,
+    280.8
+   ],
+   "point": [
+    1219.8,
+    512.8
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 267.2,
+   "dist_edge": 232.0,
+   "latency_s": 0.621,
+   "raw": "<think>\nThe target is the second. I will click its centre.\n</think>\n{\"x\": 953, \"y\": 641}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "news_privacy",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Privacy Policy link in the footer",
+   "bbox": [
+    766.2,
+    773.5,
+    840.9,
+    787.5
+   ],
+   "point": [
+    810.2,
+    784.0
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.6,
+   "dist_edge": 0.0,
+   "latency_s": 1.379,
+   "raw": "<think>\nThe target is the privacy. I will click its centre.\n</think>\n{\"x\": 633, \"y\": 980}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "pl_library",
+   "page": "player",
+   "kind": "text",
+   "instruction": "Click Your Library in the sidebar",
+   "bbox": [
+    12,
+    96,
+    218,
+    134
+   ],
+   "point": [
+    58.9,
+    104.0
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 57.2,
+   "dist_edge": 0.0,
+   "latency_s": 1.782,
+   "raw": "<think>\nThe target is the click. I will click its centre.\n</think>\n{\"x\": 46, \"y\": 130}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "pl_song4",
+   "page": "player",
+   "kind": "positional",
+   "instruction": "Click the fourth song in the track list",
+   "bbox": [
+    300,
+    383.5,
+    910,
+    425.5
+   ],
+   "point": [
+    518.4,
+    403.2
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 86.6,
+   "dist_edge": 0.0,
+   "latency_s": 0.582,
+   "raw": "<think>\nThe target is the fourth. I will click its centre.\n</think>\n{\"x\": 405, \"y\": 504}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "pl_like",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the heart icon to like the current song",
+   "bbox": [
+    192.9,
+    738.5,
+    224.9,
+    770.5
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 0.639,
+   "raw": "The element is near the top of the window.",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "pl_shuffle",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the shuffle icon",
+   "bbox": [
+    517,
+    728.5,
+    549,
+    760.5
+   ],
+   "point": [
+    537.6,
+    744.0
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 4.6,
+   "dist_edge": 0.0,
+   "latency_s": 2.504,
+   "raw": "<think>\nThe target is the shuffle. I will click its centre.\n</think>\n{\"x\": 420, \"y\": 930}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "pl_play",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the play button",
+   "bbox": [
+    621,
+    725.5,
+    659,
+    763.5
+   ],
+   "point": [
+    303.4,
+    602.4
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 365.4,
+   "dist_edge": 340.7,
+   "latency_s": 1.0,
+   "raw": "<think>\nThe target is the play. I will click its centre.\n</think>\n{\"x\": 237, \"y\": 753}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "pl_next",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the skip to next track button",
+   "bbox": [
+    679,
+    728.5,
+    711,
+    760.5
+   ],
+   "point": [
+    693.8,
+    751.2
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 6.8,
+   "dist_edge": 0.0,
+   "latency_s": 0.6,
+   "raw": "<think>\nThe target is the skip. I will click its centre.\n</think>\n{\"x\": 542, \"y\": 939}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "pl_volume",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the speaker icon to mute",
+   "bbox": [
+    1120,
+    738.5,
+    1152,
+    770.5
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 2.394,
+   "raw": "<think>\nThe user wants me to find the element. Let me look at the toolbar",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "settings_close",
+   "page": "settings",
+   "kind": "icon",
+   "instruction": "Click the red close button in the window's top-left corner",
+   "bbox": [
+    166,
+    86,
+    178,
+    98
+   ],
+   "point": [
+    172.8,
+    88.8
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 3.3,
+   "dist_edge": 0.0,
+   "latency_s": 0.783,
+   "raw": "<think>\nThe target is the red. I will click its centre.\n</think>\n{\"x\": 135, \"y\": 111}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "settings_search",
+   "page": "settings",
+   "kind": "text",
+   "instruction": "Click the Search field in the sidebar",
+   "bbox": [
+    160,
+    112,
+    379,
+    140
+   ],
+   "point": [
+    302.1,
+    122.4
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 32.8,
+   "dist_edge": 0.0,
+   "latency_s": 1.876,
+   "raw": "<think>\nThe target is the search. I will click its centre.\n</think>\n{\"x\": 236, \"y\": 153}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "settings_bluetooth_nav",
+   "page": "settings",
+   "kind": "text",
+   "instruction": "Click Bluetooth in the sidebar",
+   "bbox": [
+    160,
+    239,
+    379,
+    269
+   ],
+   "point": [
+    211.2,
+    249.6
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 58.5,
+   "dist_edge": 0.0,
+   "latency_s": 2.147,
+   "raw": "<think>\nThe target is the click. I will click its centre.\n</think>\n{\"x\": 165, \"y\": 312}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "settings_wifi_toggle",
+   "page": "settings",
+   "kind": "positional",
+   "instruction": "Click the toggle next to Wi-Fi",
+   "bbox": [
+    1051,
+    136,
+    1089,
+    158
+   ],
+   "point": [
+    1073.9,
+    144.0
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 4.9,
+   "dist_edge": 0.0,
+   "latency_s": 1.743,
+   "raw": "<think>\nThe target is the toggle. I will click its centre.\n</think>\n{\"x\": 839, \"y\": 180}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "settings_details",
+   "page": "settings",
+   "kind": "text",
+   "instruction": "Click the Details… button for the connected network",
+   "bbox": [
+    1013.1,
+    188.5,
+    1089,
+    212.5
+   ],
+   "point": [
+    1049.6,
+    195.2
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 5.5,
+   "dist_edge": 0.0,
+   "latency_s": 2.724,
+   "raw": "<think>\nThe target is the details…. I will click its centre.\n</think>\n{\"x\": 820, \"y\": 244}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "settings_ask_join_toggle",
+   "page": "settings",
+   "kind": "positional",
+   "instruction": "Click the toggle for \"Ask to join networks\"",
+   "bbox": [
+    1051,
+    440,
+    1089,
+    462
+   ],
+   "point": [
+    1080.3,
+    456.8
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 11.8,
+   "dist_edge": 0.0,
+   "latency_s": 0.446,
+   "raw": "<think>\nThe target is the toggle. I will click its centre.\n</think>\n{\"x\": 844, \"y\": 571}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "su_signin",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the Sign in link",
+   "bbox": [
+    799.5,
+    156.5,
+    844.9,
+    173.5
+   ],
+   "point": [
+    830.7,
+    169.6
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 9.7,
+   "dist_edge": 0.0,
+   "latency_s": 1.569,
+   "raw": "<think>\nThe target is the sign. I will click its centre.\n</think>\n{\"x\": 649, \"y\": 212}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "su_email",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the email field",
+   "bbox": [
+    680,
+    293.5,
+    1120,
+    333.5
+   ],
+   "point": [
+    823.0,
+    324.0
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 77.7,
+   "dist_edge": 0.0,
+   "latency_s": 0.948,
+   "raw": "<think>\nThe target is the email. I will click its centre.\n</think>\n{\"x\": 643, \"y\": 405}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "su_password",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the Password field",
+   "bbox": [
+    680,
+    368.5,
+    1120,
+    408.5
+   ],
+   "point": [
+    805.1,
+    388.8
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 94.9,
+   "dist_edge": 0.0,
+   "latency_s": 2.877,
+   "raw": "<think>\nThe target is the password. I will click its centre.\n</think>\n{\"x\": 629, \"y\": 486}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "su_eye",
+   "page": "signup",
+   "kind": "icon",
+   "instruction": "Click the eye icon to show the password",
+   "bbox": [
+    1084,
+    373.5,
+    1114,
+    403.5
+   ],
+   "point": [
+    1104.6,
+    388.8
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 5.6,
+   "dist_edge": 0.0,
+   "latency_s": 2.706,
+   "raw": "<think>\nThe target is the eye. I will click its centre.\n</think>\n{\"x\": 863, \"y\": 486}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "su_terms",
+   "page": "signup",
+   "kind": "positional",
+   "instruction": "Click the checkbox to agree to the Terms of Service",
+   "bbox": [
+    680,
+    517.5,
+    698,
+    535.5
+   ],
+   "point": [
+    298.2,
+    714.4
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 433.6,
+   "dist_edge": 421.6,
+   "latency_s": 1.664,
+   "raw": "<think>\nThe target is the checkbox. I will click its centre.\n</think>\n{\"x\": 233, \"y\": 893}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "su_create",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the Create account button",
+   "bbox": [
+    680,
+    553.5,
+    1120,
+    595.5
+   ],
+   "point": [
+    769.3,
+    574.4
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 130.7,
+   "dist_edge": 0.0,
+   "latency_s": 1.572,
+   "raw": "<think>\nThe target is the create. I will click its centre.\n</think>\n{\"x\": 601, \"y\": 718}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "tb_new",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the plus icon to create a new note",
+   "bbox": [
+    50,
+    10.5,
+    84,
+    40.5
+   ],
+   "point": [
+    60.2,
+    22.4
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.5,
+   "dist_edge": 0.0,
+   "latency_s": 1.222,
+   "raw": "<think>\nThe target is the plus. I will click its centre.\n</think>\n{\"x\": 47, \"y\": 28}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "tb_undo",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the undo arrow",
+   "bbox": [
+    109,
+    10.5,
+    143,
+    40.5
+   ],
+   "point": [
+    7.7,
+    598.4
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 585.0,
+   "dist_edge": 567.0,
+   "latency_s": 2.582,
+   "raw": "<think>\nThe target is the undo. I will click its centre.\n</think>\n{\"x\": 6, \"y\": 748}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "tb_search",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the magnifying glass search icon",
+   "bbox": [
+    941.8,
+    10.5,
+    975.8,
+    40.5
+   ],
+   "point": [
+    967.7,
+    29.6
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 9.8,
+   "dist_edge": 0.0,
+   "latency_s": 2.744,
+   "raw": "<think>\nThe target is the magnifying. I will click its centre.\n</think>\n{\"x\": 756, \"y\": 37}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "tb_star",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the star icon to favorite this note",
+   "bbox": [
+    979.8,
+    10.5,
+    1013.8,
+    40.5
+   ],
+   "point": [
+    994.6,
+    23.2
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 3.2,
+   "dist_edge": 0.0,
+   "latency_s": 2.997,
+   "raw": "<think>\nThe target is the star. I will click its centre.\n</think>\n{\"x\": 777, \"y\": 29}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "tb_print",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the printer icon",
+   "bbox": [
+    1017.8,
+    10.5,
+    1051.8,
+    40.5
+   ],
+   "point": [
+    1031.7,
+    24.0
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 3.5,
+   "dist_edge": 0.0,
+   "latency_s": 1.115,
+   "raw": "<think>\nThe target is the printer. I will click its centre.\n</think>\n{\"x\": 806, \"y\": 30}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "tb_share",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the share icon",
+   "bbox": [
+    1055.8,
+    10.5,
+    1089.8,
+    40.5
+   ],
+   "point": [
+    1065.0,
+    31.2
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 9.7,
+   "dist_edge": 0.0,
+   "latency_s": 1.143,
+   "raw": "<think>\nThe target is the share. I will click its centre.\n</think>\n{\"x\": 832, \"y\": 39}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "tb_trash",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the trash icon",
+   "bbox": [
+    1093.8,
+    10.5,
+    1127.8,
+    40.5
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 2.925,
+   "raw": "I'm sorry, I can't find that element on the screen.",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "tb_gear",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the gear icon to open settings",
+   "bbox": [
+    1131.8,
+    10.5,
+    1165.8,
+    40.5
+   ],
+   "point": [
+    1145.6,
+    30.4
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 5.9,
+   "dist_edge": 0.0,
+   "latency_s": 2.441,
+   "raw": "<think>\nThe target is the gear. I will click its centre.\n</think>\n{\"x\": 895, \"y\": 38}",
+   "error": null
+  },
+  {
+   "model": "holo2-4b",
+   "id": "tb_publish",
+   "page": "toolbar",
+   "kind": "text",
+   "instruction": "Click the Publish button",
+   "bbox": [
+    1190.8,
+    10.5,
+    1268,
+    40.5
+   ],
+   "point": [
+    1207.0,
+    30.4
+   ],
+   "parse_format": "json:x/y",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 22.9,
+   "dist_edge": 0.0,
+   "latency_s": 1.44,
+   "raw": "<think>\nThe target is the publish. I will click its centre.\n</think>\n{\"x\": 943, \"y\": 38}",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "dlg_close_x",
+   "page": "dialog",
+   "kind": "icon",
+   "instruction": "Click the X to close the dialog",
+   "bbox": [
+    838,
+    262,
+    868,
+    292
+   ],
+   "point": [
+    709.1,
+    165.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 182.0,
+   "dist_edge": 160.9,
+   "latency_s": 0.609,
+   "raw": "Here is the point:\n[{\"point_2d\": [554, 207], \"label\": \"x\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "dlg_dont_ask",
+   "page": "dialog",
+   "kind": "positional",
+   "instruction": "Click the checkbox next to \"Don't ask me again\"",
+   "bbox": [
+    480,
+    371,
+    496,
+    387
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 1.572,
+   "raw": "<think>\nThe user wants me to find the element. Let me look at the toolbar",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "dlg_cancel",
+   "page": "dialog",
+   "kind": "text",
+   "instruction": "Click the Cancel button",
+   "bbox": [
+    660,
+    409,
+    752,
+    443
+   ],
+   "point": [
+    823.0,
+    231.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 227.3,
+   "dist_edge": 191.5,
+   "latency_s": 0.527,
+   "raw": "Here is the point:\n[{\"point_2d\": [643, 289], \"label\": \"cancel\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "dlg_save",
+   "page": "dialog",
+   "kind": "text",
+   "instruction": "Click the Save button",
+   "bbox": [
+    762,
+    409,
+    854,
+    443
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 0.844,
+   "raw": "I'm sorry, I can't find that element on the screen.",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "files_grid_view",
+   "page": "files",
+   "kind": "icon",
+   "instruction": "Click the grid view icon (four squares)",
+   "bbox": [
+    1192,
+    10.5,
+    1226,
+    44.5
+   ],
+   "point": [
+    1204.5,
+    22.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 6.8,
+   "dist_edge": 0.0,
+   "latency_s": 2.321,
+   "raw": "Here is the point:\n[{\"point_2d\": [941, 28], \"label\": \"grid\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "files_photos_nav",
+   "page": "files",
+   "kind": "text",
+   "instruction": "Click Photos in the left sidebar",
+   "bbox": [
+    8,
+    222,
+    228,
+    254
+   ],
+   "point": [
+    106.2,
+    232.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 12.9,
+   "dist_edge": 0.0,
+   "latency_s": 1.656,
+   "raw": "Here is the point:\n[{\"point_2d\": [83, 291], \"label\": \"click\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "files_name_header",
+   "page": "files",
+   "kind": "text",
+   "instruction": "Click the Name column header to sort by name",
+   "bbox": [
+    290,
+    119,
+    339.3,
+    135
+   ],
+   "point": [
+    303.4,
+    128.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 11.3,
+   "dist_edge": 0.0,
+   "latency_s": 0.595,
+   "raw": "Here is the point:\n[{\"point_2d\": [237, 160], \"label\": \"name\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "files_budget_row",
+   "page": "files",
+   "kind": "text",
+   "instruction": "Click the file named budget-2026.xlsx",
+   "bbox": [
+    282,
+    188.5,
+    744,
+    232.5
+   ],
+   "point": [
+    599.0,
+    212.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 86.1,
+   "dist_edge": 0.0,
+   "latency_s": 1.578,
+   "raw": "Here is the point:\n[{\"point_2d\": [468, 265], \"label\": \"file\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "files_row3_checkbox",
+   "page": "files",
+   "kind": "positional",
+   "instruction": "Click the checkbox on the third file row",
+   "bbox": [
+    254,
+    246.8,
+    270,
+    262.8
+   ],
+   "point": [
+    265.0,
+    254.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 3.0,
+   "dist_edge": 0.0,
+   "latency_s": 1.824,
+   "raw": "Here is the point:\n[{\"point_2d\": [207, 318], \"label\": \"checkbox\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "files_last_kebab",
+   "page": "files",
+   "kind": "positional",
+   "instruction": "Click the three-dot more-options button on the last row",
+   "bbox": [
+    1222,
+    503.5,
+    1252,
+    533.5
+   ],
+   "point": [
+    1231.4,
+    519.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 5.7,
+   "dist_edge": 0.0,
+   "latency_s": 1.23,
+   "raw": "Here is the point:\n[{\"point_2d\": [962, 649], \"label\": \"three-dot\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "grid_fill",
+   "page": "grid",
+   "kind": "icon",
+   "instruction": "Click the paint bucket fill color icon",
+   "bbox": [
+    554,
+    78,
+    582,
+    106
+   ],
+   "point": [
+    573.4,
+    87.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.3,
+   "dist_edge": 0.0,
+   "latency_s": 0.452,
+   "raw": "Here is the point:\n[{\"point_2d\": [448, 109], \"label\": \"paint\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "grid_col_d",
+   "page": "grid",
+   "kind": "positional",
+   "instruction": "Click the column header for column D",
+   "bbox": [
+    436.5,
+    146.5,
+    556.5,
+    168.5
+   ],
+   "point": [
+    491.5,
+    594.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 436.9,
+   "dist_edge": 425.9,
+   "latency_s": 0.946,
+   "raw": "Here is the point:\n[{\"point_2d\": [384, 743], \"label\": \"column\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "grid_c4",
+   "page": "grid",
+   "kind": "positional",
+   "instruction": "Click cell C4",
+   "bbox": [
+    316.5,
+    240.5,
+    436.5,
+    264.5
+   ],
+   "point": [
+    394.2,
+    252.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 17.7,
+   "dist_edge": 0.0,
+   "latency_s": 1.893,
+   "raw": "Here is the point:\n[{\"point_2d\": [308, 316], \"label\": \"click\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "grid_total",
+   "page": "grid",
+   "kind": "text",
+   "instruction": "Click the cell that says Total",
+   "bbox": [
+    46.5,
+    312.5,
+    196.5,
+    336.5
+   ],
+   "point": [
+    138.2,
+    324.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 16.7,
+   "dist_edge": 0.0,
+   "latency_s": 2.455,
+   "raw": "Here is the point:\n[{\"point_2d\": [108, 406], \"label\": \"cell\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "grid_add_sheet",
+   "page": "grid",
+   "kind": "icon",
+   "instruction": "Click the plus button to add a new sheet",
+   "bbox": [
+    10,
+    764.5,
+    42,
+    796.5
+   ],
+   "point": [
+    122.9,
+    713.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 117.7,
+   "dist_edge": 95.6,
+   "latency_s": 1.4,
+   "raw": "Here is the point:\n[{\"point_2d\": [96, 892], \"label\": \"plus\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "grid_q4_tab",
+   "page": "grid",
+   "kind": "text",
+   "instruction": "Click the Q4 Summary sheet tab",
+   "bbox": [
+    214.1,
+    764,
+    322.7,
+    797
+   ],
+   "point": [
+    263.7,
+    776.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 6.0,
+   "dist_edge": 0.0,
+   "latency_s": 2.517,
+   "raw": "Here is the point:\n[{\"point_2d\": [206, 971], \"label\": \"q4\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "news_menu",
+   "page": "news",
+   "kind": "icon",
+   "instruction": "Click the hamburger menu icon (three horizontal lines)",
+   "bbox": [
+    24,
+    1.5,
+    54,
+    31.5
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 0.484,
+   "raw": "I'm sorry, I can't find that element on the screen.",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "news_subscribe",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Subscribe button",
+   "bbox": [
+    1011.3,
+    4.5,
+    1186.1,
+    28.5
+   ],
+   "point": [
+    1143.0,
+    379.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 365.4,
+   "dist_edge": 350.7,
+   "latency_s": 1.927,
+   "raw": "Here is the point:\n[{\"point_2d\": [893, 474], \"label\": \"subscribe\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "news_tech",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Tech link in the top navigation bar",
+   "bbox": [
+    510.7,
+    126,
+    538.2,
+    141
+   ],
+   "point": [
+    522.2,
+    137.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 4.7,
+   "dist_edge": 0.0,
+   "latency_s": 2.547,
+   "raw": "Here is the point:\n[{\"point_2d\": [408, 172], \"label\": \"tech\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "news_next",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Next page link",
+   "bbox": [
+    485.4,
+    503.5,
+    537.4,
+    527.5
+   ],
+   "point": [
+    1240.3,
+    201.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 793.6,
+   "dist_edge": 765.0,
+   "latency_s": 0.684,
+   "raw": "Here is the point:\n[{\"point_2d\": [969, 252], \"label\": \"next\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "news_mostread_2",
+   "page": "news",
+   "kind": "positional",
+   "instruction": "Click the second headline in the Most Read list",
+   "bbox": [
+    996,
+    244.4,
+    1256,
+    280.8
+   ],
+   "point": [
+    1129.0,
+    266.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 4.8,
+   "dist_edge": 0.0,
+   "latency_s": 2.848,
+   "raw": "Here is the point:\n[{\"point_2d\": [882, 333], \"label\": \"second\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "news_privacy",
+   "page": "news",
+   "kind": "text",
+   "instruction": "Click the Privacy Policy link in the footer",
+   "bbox": [
+    766.2,
+    773.5,
+    840.9,
+    787.5
+   ],
+   "point": [
+    826.9,
+    608.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 173.3,
+   "dist_edge": 164.7,
+   "latency_s": 1.589,
+   "raw": "Here is the point:\n[{\"point_2d\": [646, 761], \"label\": \"privacy\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "pl_library",
+   "page": "player",
+   "kind": "text",
+   "instruction": "Click Your Library in the sidebar",
+   "bbox": [
+    12,
+    96,
+    218,
+    134
+   ],
+   "point": [
+    57.6,
+    121.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 57.8,
+   "dist_edge": 0.0,
+   "latency_s": 1.005,
+   "raw": "Here is the point:\n[{\"point_2d\": [45, 152], \"label\": \"click\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "pl_song4",
+   "page": "player",
+   "kind": "positional",
+   "instruction": "Click the fourth song in the track list",
+   "bbox": [
+    300,
+    383.5,
+    910,
+    425.5
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 2.259,
+   "raw": "The element is near the top of the window.",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "pl_like",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the heart icon to like the current song",
+   "bbox": [
+    192.9,
+    738.5,
+    224.9,
+    770.5
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 1.055,
+   "raw": "The element is near the top of the window.",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "pl_shuffle",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the shuffle icon",
+   "bbox": [
+    517,
+    728.5,
+    549,
+    760.5
+   ],
+   "point": [
+    536.3,
+    736.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 8.4,
+   "dist_edge": 0.0,
+   "latency_s": 0.583,
+   "raw": "Here is the point:\n[{\"point_2d\": [419, 921], \"label\": \"shuffle\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "pl_play",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the play button",
+   "bbox": [
+    621,
+    725.5,
+    659,
+    763.5
+   ],
+   "point": [
+    641.3,
+    741.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 3.2,
+   "dist_edge": 0.0,
+   "latency_s": 0.981,
+   "raw": "Here is the point:\n[{\"point_2d\": [501, 927], \"label\": \"play\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "pl_next",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the skip to next track button",
+   "bbox": [
+    679,
+    728.5,
+    711,
+    760.5
+   ],
+   "point": [
+    686.1,
+    740.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 9.7,
+   "dist_edge": 0.0,
+   "latency_s": 1.598,
+   "raw": "Here is the point:\n[{\"point_2d\": [536, 926], \"label\": \"skip\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "pl_volume",
+   "page": "player",
+   "kind": "icon",
+   "instruction": "Click the speaker icon to mute",
+   "bbox": [
+    1120,
+    738.5,
+    1152,
+    770.5
+   ],
+   "point": null,
+   "parse_format": null,
+   "scale": null,
+   "hit": false,
+   "dist_center": null,
+   "dist_edge": null,
+   "latency_s": 2.582,
+   "raw": "The element is near the top of the window.",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "settings_close",
+   "page": "settings",
+   "kind": "icon",
+   "instruction": "Click the red close button in the window's top-left corner",
+   "bbox": [
+    166,
+    86,
+    178,
+    98
+   ],
+   "point": [
+    172.8,
+    92.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 0.8,
+   "dist_edge": 0.0,
+   "latency_s": 0.476,
+   "raw": "Here is the point:\n[{\"point_2d\": [135, 115], \"label\": \"red\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "settings_search",
+   "page": "settings",
+   "kind": "text",
+   "instruction": "Click the Search field in the sidebar",
+   "bbox": [
+    160,
+    112,
+    379,
+    140
+   ],
+   "point": [
+    289.3,
+    118.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 21.2,
+   "dist_edge": 0.0,
+   "latency_s": 0.905,
+   "raw": "Here is the point:\n[{\"point_2d\": [226, 148], \"label\": \"search\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "settings_bluetooth_nav",
+   "page": "settings",
+   "kind": "text",
+   "instruction": "Click Bluetooth in the sidebar",
+   "bbox": [
+    160,
+    239,
+    379,
+    269
+   ],
+   "point": [
+    826.9,
+    68.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 587.3,
+   "dist_edge": 479.1,
+   "latency_s": 0.992,
+   "raw": "Here is the point:\n[{\"point_2d\": [646, 86], \"label\": \"click\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "settings_wifi_toggle",
+   "page": "settings",
+   "kind": "positional",
+   "instruction": "Click the toggle next to Wi-Fi",
+   "bbox": [
+    1051,
+    136,
+    1089,
+    158
+   ],
+   "point": [
+    1067.5,
+    147.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 2.5,
+   "dist_edge": 0.0,
+   "latency_s": 2.209,
+   "raw": "Here is the point:\n[{\"point_2d\": [834, 184], \"label\": \"toggle\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "settings_details",
+   "page": "settings",
+   "kind": "text",
+   "instruction": "Click the Details… button for the connected network",
+   "bbox": [
+    1013.1,
+    188.5,
+    1089,
+    212.5
+   ],
+   "point": [
+    464.6,
+    318.4
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 598.1,
+   "dist_edge": 558.6,
+   "latency_s": 0.418,
+   "raw": "Here is the point:\n[{\"point_2d\": [363, 398], \"label\": \"details…\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "settings_ask_join_toggle",
+   "page": "settings",
+   "kind": "positional",
+   "instruction": "Click the toggle for \"Ask to join networks\"",
+   "bbox": [
+    1051,
+    440,
+    1089,
+    462
+   ],
+   "point": [
+    1077.8,
+    445.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 9.5,
+   "dist_edge": 0.0,
+   "latency_s": 1.689,
+   "raw": "Here is the point:\n[{\"point_2d\": [842, 557], \"label\": \"toggle\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "su_signin",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the Sign in link",
+   "bbox": [
+    799.5,
+    156.5,
+    844.9,
+    173.5
+   ],
+   "point": [
+    829.4,
+    161.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 8.0,
+   "dist_edge": 0.0,
+   "latency_s": 1.609,
+   "raw": "Here is the point:\n[{\"point_2d\": [648, 202], \"label\": \"sign\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "su_email",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the email field",
+   "bbox": [
+    680,
+    293.5,
+    1120,
+    333.5
+   ],
+   "point": [
+    1002.2,
+    304.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 102.7,
+   "dist_edge": 0.0,
+   "latency_s": 2.021,
+   "raw": "Here is the point:\n[{\"point_2d\": [783, 380], \"label\": \"email\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "su_password",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the Password field",
+   "bbox": [
+    680,
+    368.5,
+    1120,
+    408.5
+   ],
+   "point": [
+    1004.8,
+    388.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 104.8,
+   "dist_edge": 0.0,
+   "latency_s": 2.767,
+   "raw": "Here is the point:\n[{\"point_2d\": [785, 485], \"label\": \"password\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "su_eye",
+   "page": "signup",
+   "kind": "icon",
+   "instruction": "Click the eye icon to show the password",
+   "bbox": [
+    1084,
+    373.5,
+    1114,
+    403.5
+   ],
+   "point": [
+    1100.8,
+    396.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 7.7,
+   "dist_edge": 0.0,
+   "latency_s": 0.541,
+   "raw": "Here is the point:\n[{\"point_2d\": [860, 495], \"label\": \"eye\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "su_terms",
+   "page": "signup",
+   "kind": "positional",
+   "instruction": "Click the checkbox to agree to the Terms of Service",
+   "bbox": [
+    680,
+    517.5,
+    698,
+    535.5
+   ],
+   "point": [
+    689.9,
+    525.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 1.3,
+   "dist_edge": 0.0,
+   "latency_s": 2.246,
+   "raw": "Here is the point:\n[{\"point_2d\": [539, 657], \"label\": \"checkbox\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "su_create",
+   "page": "signup",
+   "kind": "text",
+   "instruction": "Click the Create account button",
+   "bbox": [
+    680,
+    553.5,
+    1120,
+    595.5
+   ],
+   "point": [
+    887.0,
+    580.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 14.1,
+   "dist_edge": 0.0,
+   "latency_s": 1.217,
+   "raw": "Here is the point:\n[{\"point_2d\": [693, 725], \"label\": \"create\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "tb_new",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the plus icon to create a new note",
+   "bbox": [
+    50,
+    10.5,
+    84,
+    40.5
+   ],
+   "point": [
+    58.9,
+    19.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 10.3,
+   "dist_edge": 0.0,
+   "latency_s": 0.896,
+   "raw": "Here is the point:\n[{\"point_2d\": [46, 24], \"label\": \"plus\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "tb_undo",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the undo arrow",
+   "bbox": [
+    109,
+    10.5,
+    143,
+    40.5
+   ],
+   "point": [
+    126.7,
+    24.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 1.0,
+   "dist_edge": 0.0,
+   "latency_s": 1.211,
+   "raw": "Here is the point:\n[{\"point_2d\": [99, 31], \"label\": \"undo\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "tb_search",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the magnifying glass search icon",
+   "bbox": [
+    941.8,
+    10.5,
+    975.8,
+    40.5
+   ],
+   "point": [
+    1070.1,
+    783.2
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 765.8,
+   "dist_edge": 748.7,
+   "latency_s": 1.55,
+   "raw": "Here is the point:\n[{\"point_2d\": [836, 979], \"label\": \"magnifying\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "tb_star",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the star icon to favorite this note",
+   "bbox": [
+    979.8,
+    10.5,
+    1013.8,
+    40.5
+   ],
+   "point": [
+    988.2,
+    17.6
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 11.7,
+   "dist_edge": 0.0,
+   "latency_s": 1.492,
+   "raw": "Here is the point:\n[{\"point_2d\": [772, 22], \"label\": \"star\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "tb_print",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the printer icon",
+   "bbox": [
+    1017.8,
+    10.5,
+    1051.8,
+    40.5
+   ],
+   "point": [
+    718.1,
+    604.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 660.2,
+   "dist_edge": 639.0,
+   "latency_s": 1.388,
+   "raw": "Here is the point:\n[{\"point_2d\": [561, 756], \"label\": \"printer\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "tb_share",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the share icon",
+   "bbox": [
+    1055.8,
+    10.5,
+    1089.8,
+    40.5
+   ],
+   "point": [
+    396.8,
+    640.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 913.6,
+   "dist_edge": 890.9,
+   "latency_s": 0.628,
+   "raw": "Here is the point:\n[{\"point_2d\": [310, 800], \"label\": \"share\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "tb_trash",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the trash icon",
+   "bbox": [
+    1093.8,
+    10.5,
+    1127.8,
+    40.5
+   ],
+   "point": [
+    253.4,
+    432.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": false,
+   "dist_center": 949.2,
+   "dist_edge": 927.4,
+   "latency_s": 1.561,
+   "raw": "Here is the point:\n[{\"point_2d\": [198, 541], \"label\": \"trash\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "tb_gear",
+   "page": "toolbar",
+   "kind": "icon",
+   "instruction": "Click the gear icon to open settings",
+   "bbox": [
+    1131.8,
+    10.5,
+    1165.8,
+    40.5
+   ],
+   "point": [
+    1153.3,
+    24.8
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 4.5,
+   "dist_edge": 0.0,
+   "latency_s": 2.042,
+   "raw": "Here is the point:\n[{\"point_2d\": [901, 31], \"label\": \"gear\"}]",
+   "error": null
+  },
+  {
+   "model": "lfm3-omni-2b",
+   "id": "tb_publish",
+   "page": "toolbar",
+   "kind": "text",
+   "instruction": "Click the Publish button",
+   "bbox": [
+    1190.8,
+    10.5,
+    1268,
+    40.5
+   ],
+   "point": [
+    1235.2,
+    24.0
+   ],
+   "parse_format": "json:point_2d",
+   "scale": "norm1000",
+   "hit": true,
+   "dist_center": 6.0,
+   "dist_edge": 0.0,
+   "latency_s": 1.376,
+   "raw": "Here is the point:\n[{\"point_2d\": [965, 30], \"label\": \"publish\"}]",
+   "error": null
+  }
+ ],
+ "fake_check": {
+  "planned": {
+   "qwen3.5-4b": {
+    "hit": 41,
+    "miss": 5,
+    "junk": 4
+   },
+   "lfm3-vl-2b": {
+    "hit": 37,
+    "miss": 5,
+    "junk": 8
+   },
+   "holo2-4b": {
+    "hit": 38,
+    "miss": 7,
+    "junk": 5
+   },
+   "lfm3-omni-2b": {
+    "hit": 31,
+    "miss": 13,
+    "junk": 6
+   }
+  },
+  "mismatches": []
+ }
+}

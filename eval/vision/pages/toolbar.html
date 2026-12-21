@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Notes editor</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:1280px;height:800px;overflow:hidden}
+body{font:14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:#222;background:#fbfbfa}
+.top{height:52px;background:#f2f1ee;border-bottom:1px solid #dddbd5;display:flex;align-items:center;padding:0 12px;gap:4px}
+.ib{width:34px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;padding:0}
+.ib svg{width:18px;height:18px;stroke:#55534e;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.div{width:1px;height:22px;background:#d6d4ce;margin:0 8px}
+.doc-title{font-weight:600;margin:0 14px;color:#3b3a36}
+.spacer{flex:1}
+.pub{background:#2f6f4f;color:#fff;border:0;border-radius:6px;padding:7px 16px;font:600 13px inherit;font-family:inherit}
+.wrap{display:flex;height:748px}
+.list{width:280px;border-right:1px solid #e4e2dc;background:#f7f6f3;padding:10px 0}
+.note{padding:10px 18px;border-bottom:1px solid #ebe9e4}
+.note b{display:block;font-size:13px;margin-bottom:3px}
+.note span{font-size:12px;color:#86847e}
+.note.sel{background:#e9e6dc}
+.editor{flex:1;padding:40px 90px;line-height:1.6}
+.editor h1{font-size:30px;margin:0 0 6px;font-family:Georgia,serif;font-weight:normal}
+.meta{color:#999;font-size:12px;margin-bottom:24px}
+.editor p{max-width:720px;color:#333}
+.fmt{display:flex;gap:2px;margin-bottom:22px;border:1px solid #e3e1db;border-radius:8px;width:max-content;padding:3px;background:#fff}
+.fmt span{width:30px;height:26px;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;color:#555}
+</style></head><body>
+<div class="top">
+ <button class="ib" title=""><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg></button>
+ <button class="ib" data-target="tb_new" data-kind="icon" data-instruction="Click the plus icon to create a new note"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+ <div class="div"></div>
+ <button class="ib" data-target="tb_undo" data-kind="icon" data-instruction="Click the undo arrow"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+ <button class="ib"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+ <div class="div"></div>
+ <button class="ib"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 15l4-4 4 4 3-3 5 5"/><circle cx="15" cy="9" r="1.5"/></svg></button>
+ <button class="ib"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1 1"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1-1"/></svg></button>
+ <button class="ib"><svg viewBox="0 0 24 24"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>
+ <span class="doc-title">Trip planning — Lisbon</span>
+ <div class="spacer"></div>
+ <button class="ib" data-target="tb_search" data-kind="icon" data-instruction="Click the magnifying glass search icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><line x1="16" y1="16" x2="21" y2="21"/></svg></button>
+ <button class="ib" data-target="tb_star" data-kind="icon" data-instruction="Click the star icon to favorite this note"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+ <button class="ib" data-target="tb_print" data-kind="icon" data-instruction="Click the printer icon"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><rect x="7" y="14" width="10" height="7"/></svg></button>
+ <button class="ib" data-target="tb_share" data-kind="icon" data-instruction="Click the share icon"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+ <button class="ib" data-target="tb_trash" data-kind="icon" data-instruction="Click the trash icon"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
+ <button class="ib" data-target="tb_gear" data-kind="icon" data-instruction="Click the gear icon to open settings"><svg viewBox="0 0 24 24"><rect x="10.3" y="1.8" width="3.4" height="4" rx=".6" fill="#55534e" stroke="none" transform="rotate(0 12 12)"/><rect x="10.3" y="1.8" width="3.4" height="4" rx=".6" fill="#55534e" stroke="none" transform="rotate(45 12 12)"/><rect x="10.3" y="1.8" width="3.4" height="4" rx=".6" fill="#55534e" stroke="none" transform="rotate(90 12 12)"/><rect x="10.3" y="1.8" width="3.4" height="4" rx=".6" fill="#55534e" stroke="none" transform="rotate(135 12 12)"/><rect x="10.3" y="1.8" width="3.4" height="4" rx=".6" fill="#55534e" stroke="none" transform="rotate(180 12 12)"/><rect x="10.3" y="1.8" width="3.4" height="4" rx=".6" fill="#55534e" stroke="none" transform="rotate(225 12 12)"/><rect x="10.3" y="1.8" width="3.4" height="4" rx=".6" fill="#55534e" stroke="none" transform="rotate(270 12 12)"/><rect x="10.3" y="1.8" width="3.4" height="4" rx=".6" fill="#55534e" stroke="none" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="6.6" fill="#55534e" stroke="none"/><circle cx="12" cy="12" r="2.8" fill="#f2f1ee" stroke="none"/></svg></button>
+ <div class="div"></div>
+ <button class="pub" data-target="tb_publish" data-kind="text" data-instruction="Click the Publish button">Publish</button>
+</div>
+<div class="wrap">
+ <div class="list">
+  <div class="note sel"><b>Trip planning — Lisbon</b><span>Flights, hotel shortlist, day trips…</span></div>
+  <div class="note"><b>Groceries</b><span>Oat milk, lemons, rice, coffee beans</span></div>
+  <div class="note"><b>Book club — March</b><span>Discuss chapters 4 to 9</span></div>
+  <div class="note"><b>Garden ideas</b><span>Raised beds along the fence</span></div>
+  <div class="note"><b>Bike repair</b><span>Rear derailleur cable, brake pads</span></div>
+  <div class="note"><b>Gift list</b><span>Mum: scarf, Dad: headlamp</span></div>
+  <div class="note"><b>Meeting notes 12/18</b><span>Q1 planning, hiring, budget</span></div>
+ </div>
+ <div class="editor">
+  <div class="fmt"><span><b>B</b></span><span><i>I</i></span><span><u>U</u></span><span><s>S</s></span><span>H1</span><span>H2</span></div>
+  <h1>Trip planning — Lisbon</h1>
+  <div class="meta">Edited 2 hours ago · 412 words</div>
+  <p>Flights land Thursday at 10:40. Take the metro red line into the city and change at Alameda for the green line toward Baixa-Chiado. The hotel shortlist is in the table below; the two near Príncipe Real have the best reviews but cost more.</p>
+  <p>Day trips: Sintra (go early to beat the queues at Pena Palace), Cascais by train along the coast, and maybe Évora if there is a spare day. Book the Sintra tickets online at least a week ahead.</p>
+  <p>Food to try: pastéis de nata, bifana, grilled sardines, and the seafood rice. Ask the hotel about a fado evening in Alfama on Saturday.</p>
+ </div>
+</div>
+</body></html>

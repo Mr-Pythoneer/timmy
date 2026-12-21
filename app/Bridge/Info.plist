@@ -5,15 +5,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>TimmyBridge</string>
+	<string>Timmy</string>
 	<key>CFBundleIdentifier</key>
 	<string>io.github.mrpythoneer.timmy</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Timmy Bridge</string>
+	<string>Timmy</string>
 	<key>CFBundleDisplayName</key>
-	<string>Timmy Bridge</string>
+	<string>Timmy</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -21,7 +21,7 @@
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
-	<string>14.0</string>
+	<string>26.0</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>LSApplicationCategoryType</key>
@@ -34,5 +34,7 @@
 	<string>Timmy uses Apple Events to control apps (for example, to read Safari tabs or create a reminder) when you ask it to.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Timmy uses the microphone to hear your spoken requests, only while you are talking to it.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Timmy turns your spoken requests into text on this Mac, only while you are talking to it.</string>
 </dict>
 </plist>

@@ -1,68 +1,92 @@
-# Timmy Bridge
+# Timmy.app
 
-A faceless macOS app (no window, no Dock icon) that holds Timmy's macOS
-permissions and serves privileged operations to the Python core over a Unix
-socket. In Phase 6 it grows into the full menu-bar `Timmy.app`; the bundle id
-stays the same so permission grants carry over.
+The always-running menu-bar app (Phase 6, `docs/phase6-contracts.md`). It is
+three things in one signed bundle:
 
-- Bundle: `app/Bridge/build/Timmy Bridge.app`, id `io.github.mrpythoneer.timmy`, `LSUIElement=1`
-- Socket: `~/.timmy/run/bridge.sock` (dir `0700`, socket `0600`, same-uid peers only)
-- Log: `~/.timmy/logs/bridge.log`
-- Python client: `timmy_core.bridge.BridgeClient`
-- Protocol: `docs/phase2-contracts.md`, section "Bridge protocol"
+- **The dot** (`NSStatusItem`, Core Animation only, no animation while idle),
+  the hotkeys (listen-only event tap), voice capture (VoiceKit), and the
+  transient UI: top bar, confirmation and takeover cards, activity popover,
+  onboarding and Settings windows.
+- **A client of the Python core** over `~/.timmy/run/core.sock` (`docs/ipc.md`).
+  It spawns the core on first use and drops the connection after 30 s idle.
+- **The bridge**: privileged operations for the core over
+  `~/.timmy/run/bridge.sock` (unchanged since Phase 2, see Methods below).
 
-## Build
+- Bundle: `app/Bridge/build/Timmy.app` → installed to `~/Applications/Timmy.app`,
+  id `io.github.mrpythoneer.timmy` (same as the old "Timmy Bridge", so grants carry over), `LSUIElement=1`
+- Logs: `~/.timmy/logs/app.log` (UI, hotkeys, core connection; never key or request text),
+  `~/.timmy/logs/bridge.log` (bridge RPC), `~/.timmy/logs/core.log` (a core the app spawned)
+- Python client of the bridge: `timmy_core.bridge.BridgeClient`. Note: its
+  `DEFAULT_APP` still points at `build/Timmy Bridge.app`; with Timmy.app always
+  running the socket is up, so the relaunch path is only a fallback
+  (set `TIMMY_BRIDGE_APP=~/Applications/Timmy.app` until the core is updated).
+
+## Build, test, install
 
 Needs Xcode (Swift 6) and the "Apple Development" signing identity
 (`security find-identity -v -p codesigning`).
 
 ```sh
-app/Bridge/build.sh
+app/Bridge/build.sh            # swift build (release, arm64) + sign + verify → build/Timmy.app
+app/Bridge/install.sh          # build.sh, stop a running Timmy / Timmy Bridge, copy to ~/Applications, open it
+app/Bridge/install.sh --no-build --no-open
+cd app/Bridge && swift test --scratch-path build/.swiftpm-test   # TimmyLogic unit tests (XCTest)
 ```
 
-This runs `swift build -c release --arch arm64` (scratch dir under `build/`),
-assembles `build/Timmy Bridge.app`, signs it with the hardened runtime and
-`Timmy.entitlements`, and verifies the signature. Set `TIMMY_SIGN_IDENTITY` to a
-SHA-1 or name to use another identity (this makes macOS forget the grants, see below).
+`build.sh` signs with the hardened runtime and `Timmy.entitlements`; set
+`TIMMY_SIGN_IDENTITY` to a SHA-1 or name to use another identity (this makes
+macOS forget the grants, see below). The app registers itself as a login item
+(`SMAppService.mainApp`) when it runs from `~/Applications` with "Start Timmy
+when I log in" on (default); toggle in Settings or onboarding.
 
-Check the signature:
+It never quits on its own. `-idleQuitSeconds N` (old bridge behaviour) still
+works when passed explicitly. To stop it: Quit in the dot's menu (also sends
+`shutdown` to the core), or `kill <pid>` (SIGTERM removes the socket).
 
-```sh
-codesign -dv --verbose=4 "app/Bridge/build/Timmy Bridge.app"
-codesign -d -r- "app/Bridge/build/Timmy Bridge.app"      # designated requirement
-codesign --verify --deep --strict "app/Bridge/build/Timmy Bridge.app"
+### Hotkeys
+
+From `~/.timmy/config.yaml` (flat lines under `hotkeys:`), overridden by Settings:
+
+```yaml
+hotkeys:
+  voice: cmd+f4          # or ctrl+opt+space, cmd+f5; press again to send, Esc discards
+  text: double_tap_cmd   # or a combo like ctrl+opt+t
+  window_ms: 350         # double-tap: 2nd ⌘ press within this of the 1st; each press shorter than it
+  stop: ctrl+opt+escape  # stop the core's request, close the mic, hide the bar
 ```
 
-## Run
+The voice key while Timmy speaks stops the speech (barge-in); while it thinks
+or acts it is ignored. Double-tap ⌘ opens a text field in a non-activating
+panel: you type to Timmy without leaving your app.
 
-The core launches it on demand (`BridgeClient.ensure_running()` runs
-`open -g -a <absolute path>`). By hand:
+### Launch arguments (testing)
 
-```sh
-open -g -a "$PWD/app/Bridge/build/Timmy Bridge.app"
-```
+`open ~/Applications/Timmy.app --args …` (only when Timmy isn't already running):
 
-`open -a` needs an absolute path (or the app name once LaunchServices knows it).
-Launching through LaunchServices matters: TCC then attributes permissions to
-Timmy Bridge, not to Terminal or Python.
-
-It quits by itself after 30 minutes with no client connected. For testing,
-`open -g -a … --args -idleQuitSeconds 60`. To stop it: `kill <pid>` (SIGTERM
-removes the socket), or quit it from Activity Monitor. A stale socket left by
-a crash is removed on the next launch.
+| argument | effect |
+|---|---|
+| `-voiceDryRun YES` | voice key never opens the mic; fake transcript "what's my battery at" after 1 s; voice requests are sent `muted` |
+| `-debugDotState <idle\|listening\|thinking\|acting\|speaking\|needs_you\|error>` | pin the dot (also: ⌥-right-click → Debug) |
+| `-debugMenu YES` | always show the Debug submenu |
+| `-debugShow <confirm\|confirm3\|confirm-list\|takeover\|bar-input\|bar-listening\|bar-status\|bar-answer\|activity\|onboarding\|settings>` | show one piece of UI with sample data (nothing is sent) |
+| `-debugSnapshot <png>` | with `-debugShow onboarding\|settings`: draw that window into a PNG |
+| `-debugRenderDots <png>` | draw all 7 dot states (dark and light menu bar) into a PNG |
+| `-debugInput YES` | log the text field's length (never its text) |
+| `-coreServeArgs "--dry-run"` | extra args when the app spawns `timmy-core serve` |
+| `-idleQuitSeconds N` | quit after N s with no bridge client |
 
 ## Grant permissions
 
 `permissions` only reports status and never prompts. Grant these in
 **System Settings › Privacy & Security**, where the app is listed as
-**Timmy Bridge**:
+**Timmy** (it was "Timmy Bridge" before Phase 6; same grant):
 
 | Permission | Settings list | Needed for |
 |---|---|---|
 | Accessibility | Accessibility | `ax_tree`, `ax_act`, and posting input (`input_*`) |
 | Screen Recording | Screen & System Audio Recording | `screenshot` |
-| Input Monitoring | Input Monitoring | reserved for later (global hotkey / listening to events) |
-| Microphone | Microphone | voice (later phases) |
+| Input Monitoring | Input Monitoring | the hotkeys (listen-only event tap) |
+| Microphone | Microphone | voice (asked the first time you use the voice key) |
 | Automation | Automation (per target app) | Apple Events, asked the first time Timmy scripts an app |
 
 To get the prompts (only when the user asks), the core calls
@@ -70,10 +94,9 @@ To get the prompts (only when the user asks), the core calls
 `input_monitoring`, `post_events`, `microphone` or `automation`. macOS shows each
 system prompt only once; after that use `{kind, mode: "settings"}` to open the
 right Settings pane. If the app isn't in a list yet, use the **+** button and
-pick `app/Bridge/build/Timmy Bridge.app`.
+pick `~/Applications/Timmy.app`.
 
-Screen Recording and Input Monitoring only take effect after the bridge
-restarts (`kill <pid>`; the core relaunches it).
+Screen Recording and Input Monitoring only take effect after Timmy restarts.
 
 ### Keeping grants across rebuilds
 
@@ -88,7 +111,7 @@ certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */
 Rebuilding with the same bundle id and the same certificate keeps the grants
 (TN3127). Ad-hoc signing, a different certificate, or a new bundle id makes
 macOS treat it as a new app. If a grant looks stuck after a rebuild, remove
-Timmy Bridge from the list with **−** and add it again.
+Timmy (or an old "Timmy Bridge" entry) from the list with **−** and add it again.
 
 ## Methods
 
@@ -160,9 +183,17 @@ Errors: `permission_denied`, `bad_ref`, `user_active`, `not_found`,
 ## Layout
 
 ```
-Package.swift                 SwiftPM, one executable target (Swift 5 language mode)
-Sources/TimmyBridge/App/      main, AppDelegate (idle quit, signals), paths, log
-Sources/TimmyBridge/Server/   wire format, socket server, method router
-Sources/TimmyBridge/Services/ Permissions, Accessibility, Screenshot, OCR, Input (+ key map)
-Info.plist, Timmy.entitlements, build.sh
+Package.swift                   SwiftPM: executable `Timmy`, library `TimmyLogic`, tests
+Sources/TimmyLogic/             pure + unit-tested: hotkey parsing/matching (double-tap ⌘),
+                                config.yaml `hotkeys:` block, NDJSON framing, agent state machine
+Sources/TimmyBridge/App/        main, AppDelegate, AppController (glue), StatusDot, TopBar, Cards,
+                                ActivityPanel, Windows (onboarding/settings), HotkeyMonitor,
+                                CoreClient, Voice + VoiceKitAdapter, AppSupport, DebugRender
+Sources/TimmyBridge/Server/     bridge wire format, socket server, method router
+Sources/TimmyBridge/Services/   Permissions, Accessibility, Screenshot, OCR, Input (+ key map)
+Tests/TimmyLogicTests/          XCTest: hotkeys, wire, state machine (recorded event sequences)
+Info.plist, Timmy.entitlements, build.sh, install.sh
 ```
+
+VoiceKit (`app/VoiceKit`) is linked by uncommenting the two `VOICEKIT` lines in
+`Package.swift`; `App/VoiceKitAdapter.swift` switches on with `canImport(VoiceKit)`.

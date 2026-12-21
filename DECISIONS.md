@@ -521,3 +521,12 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
   - **Who can edit the list:** it's a protected path, so the agent can neither write nor read it. Only the user changes it: the card, `timmy-core allowed list|forget <rule>|forget-all`, or the Settings "Forget all" button.
 - **Change 2: batch.** `fs_trash` takes `paths=[…]`, so it asks once for the whole list. The disk-cleanup skill trashes all approved paths in one call. Before this, the cleanup run asked once per folder, 19 times.
 - **Unchanged:** Tier 3 (sending, permanent delete, purchases, system/security settings, credentials) still asks every time and needs a click. The prompt-injection guard still asks.
+
+## D-34 Endpointer: the noise floor falls fast and rises slowly *(measured 2026-12-21)*
+- **The flaw:** the VoiceKit bench found it, in both the Swift and Python endpointers. The floor was seeded from the first 20 ms frame and only adapted slowly. If the user was already talking when the key went down, the seed was speech.
+  - With no lead-in on the 66 synthetic clips: the start was missed on 22, and 28 went quiet before their last loud sound.
+- **The fix:** whenever a frame is quieter than the floor, `floor = 0.3·floor + 0.7·e`; it still rises at 0.05 per quiet frame.
+  - No lead-in: 0 missed. The 3 "early quiet" clips are soft final consonants, and in each the end fires after the clip is over, so no words are lost.
+  - 0.5 s lead-in: 0 missed, 0 early.
+  - Python and Swift give identical floors on the shared deterministic signals (EndpointerTests re-pinned).
+- **Cost:** in steady noise the floor sits ~3% under the noise RMS, which is harmless with the 3.5× margin.

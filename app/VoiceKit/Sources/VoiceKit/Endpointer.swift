@@ -4,7 +4,7 @@ import Foundation
 /// `core/src/timmy_core/voice/stt.py` `Endpointer` (same constants, same arithmetic).
 ///
 /// `feed(frame)` -> nil | `.speech` (speech began) | `.end` (silence after speech) | `.max` (length cap).
-/// The noise floor adapts during quiet frames (it starts at the first frame's energy); speech =
+/// The noise floor starts at the first frame's energy, falls fast on any quieter frame and rises slowly in quiet frames; speech =
 /// energy > floor × 3.5 (≈ +11 dB) and above an absolute minimum (`floorMin × 30`). `.end` needs
 /// `silenceMs` of quiet after at least `minSpeechMs` of speech. The last `preRollMs` of audio before
 /// the detected start is kept (`preRoll`) so first words aren't clipped.
@@ -72,7 +72,13 @@ public struct Endpointer {
     public mutating func feed(_ frame: [Float]) -> Event? {
         frames += 1
         let e = Endpointer.energy(frame)
-        if floor == nil { floor = Swift.max(e, floorMin) }
+        if floor == nil {
+            floor = Swift.max(e, floorMin)
+        } else if e < floor! {
+            // Falls fast, rises slowly (same as Python stt.Endpointer, 2026-12-21): if the user is already
+            // talking in the first frame, the first dip between words pulls the seed down to the room's level.
+            floor = Swift.max(floorMin, 0.3 * floor! + 0.7 * e)
+        }
         let loud = e > Swift.max(floor! * ratio, floorMin * 30)
         if !loud {                                   // adapt the floor in quiet frames only
             floor = 0.95 * floor! + 0.05 * Swift.max(e, floorMin)

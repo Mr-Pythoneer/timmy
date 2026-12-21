@@ -61,13 +61,13 @@ final class EndpointerTests: XCTestCase {
     }
 
     func testSilenceSpeechSilenceGivesSpeechThenEnd() {
-        // Python: [('speech', 29), ('end', 154)] floor=0.002302 audio_frames=115
+        // Python: [('speech', 29), ('end', 154)] floor=0.002250 audio_frames=115 (fast-falling floor, 2026-12-21)
         var ep = Endpointer()
         let x = Signal.make([.noise(0.4, 0.004), .speech(1.2, 0.2), .noise(0.3, 0.004), .speech(0.5, 0.2), .noise(1.2, 0.004)])
         let ev = Signal.run(&ep, x)
         XCTAssertEqual(ev.map(\.0), [.speech, .end])
         XCTAssertEqual(ev.map(\.1), [29, 154])
-        XCTAssertEqual(ep.floor!, 0.002302, accuracy: 1e-6)
+        XCTAssertEqual(ep.floor!, 0.002250, accuracy: 1e-6)
         XCTAssertEqual(ep.utteranceFrameCount, 115)
         XCTAssertEqual(ep.preRoll.count, 15)        // pre-roll was full when speech began
     }
@@ -112,26 +112,26 @@ final class EndpointerTests: XCTestCase {
     }
 
     func testAdaptiveFloorInNoise() {
-        // Python: noisy_room [('speech', 59), ('end', 134)] floor=0.017297; noise_only []
+        // Python: noisy_room [('speech', 59), ('end', 134)] floor=0.016741; noise_only [] floor=0.028252
         var ep = Endpointer()
         let ev = Signal.run(&ep, Signal.make([.noise(1.0, 0.03), .speech(1.0, 0.5), .noise(1.5, 0.03)]))
         XCTAssertEqual(ev.map(\.0), [.speech, .end])
         XCTAssertEqual(ev.map(\.1), [59, 134])
-        XCTAssertEqual(ep.floor!, 0.017297, accuracy: 1e-5)   // ≈ RMS of ±0.03 uniform noise (0.0173)
+        XCTAssertEqual(ep.floor!, 0.016741, accuracy: 1e-5)   // a little under the RMS of ±0.03 uniform noise (0.0173): it falls fast
 
         // Loud steady noise alone (~ -31 dBFS, far above the absolute minimum) never counts as speech.
         var ep2 = Endpointer()
         XCTAssertTrue(Signal.run(&ep2, Signal.make([.noise(3.0, 0.05)])).isEmpty)
-        XCTAssertEqual(ep2.floor!, 0.028759, accuracy: 1e-5)
+        XCTAssertEqual(ep2.floor!, 0.028252, accuracy: 1e-5)
     }
 
     func testSpeechAtSampleZeroIsNotDetected() {
-        // Known limitation shared with Python: the floor starts at the first frame's energy, so speech
-        // that is already going in frame 1 raises the floor and is never "loud". VoiceCapture falls
-        // back to transcribing everything when no speech start is seen (see VoiceCaptureTests).
+        // Since the fast-falling floor (2026-12-21) real speech from frame 1 is found (0/66 clips missed, was
+        // 22/66): the first gap between words pulls the floor down. This synthetic signal is a steady tone whose
+        // modulation never dips 3.5x, so it is still not "loud"; VoiceCapture transcribes everything anyway.
         var ep = Endpointer()
         XCTAssertTrue(Signal.run(&ep, Signal.make([.speech(1.0, 0.2), .noise(1.0, 0.004)])).isEmpty)
-        XCTAssertEqual(ep.floor!, 0.008350, accuracy: 1e-5)
+        XCTAssertEqual(ep.floor!, 0.002270, accuracy: 1e-5)
     }
 
     func testResetStartsOver() {

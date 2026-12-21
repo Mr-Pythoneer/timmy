@@ -238,6 +238,8 @@ class Endpointer:
         self.pre = deque(maxlen=max(1, pre_roll_ms // frame_ms))
         self.reset()
 
+    fast_fall = True
+
     def reset(self) -> None:
         self.floor = None
         self.frames = 0
@@ -255,6 +257,11 @@ class Endpointer:
         e = self._energy(frame)
         if self.floor is None:
             self.floor = max(e, self.floor_min)
+        elif e < self.floor and self.fast_fall:
+            # The floor falls fast and rises slowly. If the user was already talking in the first frame, the
+            # seed is speech; without this the start was missed on 22/66 clips and 3 were cut off mid-sentence
+            # (VoiceKit bench 2026-12-21). The first dip between words now pulls it down to the room's level.
+            self.floor = max(self.floor_min, 0.3 * self.floor + 0.7 * e)
         loud = e > max(self.floor * self.ratio, self.floor_min * 30)
         if not loud:                                    # adapt the floor in quiet frames only
             self.floor = 0.95 * self.floor + 0.05 * max(e, self.floor_min)

@@ -252,7 +252,7 @@ class Agent:
             chosen = web + [t for t in chosen if getattr(t, "category", "") != "web"]
         if "web" in cats and re.search(r"\b(chart|graph|plot|image|picture|photo|diagram|map|canvas|colou?r|"
                                        r"logo|icon|looks? like|see on)\b", request.lower()):
-            extra = [t for t in self._all_tools().values() if t.name in ("browser_screenshot", "look")] \
+            extra = [t for t in self._all_tools().values() if t.name == "look"] \
                 if self._injected_tools is None else []
             chosen = [t for t in chosen if t not in extra]
             web_first = [t for t in chosen if getattr(t, "category", "") == "web"][:7]

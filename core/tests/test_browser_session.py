@@ -297,6 +297,6 @@ async def test_canvas_page_suggests_vision(make, site):
     await s.open(site.url("/canvas"))
     snap = await s.snapshot()
     assert snap["refs_count"] < 3
-    assert "use browser_screenshot + look" in snap["text"]
+    assert "call look(question)" in snap["text"]
     shot = await s.screenshot()
     assert shot.exists() and shot.read_bytes()[:4] == b"\x89PNG"

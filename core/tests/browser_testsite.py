@@ -50,6 +50,12 @@ page("/challenge", """<!doctype html><html><head><title>Just a moment</title></h
 <h2>Verify you are human by completing the action below.</h2><div style="height:65px">[widget]</div>
 </body></html>""", status=403, headers={"cf-mitigated": "challenge"})
 
+page("/robotcheck", """<!doctype html><html><head><title>Just a moment</title></head><body>
+<h2>Verify you are human</h2><label><input type=checkbox id=nr> I am not a robot</label>
+<form action="/verify" method="get"><button type="submit">Verify</button></form></body></html>""")
+
+page("/verify", "<!doctype html><title>Verified</title><p>code SNAIL-42</p>")
+
 page("/hcaptcha", """<!doctype html><html><head><title>Shop</title></head><body>
 <h1>Please continue</h1><iframe src="https://newassets.hcaptcha.com/captcha/v1/abc/static/hcaptcha.html"
  width="300" height="80"></iframe></body></html>""")

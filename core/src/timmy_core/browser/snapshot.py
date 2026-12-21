@@ -104,8 +104,8 @@ def _flags(node: dict, secret: str | None) -> str:
         out.append("checked")
     elif chk == "mixed":
         out.append("mixed")
-    elif chk is False and role in ("checkbox", "radio", "switch", "menuitemcheckbox", "menuitemradio"):
-        out.append("unchecked")
+    elif chk in (False, None) and role in ("checkbox", "radio", "switch", "menuitemcheckbox", "menuitemradio"):
+        out.append("unchecked")   # Playwright's ai snapshot omits "checked" for an off control
     for flag in ("selected", "disabled", "required", "invalid"):
         if node.get(flag):
             out.append(flag)

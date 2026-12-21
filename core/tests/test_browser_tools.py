@@ -116,6 +116,20 @@ async def test_challenge_page_hands_over(ctx, site):
     assert not r.ok and r.data["needs_user"]["kind"] == "captcha"
 
 
+async def test_never_interacts_with_a_challenge(ctx, site):
+    """Hard rule: even after a hand-back that didn't clear it, no click/type/press reaches a challenge page."""
+    r = await call(ctx, "browser_open", url=site.url("/robotcheck"))
+    assert not r.ok and r.data["needs_user"]["kind"] in ("captcha", "bot_wall")
+    sess = ctx.extras["browser"]
+    page = sess._active
+    for tool, args in (("browser_click", {"ref": "e1"}), ("browser_type", {"ref": "e1", "text": "x"}),
+                       ("browser_press", {"key": "Enter"})):
+        r = await call(ctx, tool, **args)
+        assert not r.ok and r.data.get("error") == "challenge" and r.data["needs_user"]
+        assert r.output.startswith("Blocked:")
+    assert "/verify" not in page.url
+
+
 async def test_takeover_through_extras(ctx, site):
     await call(ctx, "browser_open", url=site.url("/login"))
     s = ctx.extras["browser"]

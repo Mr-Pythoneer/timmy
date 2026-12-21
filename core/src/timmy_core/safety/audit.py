@@ -71,12 +71,21 @@ def luhn_valid(digits: str) -> bool:
     return total % 10 == 0
 
 
+_IIN = re.compile(r"^(4|5[1-5]|2(2[2-9]|[3-6]\d|7[01]|720)|3[47]|3(0[0-5]|[68])|35(2[89]|[3-8]\d)|6011|65|64[4-9]|62)")
+
+
+def _cardlike(digits: str) -> bool:
+    """Luhn-valid, not all one digit, and starts like a real card (Visa, MC, Amex, Discover, JCB, Diners,
+    UnionPay). Without the prefix test, timestamps like 20261220224301 were redacted as cards."""
+    return luhn_valid(digits) and len(set(digits)) > 1 and bool(_IIN.match(digits))
+
+
 def find_card_numbers(text: str) -> list[str]:
     """Card-like 13–19 digit runs (spaces/dashes allowed) that pass the Luhn check."""
     out = []
     for m in _CARD_RUN.finditer(text):
         digits = re.sub(r"[ -]", "", m.group(0))
-        if luhn_valid(digits) and len(set(digits)) > 1:
+        if _cardlike(digits):
             out.append(m.group(0))
     return out
 
@@ -95,7 +104,7 @@ def redact(text: str) -> str:
 
     def card(m: re.Match) -> str:
         digits = re.sub(r"[ -]", "", m.group(0))
-        return "[REDACTED-CARD]" if luhn_valid(digits) and len(set(digits)) > 1 else m.group(0)
+        return "[REDACTED-CARD]" if _cardlike(digits) else m.group(0)
 
     s = _CARD_RUN.sub(card, s)
     return s

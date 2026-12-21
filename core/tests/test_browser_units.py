@@ -109,3 +109,18 @@ def test_url_guard(tmp_path: Path):
     strict = make_cfg(tmp_path)
     assert "allow list" in url_problem("https://example.com/", strict)
     assert is_local_host("10.1.2.3") and is_local_host("100.64.0.1") and not is_local_host("8.8.8.8")
+
+
+def test_off_switch_shows_unchecked():
+    """Playwright's ai snapshot omits "checked" for an off switch/checkbox; the model must still see the state
+    (found by web eval n16: the agent toggled a switch off, couldn't tell, and toggled it back on)."""
+    tree = {"role": "main", "children": [
+        {"role": "switch", "name": "Email notifications", "checked": True, "ref": "e12"},
+        {"role": "switch", "name": "Dark mode", "ref": "e16"},
+        {"role": "checkbox", "name": "Remember me", "ref": "e17"},
+    ]}
+    text = "\n".join(render(tree).lines) if hasattr(render(tree), "lines") else str(render(tree))
+    assert 'switch "Email notifications"' in text and "checked" in text
+    line_dark = next(l for l in text.splitlines() if "Dark mode" in l)
+    line_rem = next(l for l in text.splitlines() if "Remember me" in l)
+    assert "unchecked" in line_dark and "unchecked" in line_rem

@@ -112,6 +112,41 @@ def _size(n: int | None) -> str:
     return f"{n} bytes"
 
 
+def _suggest_from(text: str, data: dict | None) -> dict | None:
+    """If the output points the model at browser_download, make sure that tool is offered next turn."""
+    if "browser_download" in text:
+        data = dict(data or {})
+        data["suggest_tools"] = list(dict.fromkeys([*(data.get("suggest_tools") or []), "browser_download"]))
+    return data
+
+
+_INTERACTIVE = {"browser_click", "browser_type", "browser_press"}
+
+
+async def _challenge_guard(s: "BrowserSession") -> ToolResult | None:
+    """Hard rule (spec 13.2): never interact with a CAPTCHA or bot check, not even after a hand-back that
+    didn't clear it. Enforced here in code, before any click/type/keypress reaches the page."""
+    page = getattr(s, "_active", None)
+    if page is None:
+        return None
+    try:
+        if page.is_closed():
+            return None
+        from ..browser import challenge as _challenge
+        ch = await _challenge.detect(page)
+    except Exception:
+        return None
+    if not ch or ch.get("kind") not in ("captcha", "bot_wall"):
+        return None
+    host = urlsplit(page.url).hostname or "this site"
+    needs = {"kind": ch["kind"], "evidence": ch.get("evidence", ""), "url": page.url, "host": host,
+             "reason": f"{ch['kind']} on {host} is still there"}
+    return ToolResult(ok=False, untrusted=True, source=page.url,
+                      output=(f"Blocked: this page is still a {ch['kind']} check. Timmy never clicks, types or "
+                              "presses keys on a challenge. Handed to the user again; wait for them."),
+                      data={"needs_user": needs, "error": "challenge", "rule": "web.challenge"})
+
+
 class _WebTool(Tool):
     category = "web"
     timeout_s = 45
@@ -122,6 +157,10 @@ class _WebTool(Tool):
 
     async def _run(self, args: dict, ctx: ToolContext) -> ToolResult:
         s = session_for(ctx)
+        if self.name in _INTERACTIVE:
+            blocked = await _challenge_guard(s)
+            if blocked is not None:
+                return blocked
         try:
             return await self._go(s, args, ctx)
         except StaleRef as e:
@@ -158,13 +197,17 @@ class _WebTool(Tool):
 
     def _ok(self, s: BrowserSession, text: str, url: str | None, data: dict | None = None,
             untrusted: bool = True) -> ToolResult:
-        return ToolResult(ok=True, output=self._with_notes(s, text), untrusted=untrusted,
-                          source=url if untrusted else None, data=data)
+        out = self._with_notes(s, text)
+        return ToolResult(ok=True, output=out, untrusted=untrusted,
+                          source=url if untrusted else None, data=_suggest_from(out, data))
 
     def _fail(self, s: BrowserSession, text: str, code: str, **extra: Any) -> ToolResult:
         url = s.page.url if s.page is not None else None
-        return ToolResult(ok=False, output=self._with_notes(s, text), untrusted=bool(url), source=url,
-                          data={"error": code, **extra})
+        if "Download is starting" in text:
+            text += " That address is a file download: use browser_download(ref_or_url) instead."
+        out = self._with_notes(s, text)
+        return ToolResult(ok=False, output=out, untrusted=bool(url), source=url,
+                          data=_suggest_from(out, {"error": code, **extra}))
 
     def _paused(self, s: BrowserSession, ch: dict) -> ToolResult:
         host = ch.get("host") or urlsplit(ch.get("url", "")).hostname or "this site"
@@ -211,6 +254,9 @@ class BrowserSnapshot(_WebTool):
         cap = int((s.bcfg.get("snapshot_max_chars") or 6000))
         r = await s.snapshot(max_chars=cap, part=int(args.get("part") or 1))
         data = {k: r[k] for k in ("url", "title", "parts", "part", "refs_count", "elapsed_s", "secret_fields")}
+        if (r.get("url") or "").startswith("about:"):
+            return self._ok(s, "No page is open yet (about:blank). Call browser_open(url) with the address first.",
+                            None, data, untrusted=False)
         text = r["text"]
         canvases = 0
         try:  # drawn content (charts, maps, games) never shows up in the accessibility text
@@ -220,9 +266,9 @@ class BrowserSnapshot(_WebTool):
             pass
         if canvases:
             text += (f"\n(this page draws {canvases} canvas graphic(s), e.g. a chart; their contents are NOT in this "
-                     "text. Use browser_screenshot, then look(question, path) to read them.)")
+                     "text. Call look(question) to read them: it screenshots this page itself.)")
         if canvases or r.get("refs_count", 3) < 3:
-            data["suggest_tools"] = ["browser_screenshot", "look"]
+            data["suggest_tools"] = ["look"]
         return self._ok(s, text, r["url"], data)
 
 
@@ -304,14 +350,18 @@ class BrowserClick(_WebTool):
         if r["challenge"]:
             return self._paused(s, r["challenge"])
         where = f" Now at \"{r['title']}\" — {r['url']}." if r["navigated"] else ""
-        return self._ok(s, f"Clicked {r['target']}.{where} Snapshot again to see the result.", r["url"],
+        nxt = (" The page changed: call browser_snapshot for new refs." if r["navigated"] else
+               " Same page, refs still valid; snapshot only if you need to see what changed.")
+        return self._ok(s, f"Clicked {r['target']}.{where}{nxt}", r["url"],
                         {"url": r["url"], "navigated": r["navigated"], "target": r["target"]})
 
 
 class BrowserType(_WebTool):
     name = "browser_type"
-    description = ("Type text into a field by ref (replaces what's there; picks the option for a dropdown). "
-                   "submit=true presses Enter after. Never for passwords, codes or card numbers.")
+    description = ("Type text into a field by ref (replaces what's there; for a dropdown/combobox pass the option's "
+                   "text and it gets selected). No need to click the field first; refs stay valid, so fill several "
+                   "fields in a row without new snapshots. submit=true presses Enter after. "
+                   "Never for passwords, codes or card numbers.")
     parameters = params({"ref": {"type": "string"}, "text": {"type": "string"},
                          "submit": {"type": "boolean", "default": False}}, ["ref", "text"])
     priority = 0.4
@@ -498,8 +548,9 @@ class BrowserScreenshot(_WebTool):
 
     async def _go(self, s, args, ctx):
         p = await s.screenshot(full_page=bool(args.get("full_page")))
-        return self._ok(s, f"Saved the screenshot to {p}", None, {"path": str(p), "url": s.page.url},
-                        untrusted=False)
+        return self._ok(s, f"Saved the screenshot to {p}. You can't see images yourself: to know what it shows, "
+                           f"call look(question=\"…\", path=\"{p}\").", None,
+                        {"path": str(p), "url": s.page.url, "suggest_tools": ["look"]}, untrusted=False)
 
 
 class BrowserDownload(_WebTool):

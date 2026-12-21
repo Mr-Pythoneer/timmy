@@ -694,7 +694,7 @@ class BrowserSession:
         body = "\n".join(snap["parts"][part - 1])
         lines = [snap["header"], body]
         if snap["refs_count"] < 3:
-            lines.append("(the snapshot is nearly empty; use browser_screenshot + look)")
+            lines.append("(the snapshot is nearly empty; call look(question) to see the page)")
         foot = part_footer(part, total, "browser_snapshot")
         if foot:
             lines.append(foot)
@@ -1136,6 +1136,13 @@ class BrowserSession:
             except Exception as e:
                 self._emit("error", {"where": "end_takeover", "error": repr(e)})
         url = page.url if page is not None else ""
+        if page is not None and self.headless:
+            # Simulated takeover (evals): a real user's actions would have changed the page; reload so
+            # whatever they did server-side shows up. Never done in headed mode (the user drove it live).
+            try:
+                await page.reload(wait_until="domcontentloaded", timeout=10000)
+            except Exception:
+                pass
         if page is not None:
             try:
                 ch = await _challenge.detect(page)

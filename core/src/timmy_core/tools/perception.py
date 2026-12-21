@@ -30,6 +30,15 @@ NO_MODELS = ("The vision model isn't available in this session (no model manager
              "so look can't run. Use ocr on a screenshot to read text instead.")
 
 
+def _browser_page_active(ctx) -> bool:
+    sess = (getattr(ctx, "extras", None) or {}).get("browser")
+    page = getattr(sess, "page", None) if sess is not None else None
+    try:
+        return page is not None and not page.is_closed() and not str(page.url).startswith("about:")
+    except Exception:
+        return False
+
+
 def remember_shot(path: str | os.PathLike[str], scale: float | None, origin: Any = None) -> None:
     """Record a screenshot's scale (pixels per point) and origin (screen points)."""
     if not scale:
@@ -63,7 +72,7 @@ class Look(Tool):
                    "and get its screen point for input_click. Prefer ui_tree when the app exposes its controls.")
     parameters = params({
         "question": {"type": "string", "description": "the question, or for mode=point what to click"},
-        "path": {"type": "string", "description": "image to look at; default: a fresh screenshot of the screen"},
+        "path": {"type": "string", "description": "image to look at; default: a fresh screenshot of the open browser page, else of the screen"},
         "mode": {"type": "string", "enum": ["answer", "point"], "default": "answer"},
     }, ["question"])
     category = "ui"
@@ -108,6 +117,12 @@ class Look(Tool):
             geo = _SHOTS.get(str(p.resolve())) or {}
             scale, origin = geo.get("scale"), geo.get("origin")
             source = f"look:{p}"
+        elif _browser_page_active(ctx):
+            # Looking at "the page" while Timmy's own browser is open: screenshot the page, not the Mac screen
+            sess = ctx.extras["browser"]
+            p = shot_path = Path(str(await sess.screenshot()))
+            scale, origin = None, None   # page pixels, not screen points
+            source = f"look:{sess.page.url}"
         else:
             res, err = await bridge_call(ctx, "screenshot", target="screen")
             if err:

@@ -347,7 +347,9 @@ final class AppController: NSObject {
         case "confirm_closed":
             if let id = data["confirm_id"] as? String { confirmCards.removeValue(forKey: id)?.close() }
         case "takeover_request":
-            showTakeover(data)
+            // The panel opens itself on Browser with its own Hand back; the small card is only for when it
+            // isn't showing (one hand-back button, not two).
+            if !panel.isOpen { showTakeover(data) }
         case "takeover_closed":
             let id = data["takeover_id"] as? String ?? ""
             takeoverCards.removeValue(forKey: id)?.close()

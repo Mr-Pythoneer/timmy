@@ -117,6 +117,7 @@ Params:
 - `text` (required): a non-empty string.
 - `modality`: `"text"` (default) or `"voice"`.
 - `image`: optional. It must be an absolute path to a file that exists.
+- `muted`: optional bool (default false). A muted voice request is shown, not spoken (Phase 6).
 
 Unknown params are a `bad_request`.
 
@@ -146,6 +147,23 @@ Errors:
 
 If the client that sent `handle` disconnects, **the request keeps running**, and its events still go to the other clients. `stop` (from any client), a shutdown, or the request's own end finishes it. The idle timer doesn't run while a request is running.
 
+### Spoken replies (Phase 6)
+
+After a `handle` with `modality:"voice"` whose result has `spoken:true` (and `muted` not set), the core sends the reply **first**, then speaks `spoken_text(summary or text)` through Kokoro:
+
+```json
+← {"v":1,"event":"speech_start","data":{"text":"You've got 212 GB free.","req":7},"req":7,"origin":3}
+← {"v":1,"event":"speech_end","data":{"req":7,"stopped":false,"stop_latency_s":null,"first_audio_s":0.28},"req":7,"origin":3}
+```
+
+- One utterance at a time; a new `handle` silences the previous one (its `speech_end` has `stopped:true`).
+- `serve --no-speech` never speaks. `status.result.speaking` says whether it is speaking now.
+- The idle timer doesn't run while it speaks.
+
+### `stop_speech`
+
+Barge-in: silences the current speech within one 20 ms audio block. `{"stopped": true}`, or `false` if nothing was playing.
+
 ### `stop`
 
 Cancels the running request (the kill switch). The server:
@@ -160,7 +178,7 @@ Cancels the running request (the kill switch). The server:
 ← {"v":1,"id":9,"ok":true,"result":{"stopped":true,"req":7,"origin":3}}
 ```
 
-When nothing is running: `{"stopped":false,"req":null,"origin":null}`.
+When nothing is running: `{"stopped":false,"req":null,"origin":null}`. `stop` also silences speech (`speech_stopped`).
 
 ### `confirm_reply`
 
@@ -267,7 +285,7 @@ A UI should send its answer a little before `timeout_s` runs out; the CLI answer
 | code | meaning |
 |---|---|
 | `bad_request` | not JSON or not an object, bad `id`, missing `method`, `params` not an object, missing or invalid params, or a line over 16 MiB |
-| `unknown_method` | the method isn't one of `ping status handle stop confirm_reply takeover_done shutdown` |
+| `unknown_method` | the method isn't one of `ping status handle stop stop_speech confirm_reply takeover_done shutdown` |
 | `unsupported_version` | `v` isn't 1 |
 | `busy` | a `handle` is already running |
 | `stopped` | the `handle` was cancelled by `stop` or a shutdown |

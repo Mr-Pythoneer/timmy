@@ -58,7 +58,7 @@ ERROR_CODES = frozenset({
 })
 
 # Methods answered in their own task, never queued behind a running `handle`.
-METHODS = ("ping", "status", "handle", "stop", "confirm_reply", "takeover_done", "shutdown")
+METHODS = ("ping", "status", "handle", "stop", "stop_speech", "confirm_reply", "takeover_done", "shutdown")
 
 
 class IpcError(Exception):
@@ -212,6 +212,14 @@ class _Running:
 
 
 @dataclasses.dataclass
+class _Speech:
+    req: Any
+    origin: int | None
+    task: asyncio.Task
+    speaker: Any = None
+
+
+@dataclasses.dataclass
 class Pending:
     """A question waiting for a client: a confirmation or a takeover."""
     kind: str                   # "confirm" | "takeover"
@@ -246,6 +254,7 @@ class IpcServer:
         stop_grace_s: float = STOP_GRACE_S,
         status_extra: Callable[[], dict] | None = None,
         uid_fn: Callable[[socket.socket], int] = peer_uid,
+        speaker_factory: Callable[[], Any] | None = None,
     ):
         from .brokers import IpcBroker, IpcTakeoverBroker
         self.socket_path = Path(socket_path).expanduser()
@@ -272,6 +281,10 @@ class IpcServer:
         self._idle_task: asyncio.Task | None = None
         self._shutting_down = False
         self._shutdown_task: asyncio.Task | None = None
+        # Phase 6 (docs/phase6-contracts.md §3): spoken replies. speaker_factory() -> a voice.tts.Speaker;
+        # None means this server never speaks (tests, --no-speech).
+        self.speaker_factory = speaker_factory
+        self._speech: _Speech | None = None
 
     # ------------------------------------------------------------ lifecycle
 
@@ -344,6 +357,8 @@ class IpcServer:
             self._server.close()
         with contextlib.suppress(Exception):
             await self._stop_running(reason="shutdown")
+        with contextlib.suppress(Exception):
+            await self._stop_speech()
         self._broadcast({"v": PROTOCOL_VERSION, "event": "shutdown", "data": {"reason": reason}, "req": None,
                          "origin": None})
         for conn in list(self._conns.values()):
@@ -378,7 +393,7 @@ class IpcServer:
         tick = max(0.05, min(5.0, self.idle_exit_s / 4))
         while not self._shutting_down:
             await asyncio.sleep(tick)
-            if self._conns or self._running is not None or self.pending:
+            if self._conns or self._running is not None or self.pending or self._speech is not None:
                 self.last_activity = time.monotonic()
                 continue
             if time.monotonic() - self.last_activity >= self.idle_exit_s:
@@ -627,20 +642,29 @@ class IpcServer:
             if not p.is_file():
                 raise IpcError("bad_request", f"params.image does not exist: {p}")
             kwargs["image"] = p
-        unknown = set(params) - {"text", "modality", "image"}
+        muted = params.get("muted", False)
+        if not isinstance(muted, bool):
+            raise IpcError("bad_request", "params.muted must be a boolean")
+        unknown = set(params) - {"text", "modality", "image", "muted"}
         if unknown:
             raise IpcError("bad_request", f"unknown params for handle: {sorted(unknown)}")
-        task = asyncio.create_task(self._run_handle(conn, rid, text, kwargs), name=f"ipc-handle-{conn.serial}")
+        self._halt_speech_now()                      # a new request silences the last answer
+        task = asyncio.create_task(self._run_handle(conn, rid, text, kwargs, speak=(modality == "voice" and not muted)),
+                                   name=f"ipc-handle-{conn.serial}")
         self._running = _Running(rid, conn.serial, text, time.monotonic(), task)
         conn.tasks.add(task)
         task.add_done_callback(conn.tasks.discard)
 
-    async def _run_handle(self, conn: _Conn, rid: Any, text: str, kwargs: dict) -> None:
+    async def _run_handle(self, conn: _Conn, rid: Any, text: str, kwargs: dict, speak: bool = False) -> None:
         await asyncio.sleep(0)            # let _begin_handle record self._running first
         msg: dict
+        to_say: str | None = None
         try:
             reply = await self.session.handle(text, **kwargs)
-            msg = {"v": PROTOCOL_VERSION, "id": rid, "ok": True, "result": jsonable(reply)}
+            result = jsonable(reply)
+            msg = {"v": PROTOCOL_VERSION, "id": rid, "ok": True, "result": result}
+            if speak and isinstance(result, dict) and result.get("spoken"):
+                to_say = str(result.get("summary") or result.get("text") or "").strip() or None
         except asyncio.CancelledError:
             msg = _error(rid, "stopped", "stopped before it finished")
         except Exception as e:
@@ -651,6 +675,71 @@ class IpcServer:
                 self._running = None
             self.last_activity = time.monotonic()
         self._send(conn, msg)
+        if to_say and self.speaker_factory is not None and not self._shutting_down:
+            self._start_speech(to_say, rid, conn.serial)
+
+    # --- speech (contract §3): the reply first, then speech_start … speech_end
+
+    def _start_speech(self, text: str, req: Any, origin: int | None) -> None:
+        from ..voice.speakable import spoken_text  # noqa: PLC0415
+        say = spoken_text(text)
+        if not say:
+            return
+        self._halt_speech_now()
+        task = asyncio.create_task(self._speak(say, req, origin), name="ipc-speech")
+        self._speech = _Speech(req, origin, task)
+        task.add_done_callback(lambda t, s=self._speech: self._speech_done(s))
+
+    def _speech_done(self, sp: "_Speech") -> None:
+        if self._speech is sp:
+            self._speech = None
+            self.last_activity = time.monotonic()
+
+    async def _speak(self, say: str, req: Any, origin: int | None) -> None:
+        sp = self._speech
+        end: dict[str, Any] = {"req": req, "stopped": False, "stop_latency_s": None, "first_audio_s": None}
+        started = False
+        try:
+            speaker = await asyncio.to_thread(self.speaker_factory)   # the first call loads the voice (~1.7 s)
+            if sp is not None:
+                sp.speaker = speaker
+            self._broadcast(self._event_msg("speech_start", {"text": say, "req": req}, req, origin))
+            started = True
+            rep = await speaker.speak(say)
+            end.update(stopped=bool(getattr(rep, "stopped", False)),
+                       stop_latency_s=getattr(rep, "stop_latency_s", None),
+                       first_audio_s=getattr(rep, "first_audio_s", None))
+        except asyncio.CancelledError:
+            end["stopped"] = True
+        except Exception as e:
+            log.warning("speech failed: %r", e)
+            end["error"] = f"{type(e).__name__}: {e}"
+        finally:
+            if started or "error" in end:
+                self._broadcast(self._event_msg("speech_end", jsonable(end), req, origin))
+
+    def _halt_speech_now(self) -> bool:
+        """Barge-in without waiting: silence the current speech (or cancel it before it starts)."""
+        sp = self._speech
+        if sp is None:
+            return False
+        speaker = sp.speaker
+        if speaker is not None and getattr(speaker, "speaking", False):
+            speaker.stop()
+        else:
+            sp.task.cancel()
+        return True
+
+    async def _stop_speech(self) -> bool:
+        sp = self._speech
+        if not self._halt_speech_now() or sp is None:
+            return False
+        with contextlib.suppress(Exception):
+            await asyncio.wait({sp.task}, timeout=1.0)
+        return True
+
+    async def _m_stop_speech(self, conn: _Conn, params: dict) -> dict:
+        return {"stopped": await self._stop_speech()}
 
     # --- stop
 
@@ -683,8 +772,10 @@ class IpcServer:
 
     async def _m_stop(self, conn: _Conn, params: dict) -> dict:
         was = self._running
+        speech = await self._stop_speech()
         stopped = await self._stop_running(reason=f"stop from client {conn.serial}")
-        return {"stopped": stopped, "req": was.req if was else None, "origin": was.origin if was else None}
+        return {"stopped": stopped, "req": was.req if was else None, "origin": was.origin if was else None,
+                "speech_stopped": speech}
 
     # --- small methods
 
@@ -698,6 +789,7 @@ class IpcServer:
         r = self._running
         out: dict[str, Any] = {
             "busy": r is not None,
+            "speaking": self._speech is not None,
             "request": ({"req": r.req, "origin": r.origin, "text": r.text[:200],
                          "running_s": round(time.monotonic() - r.started, 1)} if r else None),
             "pending": [{"kind": p.kind, "id": p.pid, "event": p.event, "req": p.req,

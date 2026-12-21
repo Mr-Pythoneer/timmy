@@ -241,6 +241,7 @@ async def cmd_serve(cfg, args) -> int:
         takeover_timeout_s=float((cfg.data.get("browser") or {}).get("takeover_timeout_s", 600)),
         status_extra=lambda: {"router": {"enabled": bool((cfg.data.get("router") or {}).get("enabled", False))},
                               "dry_run": args.dry_run},
+        speaker_factory=None if getattr(args, "no_speech", False) else _speaker_factory(cfg),
     )
     try:
         reason = await server.run()
@@ -249,6 +250,20 @@ async def cmd_serve(cfg, args) -> int:
         return 2
     print(f"[timmy] core exited ({reason})", file=sys.stderr)
     return 0
+
+
+def _speaker_factory(cfg):
+    """One voice engine per core process (loaded on the first spoken reply), a fresh Speaker per utterance."""
+    box: dict = {}
+
+    def make():
+        from .voice.tts import DeviceSink, Speaker, make_engine
+        if "engine" not in box:
+            eng = make_engine(cfg)
+            eng.warm()
+            box["engine"] = eng
+        return Speaker(box["engine"], DeviceSink())
+    return make
 
 
 async def cmd_client(cfg, args) -> int:
@@ -347,6 +362,7 @@ def main() -> None:
                                                     "running (default: ipc.idle_exit_s or 600; 0 = never)")
     sv.add_argument("--dry-run", action="store_true", help="tools describe what they would do and do nothing")
     sv.add_argument("--workspace", help="the agent's own folder (default: paths.workspace)")
+    sv.add_argument("--no-speech", action="store_true", help="never speak voice replies (they are still shown)")
     cl = sub.add_parser("client", help="send one request to a running `serve` and print its events")
     cl.add_argument("text", nargs="?")
     cl.add_argument("--socket", help="socket path (default: ipc.socket or ~/.timmy/run/core.sock)")

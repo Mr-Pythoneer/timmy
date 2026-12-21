@@ -127,10 +127,31 @@ class ModelManager:
         while self._available() - need < self.margin:
             victim = self._lru_idle()
             if not victim:
+                # memory from an unload a moment ago may not be back yet: give macOS a moment, once
+                if await self._settle(need):
+                    break
                 raise BudgetError(f"not enough free memory for {model}: need ~{gb(need)}, "
                                   f"macOS has {gb(self._available())} available and we keep {gb(self.margin)} spare. "
                                   "Close other apps (LM Studio/Ollama models?) and try again.")
+            freed = self.estimate(victim)
+            before = self._available()
             await self._unload(victim, reason="memory pressure")
+            await self._settle(need, expect_gain=freed, before=before)
+
+    async def _settle(self, need: int, *, expect_gain: int = 0, before: int | None = None,
+                      timeout_s: float = 3.0) -> bool:
+        """Wait (up to timeout_s) until the margin fits or the expected memory came back after an unload.
+        Measured 2026-12-21: right after llama-server unloads a model, available memory hasn't risen yet, so
+        the check failed by 0.08 GB with the room really there (docs/measurements/2026-12-21-voice-e2e.json)."""
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < timeout_s:
+            avail = self._available()
+            if avail - need >= self.margin:
+                return True
+            if before is not None and expect_gain and avail - before >= expect_gain * 0.6:
+                return avail - need >= self.margin
+            await asyncio.sleep(0.25)
+        return self._available() - need >= self.margin
 
     def _lru_idle(self) -> str | None:
         idle = [e for e in self.loaded.values() if e.busy == 0]

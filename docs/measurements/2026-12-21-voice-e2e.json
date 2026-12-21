@@ -1,0 +1,76 @@
+{
+ "date": "2026-12-21 09:51",
+ "clips": 66,
+ "e2e": {
+  "rows": [
+   {
+    "heard": "How do I say thank you in Spanish?",
+    "route": "Route(route='chat', categories=set(), ne",
+    "stt_s": 0.32,
+    "answer_s": 0.34,
+    "first_audio_s": 0.84,
+    "total_to_first_word_s": 2.2,
+    "engine": "apple",
+    "spoken": "\"Gracias\" is the word! Simple as pie. Want to try saying it out loud?"
+   },
+   {
+    "heard": "What's my battery at?",
+    "route": "Route(route='tool', categories={'meta', ",
+    "stt_s": 0.13,
+    "answer_s": 11.26,
+    "first_audio_s": 0.57,
+    "total_to_first_word_s": 12.67,
+    "engine": "apple",
+    "spoken": "Your battery is at 100%, and you're currently plugged in."
+   },
+   {
+    "heard": "Set a timer for 25 minutes.",
+    "route": "Route(route='tool', categories={'ui', 'o",
+    "stt_s": 0.28,
+    "answer_s": 11.94,
+    "first_audio_s": 0.48,
+    "total_to_first_word_s": 13.4,
+    "engine": "apple",
+    "spoken": "Timer \"Pasta\" for 25 minutes will be set."
+   },
+   {
+    "heard": "What's 240\u00f76?",
+    "route": "Route(route='chat', categories=set(), ne",
+    "stt_s": 0.31,
+    "answer_s": 0.56,
+    "first_audio_s": 0.21,
+    "total_to_first_word_s": 1.78,
+    "engine": "apple",
+    "spoken": "That's 40! Easy peasy. Need anything else?</think>240 divided by 6 is 40. Anything else you need?"
+   },
+   {
+    "heard": "Check my email.",
+    "route": "Route(route='tool', categories={'ui', 'o",
+    "stt_s": 0.13,
+    "answer_s": 50.53,
+    "first_audio_s": 0.32,
+    "total_to_first_word_s": 51.69,
+    "engine": "apple",
+    "spoken": "[removed: this line read out real emails]"
+   },
+   {
+    "heard": "Schedule a meeting at 9:30 tomorrow.",
+    "route": "Route(route='tool', categories={'ui', 'o",
+    "stt_s": 0.28,
+    "answer_s": 23.56,
+    "first_audio_s": 0.47,
+    "total_to_first_word_s": 25.0,
+    "engine": "apple",
+    "spoken": "Meeting scheduled for tomorrow (Tuesday, Dec 22) at 9:30 AM with a 30-minute duration in Calendar. Dry run prevented actual creation."
+   }
+  ],
+  "total_to_first_word_s": {
+   "mean": 17.79,
+   "median": 13.035,
+   "p90": 51.69,
+   "max": 51.69,
+   "n": 6
+  },
+  "note": "total includes 0.7 s endpointing silence; answer_s is the router + chat/agent time"
+ }
+}

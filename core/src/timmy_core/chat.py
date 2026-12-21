@@ -63,8 +63,19 @@ def claims_action(text: str) -> bool:
     return bool(_CLAIM.search(text.strip()))
 
 
+def strip_think(text: str) -> str:
+    """Drop reasoning-tag leakage (measured 2026-12-21: a chat reply came back as "That's 40! … </think>240
+    divided by 6 is 40."). Keep what follows the last </think>; drop any <think>…</think> block and stray tags."""
+    t = re.sub(r"<think>.*?</think>", " ", text or "", flags=re.S)
+    if "</think>" in t:
+        after = t.rsplit("</think>", 1)[1].strip()
+        t = after or t.replace("</think>", " ")
+    return re.sub(r"</?think>", " ", t).strip()
+
+
 def trim_words(text: str, limit: int = MAX_WORDS) -> str:
     """Cut to about `limit` words, at a sentence end when there is one."""
+    text = strip_think(text)
     words = text.split()
     if len(words) <= limit:
         return text.strip()

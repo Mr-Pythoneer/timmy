@@ -128,3 +128,20 @@ async def test_presets_ini_pins_context_and_thinking_off(tmp_path):
         assert "mmproj = " in sect
         text = ini.split("[qwen3.5-4b-text]")[1].split("\n[")[0]
         assert "no-mmproj = true" in text
+
+
+async def test_waits_for_memory_to_come_back_after_an_unload(tmp_path):
+    """Measured 2026-12-21: right after the chat model was unloaded to make room for the tool model, macOS hadn't
+    released its memory yet and the load failed by 0.08 GB. The manager now waits briefly for it."""
+    mgr, be, _ = make(tmp_path, {"qwen3.5-4b": 4 * GB, "qwen3.5-0.8b": 1 * GB})
+    await mgr.ensure("chat")
+    state = {"reads": 0}
+
+    def avail():
+        state["reads"] += 1
+        if "qwen3.5-0.8b" in mgr.loaded:
+            return int(5.3 * GB)                 # chat loaded: 4 + 1.5 margin doesn't fit
+        return int(5.3 * GB) if state["reads"] < 4 else int(6.5 * GB)   # memory returns a beat later
+    mgr._available = avail
+    assert await mgr.ensure("tool") == "qwen3.5-4b"
+    assert "qwen3.5-0.8b" not in mgr.loaded and state["reads"] >= 4

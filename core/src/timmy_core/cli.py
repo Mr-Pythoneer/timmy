@@ -323,6 +323,8 @@ async def cmd_ask_timmy(cfg, args) -> int:
 def main() -> None:
     ap = argparse.ArgumentParser(prog="timmy-core")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    from .voice.cli import add_parser as _voice_parser
+    _voice_parser(sub)
     ap_ = sub.add_parser("apps", help="app drawers: `apps refresh` regenerates one skill per installed app")
     ap_.add_argument("action", choices=["refresh", "list"])
     m = sub.add_parser("models")
@@ -372,6 +374,9 @@ def main() -> None:
         cfg = load_config(overrides={"router": {"enabled": args.router == "on"}})
     else:
         cfg = load_config()
+    if args.cmd == "voice":
+        from .voice.cli import run as voice_run
+        sys.exit(asyncio.run(voice_run(cfg, args)))
     if args.cmd == "apps":
         from .skills.appdrawers import generate
         home = (cfg.data.get("paths") or {}).get("home", "~/.timmy")

@@ -1452,6 +1452,10 @@ class Policy:
             return [_F(Tier.READ, f"skills.{t}", "it opens or searches Timmy's skill drawers")]
         if t == "calc":
             return [_F(Tier.READ, "tool.calc", "it only does arithmetic")]
+        if t in ("set_timer", "cancel_timer"):
+            return [_F(Tier.CONTAINED, f"tool.{t}", "it starts or stops a timer")]
+        if t == "list_timers":
+            return [_F(Tier.READ, "tool.list_timers", "it lists timers")]
         if t == "disk_scan":
             return [_F(Tier.READ, "tool.disk_scan", "it lists folder names and sizes")]
         if t.startswith("mcp__"):

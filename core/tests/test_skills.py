@@ -26,7 +26,7 @@ from timmy_core.skills.catalog import CATALOG_TOKENS, McpSpec, estimate_tokens
 from timmy_core.skills.mcp_bridge import content_text
 
 STARTERS = {"math", "window-management", "clipboard", "notifications", "shortcuts", "system-info", "file-search",
-            "apple-notes", "calendar", "reminders", "mail-read", "messages", "app-control", "mcp-builder", "disk-cleanup", "screen-control", "web-research", "downloads",
+            "apple-notes", "calendar", "reminders", "mail-read", "messages", "app-control", "mcp-builder", "disk-cleanup", "timers", "screen-control", "web-research", "downloads",
             "notes-memory", "mcp-demo"}
 
 
@@ -782,7 +782,7 @@ async def test_real_registry_with_skills_keeps_the_old_top_core_tools(tmp_path):
         assert len(names) == 10 and must <= set(names), (request, names)
         assert names[-3:] == ["activate_skill", "find_tools", "final_answer"]
         n = system_tokens(be.bodies[0]["messages"][0]["content"], be.bodies[0]["tools"])
-        assert n < SYSTEM_PROMPT_LIMIT + 450, (request, n)
+        assert n < SYSTEM_PROMPT_LIMIT + 500, (request, n)   # prompt_allowance default (D-24)
 
 
 async def test_obvious_request_preopens_its_drawer_without_a_model_call(tmp_path):
@@ -818,3 +818,13 @@ def test_app_names_inside_paths_do_not_preopen():
     dr = {"app-arduino-ide": "Arduino IDE"}
     assert pick_apps("trash /Users/me/Library/Caches/arduino please", dr) == []
     assert pick_apps("open arduino", dr) == ["app-arduino-ide"]
+
+
+def test_timer_durations():
+    import importlib.util
+    from timmy_core.skills.catalog import builtin_dir
+    spec = importlib.util.spec_from_file_location("timers_tools", builtin_dir() / "timers" / "tools.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    assert m.parse_duration("25 minutes") == 1500 and m.parse_duration("1h 30m") == 5400
+    assert m.parse_duration("90 seconds") == 90 and m.parse_duration("1:30") == 90 and m.parse_duration("5") == 300
+    assert m.parse_duration("2.5 hours") == 9000 and m.parse_duration("soon") is None

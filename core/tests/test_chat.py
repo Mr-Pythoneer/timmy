@@ -104,3 +104,11 @@ async def test_handoff_rule_can_be_left_out():
     r = await chat_reply(Cfg(), Mgr(), be, "tips?", [], allow_handoff=False)
     assert not r.handoff and HANDOFF not in be.bodies[0]["messages"][0]["content"]
     assert HANDOFF in system_prompt(Cfg(), True) and HANDOFF not in system_prompt(Cfg(), False)
+
+
+def test_think_tag_leakage_is_removed():
+    from timmy_core.chat import strip_think, trim_words
+    assert strip_think("That's 40! Easy peasy.</think>240 divided by 6 is 40.") == "240 divided by 6 is 40."
+    assert strip_think("<think>hmm</think>Hi there!") == "Hi there!"
+    assert strip_think("Gracias!</think>") == "Gracias!"
+    assert "think" not in trim_words("Sure.</think>Sure thing.")

@@ -6,3 +6,4 @@ build/
 .pytest_cache/
 app/Bridge/build/
 .claude/
+.local-samples/

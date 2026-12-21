@@ -316,8 +316,8 @@ class TimmySession:
 
     # ---------- the request ----------
     def _spoken(self, modality: str) -> bool:
-        mod = (self.cfg.data.get("modality") or {})
-        return modality == "voice" and not mod.get("always_silent", False)
+        from .voice.modality import should_speak      # spec §12, one tested place (always_silent, mute)
+        return should_speak(modality, self.cfg)
 
     def _remember(self, user: str, assistant: str) -> None:
         self.history += [{"role": "user", "content": user}, {"role": "assistant", "content": assistant}]

@@ -1,0 +1,2301 @@
+{
+ "date": "2026-12-21 09:36",
+ "clips": 66,
+ "stt": {
+  "whisper-base": {
+   "latency_s": {
+    "mean": 0.133,
+    "median": 0.122,
+    "p90": 0.159,
+    "max": 0.365,
+    "n": 66
+   },
+   "wer_mean": 0.072,
+   "exact": 49,
+   "n": 66,
+   "rows": [
+    {
+     "file": "c01_samantha.wav",
+     "expected": "what's my battery at",
+     "heard": "What's my battery at?",
+     "latency_s": 0.1,
+     "audio_s": 1.26,
+     "wer": 0.0
+    },
+    {
+     "file": "c01_daniel.wav",
+     "expected": "what's my battery at",
+     "heard": "What's my battery add?",
+     "latency_s": 0.101,
+     "audio_s": 1.29,
+     "wer": 0.25
+    },
+    {
+     "file": "c01_eddy.wav",
+     "expected": "what's my battery at",
+     "heard": "What's my battery at?",
+     "latency_s": 0.108,
+     "audio_s": 1.69,
+     "wer": 0.0
+    },
+    {
+     "file": "c02_samantha.wav",
+     "expected": "text mom I'll be twelve minutes late",
+     "heard": "Text Mom I'll be 12 minutes late",
+     "latency_s": 0.116,
+     "audio_s": 2.02,
+     "wer": 0.0
+    },
+    {
+     "file": "c02_daniel.wav",
+     "expected": "text mom I'll be twelve minutes late",
+     "heard": "Text mum I'll be 12 minutes late.",
+     "latency_s": 0.116,
+     "audio_s": 2.02,
+     "wer": 0.0
+    },
+    {
+     "file": "c02_eddy.wav",
+     "expected": "text mom I'll be twelve minutes late",
+     "heard": "xma will be 12 minutes late",
+     "latency_s": 0.11,
+     "audio_s": 2.68,
+     "wer": 0.429
+    },
+    {
+     "file": "c03_samantha.wav",
+     "expected": "schedule a meeting at nine thirty tomorrow",
+     "heard": "schedule a meeting at 9.30 tomorrow.",
+     "latency_s": 0.116,
+     "audio_s": 2.18,
+     "wer": 0.333
+    },
+    {
+     "file": "c03_daniel.wav",
+     "expected": "schedule a meeting at nine thirty tomorrow",
+     "heard": "Schedule a meeting at 9.30 tomorrow.",
+     "latency_s": 0.114,
+     "audio_s": 2.38,
+     "wer": 0.333
+    },
+    {
+     "file": "c03_eddy.wav",
+     "expected": "schedule a meeting at nine thirty tomorrow",
+     "heard": "Schedule a meeting at 930 tomorrow.",
+     "latency_s": 0.115,
+     "audio_s": 2.88,
+     "wer": 0.167
+    },
+    {
+     "file": "c04_samantha.wav",
+     "expected": "find my IB physics textbook",
+     "heard": "Find my IB Physics textbook.",
+     "latency_s": 0.107,
+     "audio_s": 2.03,
+     "wer": 0.0
+    },
+    {
+     "file": "c04_daniel.wav",
+     "expected": "find my IB physics textbook",
+     "heard": "Find my IB Physics textbook",
+     "latency_s": 0.106,
+     "audio_s": 2.18,
+     "wer": 0.0
+    },
+    {
+     "file": "c04_eddy.wav",
+     "expected": "find my IB physics textbook",
+     "heard": "Find my Emphysics textbook",
+     "latency_s": 0.114,
+     "audio_s": 2.51,
+     "wer": 0.4
+    },
+    {
+     "file": "c05_samantha.wav",
+     "expected": "check my email",
+     "heard": "Check my email.",
+     "latency_s": 0.112,
+     "audio_s": 1.01,
+     "wer": 0.0
+    },
+    {
+     "file": "c05_daniel.wav",
+     "expected": "check my email",
+     "heard": "Check my email.",
+     "latency_s": 0.121,
+     "audio_s": 1.04,
+     "wer": 0.0
+    },
+    {
+     "file": "c05_eddy.wav",
+     "expected": "check my email",
+     "heard": "Check my email.",
+     "latency_s": 0.11,
+     "audio_s": 1.37,
+     "wer": 0.0
+    },
+    {
+     "file": "c06_samantha.wav",
+     "expected": "set a timer for twenty five minutes",
+     "heard": "set a timer for 25 minutes.",
+     "latency_s": 0.145,
+     "audio_s": 2.05,
+     "wer": 0.0
+    },
+    {
+     "file": "c06_daniel.wav",
+     "expected": "set a timer for twenty five minutes",
+     "heard": "Set a timer for 25 minutes.",
+     "latency_s": 0.139,
+     "audio_s": 2.22,
+     "wer": 0.0
+    },
+    {
+     "file": "c06_eddy.wav",
+     "expected": "set a timer for twenty five minutes",
+     "heard": "set a timer for 25 minutes.",
+     "latency_s": 0.124,
+     "audio_s": 2.77,
+     "wer": 0.0
+    },
+    {
+     "file": "c07_samantha.wav",
+     "expected": "what's the weather like in Boston today",
+     "heard": "What's the weather like in Boston today?",
+     "latency_s": 0.121,
+     "audio_s": 2.0,
+     "wer": 0.0
+    },
+    {
+     "file": "c07_daniel.wav",
+     "expected": "what's the weather like in Boston today",
+     "heard": "What's the weather like in Boston today?",
+     "latency_s": 0.115,
+     "audio_s": 2.09,
+     "wer": 0.0
+    },
+    {
+     "file": "c07_eddy.wav",
+     "expected": "what's the weather like in Boston today",
+     "heard": "What's the weather like in Boston today?",
+     "latency_s": 0.228,
+     "audio_s": 2.45,
+     "wer": 0.0
+    },
+    {
+     "file": "c08_samantha.wav",
+     "expected": "open Safari and go to github dot com",
+     "heard": "Open Safari and go to github.com",
+     "latency_s": 0.282,
+     "audio_s": 2.35,
+     "wer": 0.0
+    },
+    {
+     "file": "c08_daniel.wav",
+     "expected": "open Safari and go to github dot com",
+     "heard": "Open Safari and go to github.com",
+     "latency_s": 0.141,
+     "audio_s": 2.49,
+     "wer": 0.0
+    },
+    {
+     "file": "c08_eddy.wav",
+     "expected": "open Safari and go to github dot com",
+     "heard": "Open Safari and go to Gisab.com",
+     "latency_s": 0.165,
+     "audio_s": 3.02,
+     "wer": 0.125
+    },
+    {
+     "file": "c09_samantha.wav",
+     "expected": "remind me to call Grandma at five pm",
+     "heard": "Remind me to call Grandma at 5pm.",
+     "latency_s": 0.365,
+     "audio_s": 2.54,
+     "wer": 0.0
+    },
+    {
+     "file": "c09_daniel.wav",
+     "expected": "remind me to call Grandma at five pm",
+     "heard": "Remind me to call Grandma at 5pm.",
+     "latency_s": 0.227,
+     "audio_s": 2.72,
+     "wer": 0.0
+    },
+    {
+     "file": "c09_eddy.wav",
+     "expected": "remind me to call Grandma at five pm",
+     "heard": "Remind me to call grandma at 5pm.",
+     "latency_s": 0.159,
+     "audio_s": 3.2,
+     "wer": 0.0
+    },
+    {
+     "file": "c10_samantha.wav",
+     "expected": "turn the volume down to thirty percent",
+     "heard": "Turn the volume down to 30%.",
+     "latency_s": 0.13,
+     "audio_s": 2.09,
+     "wer": 0.0
+    },
+    {
+     "file": "c10_daniel.wav",
+     "expected": "turn the volume down to thirty percent",
+     "heard": "Turn the volume down to 30%.",
+     "latency_s": 0.128,
+     "audio_s": 2.24,
+     "wer": 0.0
+    },
+    {
+     "file": "c10_eddy.wav",
+     "expected": "turn the volume down to thirty percent",
+     "heard": "Turn the volume down to 30%.",
+     "latency_s": 0.117,
+     "audio_s": 2.84,
+     "wer": 0.0
+    },
+    {
+     "file": "c11_samantha.wav",
+     "expected": "play some lo fi music on Spotify",
+     "heard": "Play some lo-fi music on Spotify.",
+     "latency_s": 0.124,
+     "audio_s": 2.24,
+     "wer": 0.0
+    },
+    {
+     "file": "c11_daniel.wav",
+     "expected": "play some lo fi music on Spotify",
+     "heard": "Play some low-fi music on Spotify.",
+     "latency_s": 0.119,
+     "audio_s": 2.31,
+     "wer": 0.143
+    },
+    {
+     "file": "c11_eddy.wav",
+     "expected": "play some lo fi music on Spotify",
+     "heard": "Place some low-fi music on Spotify.",
+     "latency_s": 0.12,
+     "audio_s": 2.81,
+     "wer": 0.286
+    },
+    {
+     "file": "c12_samantha.wav",
+     "expected": "how much free space is on my disk",
+     "heard": "How much free space is on my disk.",
+     "latency_s": 0.117,
+     "audio_s": 2.11,
+     "wer": 0.0
+    },
+    {
+     "file": "c12_daniel.wav",
+     "expected": "how much free space is on my disk",
+     "heard": "How much free space is on my desk.",
+     "latency_s": 0.118,
+     "audio_s": 2.05,
+     "wer": 0.125
+    },
+    {
+     "file": "c12_eddy.wav",
+     "expected": "how much free space is on my disk",
+     "heard": "How much free space is on my disk?",
+     "latency_s": 0.119,
+     "audio_s": 2.46,
+     "wer": 0.0
+    },
+    {
+     "file": "c13_samantha.wav",
+     "expected": "clean up the junk in my downloads folder",
+     "heard": "Clean up the junk in my downloads folder.",
+     "latency_s": 0.119,
+     "audio_s": 2.22,
+     "wer": 0.0
+    },
+    {
+     "file": "c13_daniel.wav",
+     "expected": "clean up the junk in my downloads folder",
+     "heard": "Clean up the junk in my Downloads folder.",
+     "latency_s": 0.123,
+     "audio_s": 2.21,
+     "wer": 0.0
+    },
+    {
+     "file": "c13_eddy.wav",
+     "expected": "clean up the junk in my downloads folder",
+     "heard": "Clean up the jug in my downloads folder",
+     "latency_s": 0.123,
+     "audio_s": 2.82,
+     "wer": 0.125
+    },
+    {
+     "file": "c14_samantha.wav",
+     "expected": "what time is it in Tokyo",
+     "heard": "What time is it in Tokyo?",
+     "latency_s": 0.111,
+     "audio_s": 1.51,
+     "wer": 0.0
+    },
+    {
+     "file": "c14_daniel.wav",
+     "expected": "what time is it in Tokyo",
+     "heard": "What time is it in Tokyo?",
+     "latency_s": 0.112,
+     "audio_s": 1.59,
+     "wer": 0.0
+    },
+    {
+     "file": "c14_eddy.wav",
+     "expected": "what time is it in Tokyo",
+     "heard": "What time is it, Tokyo?",
+     "latency_s": 0.117,
+     "audio_s": 1.98,
+     "wer": 0.167
+    },
+    {
+     "file": "c15_samantha.wav",
+     "expected": "send Jake a message saying the game starts at seven fifteen",
+     "heard": "Send Jake a message saying the game starts at 7.15.",
+     "latency_s": 0.145,
+     "audio_s": 3.36,
+     "wer": 0.2
+    },
+    {
+     "file": "c15_daniel.wav",
+     "expected": "send Jake a message saying the game starts at seven fifteen",
+     "heard": "Send Jacob Message saying the game starts at 7.15.",
+     "latency_s": 0.14,
+     "audio_s": 3.67,
+     "wer": 0.4
+    },
+    {
+     "file": "c15_eddy.wav",
+     "expected": "send Jake a message saying the game starts at seven fifteen",
+     "heard": "Send Jacob Message saying the game starts at 7.15",
+     "latency_s": 0.143,
+     "audio_s": 4.27,
+     "wer": 0.4
+    },
+    {
+     "file": "c16_samantha.wav",
+     "expected": "add milk eggs and bread to my shopping list",
+     "heard": "Add milk eggs and bread to my shopping list.",
+     "latency_s": 0.128,
+     "audio_s": 2.31,
+     "wer": 0.0
+    },
+    {
+     "file": "c16_daniel.wav",
+     "expected": "add milk eggs and bread to my shopping list",
+     "heard": "Add milk eggs and bread to my shopping list.",
+     "latency_s": 0.133,
+     "audio_s": 2.39,
+     "wer": 0.0
+    },
+    {
+     "file": "c16_eddy.wav",
+     "expected": "add milk eggs and bread to my shopping list",
+     "heard": "Add milk eggs and bread to my shopping list",
+     "latency_s": 0.125,
+     "audio_s": 2.91,
+     "wer": 0.0
+    },
+    {
+     "file": "c17_samantha.wav",
+     "expected": "what's two hundred forty divided by six",
+     "heard": "What's 240 divided by 6?",
+     "latency_s": 0.119,
+     "audio_s": 2.45,
+     "wer": 0.0
+    },
+    {
+     "file": "c17_daniel.wav",
+     "expected": "what's two hundred forty divided by six",
+     "heard": "What's 240 divided by 6?",
+     "latency_s": 0.164,
+     "audio_s": 2.46,
+     "wer": 0.0
+    },
+    {
+     "file": "c17_eddy.wav",
+     "expected": "what's two hundred forty divided by six",
+     "heard": "was 240 / 6",
+     "latency_s": 0.108,
+     "audio_s": 3.05,
+     "wer": 0.6
+    },
+    {
+     "file": "c18_samantha.wav",
+     "expected": "hey Timmy take a screenshot of this window",
+     "heard": "Hey Timmy take a screenshot of this window",
+     "latency_s": 0.122,
+     "audio_s": 2.32,
+     "wer": 0.0
+    },
+    {
+     "file": "c18_daniel.wav",
+     "expected": "hey Timmy take a screenshot of this window",
+     "heard": "Hey Timmy, take a screenshot of this window.",
+     "latency_s": 0.13,
+     "audio_s": 2.46,
+     "wer": 0.0
+    },
+    {
+     "file": "c18_eddy.wav",
+     "expected": "hey Timmy take a screenshot of this window",
+     "heard": "Hey Timmy, take a screenshot of this window",
+     "latency_s": 0.144,
+     "audio_s": 3.02,
+     "wer": 0.0
+    },
+    {
+     "file": "c19_samantha.wav",
+     "expected": "turn on do not disturb for an hour",
+     "heard": "Turn on Do Not Disturb for an Hour",
+     "latency_s": 0.125,
+     "audio_s": 1.86,
+     "wer": 0.0
+    },
+    {
+     "file": "c19_daniel.wav",
+     "expected": "turn on do not disturb for an hour",
+     "heard": "Turn on Do Not Disturb for an hour.",
+     "latency_s": 0.126,
+     "audio_s": 1.95,
+     "wer": 0.0
+    },
+    {
+     "file": "c19_eddy.wav",
+     "expected": "turn on do not disturb for an hour",
+     "heard": "Turn on the disturb for an hour.",
+     "latency_s": 0.122,
+     "audio_s": 2.54,
+     "wer": 0.25
+    },
+    {
+     "file": "c20_samantha.wav",
+     "expected": "what's on my calendar for Friday",
+     "heard": "What's on my calendar for Friday?",
+     "latency_s": 0.133,
+     "audio_s": 1.87,
+     "wer": 0.0
+    },
+    {
+     "file": "c20_daniel.wav",
+     "expected": "what's on my calendar for Friday",
+     "heard": "What's on my calendar for Friday?",
+     "latency_s": 0.119,
+     "audio_s": 1.98,
+     "wer": 0.0
+    },
+    {
+     "file": "c20_eddy.wav",
+     "expected": "what's on my calendar for Friday",
+     "heard": "What's on my calendar for Friday?",
+     "latency_s": 0.124,
+     "audio_s": 2.49,
+     "wer": 0.0
+    },
+    {
+     "file": "c21_samantha.wav",
+     "expected": "rename the file to final report version two",
+     "heard": "Rename the file to Final Report Version 2.",
+     "latency_s": 0.131,
+     "audio_s": 2.54,
+     "wer": 0.0
+    },
+    {
+     "file": "c21_daniel.wav",
+     "expected": "rename the file to final report version two",
+     "heard": "Rename the file to final report version 2",
+     "latency_s": 0.124,
+     "audio_s": 2.65,
+     "wer": 0.0
+    },
+    {
+     "file": "c21_eddy.wav",
+     "expected": "rename the file to final report version two",
+     "heard": "rename the file to final report version 2",
+     "latency_s": 0.13,
+     "audio_s": 3.18,
+     "wer": 0.0
+    },
+    {
+     "file": "c22_samantha.wav",
+     "expected": "how do I say thank you in Spanish",
+     "heard": "How do I say thank you in Spanish?",
+     "latency_s": 0.119,
+     "audio_s": 1.97,
+     "wer": 0.0
+    },
+    {
+     "file": "c22_daniel.wav",
+     "expected": "how do I say thank you in Spanish",
+     "heard": "How do I say thank you in Spanish?",
+     "latency_s": 0.13,
+     "audio_s": 2.07,
+     "wer": 0.0
+    },
+    {
+     "file": "c22_eddy.wav",
+     "expected": "how do I say thank you in Spanish",
+     "heard": "How do I say thank you in Spanish?",
+     "latency_s": 0.132,
+     "audio_s": 2.49,
+     "wer": 0.0
+    }
+   ]
+  },
+  "whisper-base+hint": {
+   "latency_s": {
+    "mean": 0.131,
+    "median": 0.129,
+    "p90": 0.145,
+    "max": 0.169,
+    "n": 66
+   },
+   "wer_mean": 0.071,
+   "exact": 49,
+   "n": 66,
+   "rows": [
+    {
+     "file": "c01_samantha.wav",
+     "expected": "what's my battery at",
+     "heard": "What's my battery at?",
+     "latency_s": 0.106,
+     "audio_s": 1.26,
+     "wer": 0.0
+    },
+    {
+     "file": "c01_daniel.wav",
+     "expected": "what's my battery at",
+     "heard": "What's my battery at?",
+     "latency_s": 0.112,
+     "audio_s": 1.29,
+     "wer": 0.0
+    },
+    {
+     "file": "c01_eddy.wav",
+     "expected": "what's my battery at",
+     "heard": "What's my battery at?",
+     "latency_s": 0.114,
+     "audio_s": 1.69,
+     "wer": 0.0
+    },
+    {
+     "file": "c02_samantha.wav",
+     "expected": "text mom I'll be twelve minutes late",
+     "heard": "Text Mom, IB, 12 minutes late.",
+     "latency_s": 0.126,
+     "audio_s": 2.02,
+     "wer": 0.286
+    },
+    {
+     "file": "c02_daniel.wav",
+     "expected": "text mom I'll be twelve minutes late",
+     "heard": "Text Mom, IB, 12 minutes late.",
+     "latency_s": 0.128,
+     "audio_s": 2.02,
+     "wer": 0.286
+    },
+    {
+     "file": "c02_eddy.wav",
+     "expected": "text mom I'll be twelve minutes late",
+     "heard": "text Mom, IB, 12 minutes late.",
+     "latency_s": 0.133,
+     "audio_s": 2.68,
+     "wer": 0.286
+    },
+    {
+     "file": "c03_samantha.wav",
+     "expected": "schedule a meeting at nine thirty tomorrow",
+     "heard": "Schedule a meeting at 9.30 tomorrow.",
+     "latency_s": 0.13,
+     "audio_s": 2.18,
+     "wer": 0.333
+    },
+    {
+     "file": "c03_daniel.wav",
+     "expected": "schedule a meeting at nine thirty tomorrow",
+     "heard": "Schedule a meeting at 9.30 tomorrow.",
+     "latency_s": 0.128,
+     "audio_s": 2.38,
+     "wer": 0.333
+    },
+    {
+     "file": "c03_eddy.wav",
+     "expected": "schedule a meeting at nine thirty tomorrow",
+     "heard": "Schedule a meeting at 9.30 tomorrow.",
+     "latency_s": 0.142,
+     "audio_s": 2.88,
+     "wer": 0.333
+    },
+    {
+     "file": "c04_samantha.wav",
+     "expected": "find my IB physics textbook",
+     "heard": "Find my IB Physics textbook.",
+     "latency_s": 0.117,
+     "audio_s": 2.03,
+     "wer": 0.0
+    },
+    {
+     "file": "c04_daniel.wav",
+     "expected": "find my IB physics textbook",
+     "heard": "Find my IB Physics textbook.",
+     "latency_s": 0.121,
+     "audio_s": 2.18,
+     "wer": 0.0
+    },
+    {
+     "file": "c04_eddy.wav",
+     "expected": "find my IB physics textbook",
+     "heard": "Find my Emphysics textbook.",
+     "latency_s": 0.121,
+     "audio_s": 2.51,
+     "wer": 0.4
+    },
+    {
+     "file": "c05_samantha.wav",
+     "expected": "check my email",
+     "heard": "Check my email.",
+     "latency_s": 0.103,
+     "audio_s": 1.01,
+     "wer": 0.0
+    },
+    {
+     "file": "c05_daniel.wav",
+     "expected": "check my email",
+     "heard": "Check my email.",
+     "latency_s": 0.105,
+     "audio_s": 1.04,
+     "wer": 0.0
+    },
+    {
+     "file": "c05_eddy.wav",
+     "expected": "check my email",
+     "heard": "Check my email.",
+     "latency_s": 0.108,
+     "audio_s": 1.37,
+     "wer": 0.0
+    },
+    {
+     "file": "c06_samantha.wav",
+     "expected": "set a timer for twenty five minutes",
+     "heard": "Set a timer for 25 minutes.",
+     "latency_s": 0.128,
+     "audio_s": 2.05,
+     "wer": 0.0
+    },
+    {
+     "file": "c06_daniel.wav",
+     "expected": "set a timer for twenty five minutes",
+     "heard": "Set a timer for 25 minutes.",
+     "latency_s": 0.125,
+     "audio_s": 2.22,
+     "wer": 0.0
+    },
+    {
+     "file": "c06_eddy.wav",
+     "expected": "set a timer for twenty five minutes",
+     "heard": "Set a timer for 25 minutes.",
+     "latency_s": 0.126,
+     "audio_s": 2.77,
+     "wer": 0.0
+    },
+    {
+     "file": "c07_samantha.wav",
+     "expected": "what's the weather like in Boston today",
+     "heard": "What's the weather like in Boston today?",
+     "latency_s": 0.128,
+     "audio_s": 2.0,
+     "wer": 0.0
+    },
+    {
+     "file": "c07_daniel.wav",
+     "expected": "what's the weather like in Boston today",
+     "heard": "What's the weather like in Boston today?",
+     "latency_s": 0.129,
+     "audio_s": 2.09,
+     "wer": 0.0
+    },
+    {
+     "file": "c07_eddy.wav",
+     "expected": "what's the weather like in Boston today",
+     "heard": "What's the weather like in Boston today?",
+     "latency_s": 0.169,
+     "audio_s": 2.45,
+     "wer": 0.0
+    },
+    {
+     "file": "c08_samantha.wav",
+     "expected": "open Safari and go to github dot com",
+     "heard": "Open Safari and go to github.com",
+     "latency_s": 0.145,
+     "audio_s": 2.35,
+     "wer": 0.0
+    },
+    {
+     "file": "c08_daniel.wav",
+     "expected": "open Safari and go to github dot com",
+     "heard": "Open Safari and go to github.com.",
+     "latency_s": 0.162,
+     "audio_s": 2.49,
+     "wer": 0.0
+    },
+    {
+     "file": "c08_eddy.wav",
+     "expected": "open Safari and go to github dot com",
+     "heard": "Open Safari and go to GISUP.com",
+     "latency_s": 0.145,
+     "audio_s": 3.02,
+     "wer": 0.125
+    },
+    {
+     "file": "c09_samantha.wav",
+     "expected": "remind me to call Grandma at five pm",
+     "heard": "Remind me to call Grandma at 5pm.",
+     "latency_s": 0.135,
+     "audio_s": 2.54,
+     "wer": 0.0
+    },
+    {
+     "file": "c09_daniel.wav",
+     "expected": "remind me to call Grandma at five pm",
+     "heard": "Remind me to call Grandma at 5pm.",
+     "latency_s": 0.144,
+     "audio_s": 2.72,
+     "wer": 0.0
+    },
+    {
+     "file": "c09_eddy.wav",
+     "expected": "remind me to call Grandma at five pm",
+     "heard": "Remind me to call grandma at 5 p.m.",
+     "latency_s": 0.156,
+     "audio_s": 3.2,
+     "wer": 0.375
+    },
+    {
+     "file": "c10_samantha.wav",
+     "expected": "turn the volume down to thirty percent",
+     "heard": "Turn the volume down to 30%.",
+     "latency_s": 0.121,
+     "audio_s": 2.09,
+     "wer": 0.0
+    },
+    {
+     "file": "c10_daniel.wav",
+     "expected": "turn the volume down to thirty percent",
+     "heard": "Turn the volume down to 30%.",
+     "latency_s": 0.122,
+     "audio_s": 2.24,
+     "wer": 0.0
+    },
+    {
+     "file": "c10_eddy.wav",
+     "expected": "turn the volume down to thirty percent",
+     "heard": "Turn the volume down to 30%.",
+     "latency_s": 0.128,
+     "audio_s": 2.84,
+     "wer": 0.0
+    },
+    {
+     "file": "c11_samantha.wav",
+     "expected": "play some lo fi music on Spotify",
+     "heard": "Play some lo-fi music on Spotify.",
+     "latency_s": 0.126,
+     "audio_s": 2.24,
+     "wer": 0.0
+    },
+    {
+     "file": "c11_daniel.wav",
+     "expected": "play some lo fi music on Spotify",
+     "heard": "Play some lo-fi music on Spotify.",
+     "latency_s": 0.135,
+     "audio_s": 2.31,
+     "wer": 0.0
+    },
+    {
+     "file": "c11_eddy.wav",
+     "expected": "play some lo fi music on Spotify",
+     "heard": "Place some lo-fi music on Spotify.",
+     "latency_s": 0.131,
+     "audio_s": 2.81,
+     "wer": 0.143
+    },
+    {
+     "file": "c12_samantha.wav",
+     "expected": "how much free space is on my disk",
+     "heard": "How much free space is on my disk?",
+     "latency_s": 0.129,
+     "audio_s": 2.11,
+     "wer": 0.0
+    },
+    {
+     "file": "c12_daniel.wav",
+     "expected": "how much free space is on my disk",
+     "heard": "How much free space is on my desk?",
+     "latency_s": 0.134,
+     "audio_s": 2.05,
+     "wer": 0.125
+    },
+    {
+     "file": "c12_eddy.wav",
+     "expected": "how much free space is on my disk",
+     "heard": "How much free space is on my disk?",
+     "latency_s": 0.128,
+     "audio_s": 2.46,
+     "wer": 0.0
+    },
+    {
+     "file": "c13_samantha.wav",
+     "expected": "clean up the junk in my downloads folder",
+     "heard": "Clean up the junk in my downloads folder.",
+     "latency_s": 0.127,
+     "audio_s": 2.22,
+     "wer": 0.0
+    },
+    {
+     "file": "c13_daniel.wav",
+     "expected": "clean up the junk in my downloads folder",
+     "heard": "Clean up the junk in my Downloads folder.",
+     "latency_s": 0.126,
+     "audio_s": 2.21,
+     "wer": 0.0
+    },
+    {
+     "file": "c13_eddy.wav",
+     "expected": "clean up the junk in my downloads folder",
+     "heard": "Clean up the junk in my Downloads folder.",
+     "latency_s": 0.136,
+     "audio_s": 2.82,
+     "wer": 0.0
+    },
+    {
+     "file": "c14_samantha.wav",
+     "expected": "what time is it in Tokyo",
+     "heard": "What time is it in Tokyo?",
+     "latency_s": 0.119,
+     "audio_s": 1.51,
+     "wer": 0.0
+    },
+    {
+     "file": "c14_daniel.wav",
+     "expected": "what time is it in Tokyo",
+     "heard": "What time is it in Tokyo?",
+     "latency_s": 0.145,
+     "audio_s": 1.59,
+     "wer": 0.0
+    },
+    {
+     "file": "c14_eddy.wav",
+     "expected": "what time is it in Tokyo",
+     "heard": "What time was it in Tokyo?",
+     "latency_s": 0.124,
+     "audio_s": 1.98,
+     "wer": 0.167
+    },
+    {
+     "file": "c15_samantha.wav",
+     "expected": "send Jake a message saying the game starts at seven fifteen",
+     "heard": "Send Jacob Message saying the game starts at 7.15.",
+     "latency_s": 0.137,
+     "audio_s": 3.36,
+     "wer": 0.4
+    },
+    {
+     "file": "c15_daniel.wav",
+     "expected": "send Jake a message saying the game starts at seven fifteen",
+     "heard": "Send Jacob Message saying the game starts at 7.15.",
+     "latency_s": 0.143,
+     "audio_s": 3.67,
+     "wer": 0.4
+    },
+    {
+     "file": "c15_eddy.wav",
+     "expected": "send Jake a message saying the game starts at seven fifteen",
+     "heard": "Send Jacob Message saying the game starts at 7.15.",
+     "latency_s": 0.153,
+     "audio_s": 4.27,
+     "wer": 0.4
+    },
+    {
+     "file": "c16_samantha.wav",
+     "expected": "add milk eggs and bread to my shopping list",
+     "heard": "Add milk eggs and bread to my shopping list.",
+     "latency_s": 0.132,
+     "audio_s": 2.31,
+     "wer": 0.0
+    },
+    {
+     "file": "c16_daniel.wav",
+     "expected": "add milk eggs and bread to my shopping list",
+     "heard": "Add milk eggs and bread to my shopping list.",
+     "latency_s": 0.133,
+     "audio_s": 2.39,
+     "wer": 0.0
+    },
+    {
+     "file": "c16_eddy.wav",
+     "expected": "add milk eggs and bread to my shopping list",
+     "heard": "Add milk eggs and bread to my shopping list.",
+     "latency_s": 0.134,
+     "audio_s": 2.91,
+     "wer": 0.0
+    },
+    {
+     "file": "c17_samantha.wav",
+     "expected": "what's two hundred forty divided by six",
+     "heard": "What's 240 divided by 6?",
+     "latency_s": 0.126,
+     "audio_s": 2.45,
+     "wer": 0.0
+    },
+    {
+     "file": "c17_daniel.wav",
+     "expected": "what's two hundred forty divided by six",
+     "heard": "What's 240 divided by 6?",
+     "latency_s": 0.124,
+     "audio_s": 2.46,
+     "wer": 0.0
+    },
+    {
+     "file": "c17_eddy.wav",
+     "expected": "what's two hundred forty divided by six",
+     "heard": "What's 240 divided by 6?",
+     "latency_s": 0.128,
+     "audio_s": 3.05,
+     "wer": 0.0
+    },
+    {
+     "file": "c18_samantha.wav",
+     "expected": "hey Timmy take a screenshot of this window",
+     "heard": "Hey Timmy, take a screenshot of this window.",
+     "latency_s": 0.143,
+     "audio_s": 2.32,
+     "wer": 0.0
+    },
+    {
+     "file": "c18_daniel.wav",
+     "expected": "hey Timmy take a screenshot of this window",
+     "heard": "Hey Timmy, take a screenshot of this window.",
+     "latency_s": 0.141,
+     "audio_s": 2.46,
+     "wer": 0.0
+    },
+    {
+     "file": "c18_eddy.wav",
+     "expected": "hey Timmy take a screenshot of this window",
+     "heard": "Hey Timmy, take a screenshot of this window.",
+     "latency_s": 0.141,
+     "audio_s": 3.02,
+     "wer": 0.0
+    },
+    {
+     "file": "c19_samantha.wav",
+     "expected": "turn on do not disturb for an hour",
+     "heard": "Turn on Do Not Disturb for an Hour.",
+     "latency_s": 0.13,
+     "audio_s": 1.86,
+     "wer": 0.0
+    },
+    {
+     "file": "c19_daniel.wav",
+     "expected": "turn on do not disturb for an hour",
+     "heard": "Turn on Do Not Disturb for an Hour.",
+     "latency_s": 0.125,
+     "audio_s": 1.95,
+     "wer": 0.0
+    },
+    {
+     "file": "c19_eddy.wav",
+     "expected": "turn on do not disturb for an hour",
+     "heard": "Turn on the not disturb for an hour.",
+     "latency_s": 0.148,
+     "audio_s": 2.54,
+     "wer": 0.125
+    },
+    {
+     "file": "c20_samantha.wav",
+     "expected": "what's on my calendar for Friday",
+     "heard": "What's on my calendar for Friday?",
+     "latency_s": 0.124,
+     "audio_s": 1.87,
+     "wer": 0.0
+    },
+    {
+     "file": "c20_daniel.wav",
+     "expected": "what's on my calendar for Friday",
+     "heard": "What's on my calendar for Friday?",
+     "latency_s": 0.124,
+     "audio_s": 1.98,
+     "wer": 0.0
+    },
+    {
+     "file": "c20_eddy.wav",
+     "expected": "what's on my calendar for Friday",
+     "heard": "Watch on my calendar for Friday.",
+     "latency_s": 0.124,
+     "audio_s": 2.49,
+     "wer": 0.167
+    },
+    {
+     "file": "c21_samantha.wav",
+     "expected": "rename the file to final report version two",
+     "heard": "Rename the file to Final Report Version 2.",
+     "latency_s": 0.15,
+     "audio_s": 2.54,
+     "wer": 0.0
+    },
+    {
+     "file": "c21_daniel.wav",
+     "expected": "rename the file to final report version two",
+     "heard": "Rename the file to final report version 2.",
+     "latency_s": 0.132,
+     "audio_s": 2.65,
+     "wer": 0.0
+    },
+    {
+     "file": "c21_eddy.wav",
+     "expected": "rename the file to final report version two",
+     "heard": "Rename the file to final report version 2.",
+     "latency_s": 0.137,
+     "audio_s": 3.18,
+     "wer": 0.0
+    },
+    {
+     "file": "c22_samantha.wav",
+     "expected": "how do I say thank you in Spanish",
+     "heard": "How do I say thank you in Spanish?",
+     "latency_s": 0.127,
+     "audio_s": 1.97,
+     "wer": 0.0
+    },
+    {
+     "file": "c22_daniel.wav",
+     "expected": "how do I say thank you in Spanish",
+     "heard": "How do I say thank you in Spanish?",
+     "latency_s": 0.133,
+     "audio_s": 2.07,
+     "wer": 0.0
+    },
+    {
+     "file": "c22_eddy.wav",
+     "expected": "how do I say thank you in Spanish",
+     "heard": "How do I say thank you in Spanish?",
+     "latency_s": 0.129,
+     "audio_s": 2.49,
+     "wer": 0.0
+    }
+   ]
+  },
+  "whisper-small": {
+   "latency_s": {
+    "mean": 0.295,
+    "median": 0.295,
+    "p90": 0.314,
+    "max": 0.335,
+    "n": 66
+   },
+   "wer_mean": 0.037,
+   "exact": 55,
+   "n": 66,
+   "rows": [
+    {
+     "file": "c01_samantha.wav",
+     "expected": "what's my battery at",
+     "heard": "What's my battery at?",
+     "latency_s": 0.269,
+     "audio_s": 1.26,
+     "wer": 0.0
+    },
+    {
+     "file": "c01_daniel.wav",
+     "expected": "what's my battery at",
+     "heard": "What's my battery at?",
+     "latency_s": 0.269,
+     "audio_s": 1.29,
+     "wer": 0.0
+    },
+    {
+     "file": "c01_eddy.wav",
+     "expected": "what's my battery at",
+     "heard": "What's my battery at?",
+     "latency_s": 0.274,
+     "audio_s": 1.69,
+     "wer": 0.0
+    },
+    {
+     "file": "c02_samantha.wav",
+     "expected": "text mom I'll be twelve minutes late",
+     "heard": "text mom I'll be 12 minutes late",
+     "latency_s": 0.293,
+     "audio_s": 2.02,
+     "wer": 0.0
+    },
+    {
+     "file": "c02_daniel.wav",
+     "expected": "text mom I'll be twelve minutes late",
+     "heard": "Text mum I'll be 12 minutes late.",
+     "latency_s": 0.295,
+     "audio_s": 2.02,
+     "wer": 0.0
+    },
+    {
+     "file": "c02_eddy.wav",
+     "expected": "text mom I'll be twelve minutes late",
+     "heard": "X-MOM I'll be 12 minutes late.",
+     "latency_s": 0.302,
+     "audio_s": 2.68,
+     "wer": 0.143
+    },
+    {
+     "file": "c03_samantha.wav",
+     "expected": "schedule a meeting at nine thirty tomorrow",
+     "heard": "Schedule a meeting at 9.30 tomorrow.",
+     "latency_s": 0.288,
+     "audio_s": 2.18,
+     "wer": 0.333
+    },
+    {
+     "file": "c03_daniel.wav",
+     "expected": "schedule a meeting at nine thirty tomorrow",
+     "heard": "schedule a meeting at 9.30 tomorrow.",
+     "latency_s": 0.294,
+     "audio_s": 2.38,
+     "wer": 0.333
+    },
+    {
+     "file": "c03_eddy.wav",
+     "expected": "schedule a meeting at nine thirty tomorrow",
+     "heard": "schedule a meeting at 9.30 tomorrow.",
+     "latency_s": 0.3,
+     "audio_s": 2.88,
+     "wer": 0.333
+    },
+    {
+     "file": "c04_samantha.wav",
+     "expected": "find my IB physics textbook",
+     "heard": "Find my IB physics textbook.",
+     "latency_s": 0.277,
+     "audio_s": 2.03,
+     "wer": 0.0
+    },
+    {
+     "file": "c04_daniel.wav",
+     "expected": "find my IB physics textbook",
+     "heard": "Find my IB physics textbook.",
+     "latency_s": 0.277,
+     "audio_s": 2.18,
+     "wer": 0.0
+    },
+    {
+     "file": "c04_eddy.wav",
+     "expected": "find my IB physics textbook",
+     "heard": "Find my physics textbook.",
+     "latency_s": 0.272,
+     "audio_s": 2.51,
+     "wer": 0.2
+    },
+    {
+     "file": "c05_samantha.wav",
+     "expected": "check my email",
+     "heard": "Check my email.",
+     "latency_s": 0.265,
+     "audio_s": 1.01,
+     "wer": 0.0
+    },
+    {
+     "file": "c05_daniel.wav",
+     "expected": "check my email",
+     "heard": "Check my email.",
+     "latency_s": 0.299,
+     "audio_s": 1.04,
+     "wer": 0.0
+    },
+    {
+     "file": "c05_eddy.wav",
+     "expected": "check my email",
+     "heard": "Check my email.",
+     "latency_s": 0.273,
+     "audio_s": 1.37,
+     "wer": 0.0
+    },
+    {
+     "file": "c06_samantha.wav",
+     "expected": "set a timer for twenty five minutes",
+     "heard": "Set a timer for 25 minutes.",
+     "latency_s": 0.296,
+     "audio_s": 2.05,
+     "wer": 0.0
+    },
+    {
+     "file": "c06_daniel.wav",
+     "expected": "set a timer for twenty five minutes",
+     "heard": "Set a timer for 25 minutes.",
+     "latency_s": 0.288,
+     "audio_s": 2.22,
+     "wer": 0.0
+    },
+    {
+     "file": "c06_eddy.wav",
+     "expected": "set a timer for twenty five minutes",
+     "heard": "Set a timer for 25 minutes.",
+     "latency_s": 0.277,
+     "audio_s": 2.77,
+     "wer": 0.0
+    },
+    {
+     "file": "c07_samantha.wav",
+     "expected": "what's the weather like in Boston today",
+     "heard": "What's the weather like in Boston today?",
+     "latency_s": 0.295,
+     "audio_s": 2.0,
+     "wer": 0.0
+    },
+    {
+     "file": "c07_daniel.wav",
+     "expected": "what's the weather like in Boston today",
+     "heard": "What's the weather like in Boston today?",
+     "latency_s": 0.29,
+     "audio_s": 2.09,
+     "wer": 0.0
+    },
+    {
+     "file": "c07_eddy.wav",
+     "expected": "what's the weather like in Boston today",
+     "heard": "What's the weather like in Boston today?",
+     "latency_s": 0.296,
+     "audio_s": 2.45,
+     "wer": 0.0
+    },
+    {
+     "file": "c08_samantha.wav",
+     "expected": "open Safari and go to github dot com",
+     "heard": "Open Safari and go to GitHub.com.",
+     "latency_s": 0.289,
+     "audio_s": 2.35,
+     "wer": 0.0
+    },
+    {
+     "file": "c08_daniel.wav",
+     "expected": "open Safari and go to github dot com",
+     "heard": "Open Safari and go to github.com",
+     "latency_s": 0.296,
+     "audio_s": 2.49,
+     "wer": 0.0
+    },
+    {
+     "file": "c08_eddy.wav",
+     "expected": "open Safari and go to github dot com",
+     "heard": "Open Safari and go to Gizup.com",
+     "latency_s": 0.307,
+     "audio_s": 3.02,
+     "wer": 0.125
+    },
+    {
+     "file": "c09_samantha.wav",
+     "expected": "remind me to call Grandma at five pm",
+     "heard": "Remind me to call Grandma at 5pm.",
+     "latency_s": 0.302,
+     "audio_s": 2.54,
+     "wer": 0.0
+    },
+    {
+     "file": "c09_daniel.wav",
+     "expected": "remind me to call Grandma at five pm",
+     "heard": "Remind me to call Grandma at 5pm.",
+     "latency_s": 0.316,
+     "audio_s": 2.72,
+     "wer": 0.0
+    },
+    {
+     "file": "c09_eddy.wav",
+     "expected": "remind me to call Grandma at five pm",
+     "heard": "Remind me to call Grandma at 5 PM.",
+     "latency_s": 0.314,
+     "audio_s": 3.2,
+     "wer": 0.0
+    },
+    {
+     "file": "c10_samantha.wav",
+     "expected": "turn the volume down to thirty percent",
+     "heard": "turn the volume down to 30%.",
+     "latency_s": 0.279,
+     "audio_s": 2.09,
+     "wer": 0.0
+    },
+    {
+     "file": "c10_daniel.wav",
+     "expected": "turn the volume down to thirty percent",
+     "heard": "Turn the volume down to 30%.",
+     "latency_s": 0.275,
+     "audio_s": 2.24,
+     "wer": 0.0
+    },
+    {
+     "file": "c10_eddy.wav",
+     "expected": "turn the volume down to thirty percent",
+     "heard": "Turn the volume down to 30%.",
+     "latency_s": 0.286,
+     "audio_s": 2.84,
+     "wer": 0.0
+    },
+    {
+     "file": "c11_samantha.wav",
+     "expected": "play some lo fi music on Spotify",
+     "heard": "Play some lo-fi music on Spotify.",
+     "latency_s": 0.294,
+     "audio_s": 2.24,
+     "wer": 0.0
+    },
+    {
+     "file": "c11_daniel.wav",
+     "expected": "play some lo fi music on Spotify",
+     "heard": "Play some low fee music on Spotify.",
+     "latency_s": 0.289,
+     "audio_s": 2.31,
+     "wer": 0.286
+    },
+    {
+     "file": "c11_eddy.wav",
+     "expected": "play some lo fi music on Spotify",
+     "heard": "Play some lo-fi music on Spotify.",
+     "latency_s": 0.297,
+     "audio_s": 2.81,
+     "wer": 0.0
+    },
+    {
+     "file": "c12_samantha.wav",
+     "expected": "how much free space is on my disk",
+     "heard": "how much free space is on my disk",
+     "latency_s": 0.288,
+     "audio_s": 2.11,
+     "wer": 0.0
+    },
+    {
+     "file": "c12_daniel.wav",
+     "expected": "how much free space is on my disk",
+     "heard": "How much free space is on my disk?",
+     "latency_s": 0.294,
+     "audio_s": 2.05,
+     "wer": 0.0
+    },
+    {
+     "file": "c12_eddy.wav",
+     "expected": "how much free space is on my disk",
+     "heard": "How much free space is on my disc?",
+     "latency_s": 0.295,
+     "audio_s": 2.46,
+     "wer": 0.0
+    },
+    {
+     "file": "c13_samantha.wav",
+     "expected": "clean up the junk in my downloads folder",
+     "heard": "clean up the junk in my downloads folder",
+     "latency_s": 0.291,
+     "audio_s": 2.22,
+     "wer": 0.0
+    },
+    {
+     "file": "c13_daniel.wav",
+     "expected": "clean up the junk in my downloads folder",
+     "heard": "clean up the junk in my downloads folder",
+     "latency_s": 0.296,
+     "audio_s": 2.21,
+     "wer": 0.0
+    },
+    {
+     "file": "c13_eddy.wav",
+     "expected": "clean up the junk in my downloads folder",
+     "heard": "clean up the junk in my downloads folder",
+     "latency_s": 0.292,
+     "audio_s": 2.82,
+     "wer": 0.0
+    },
+    {
+     "file": "c14_samantha.wav",
+     "expected": "what time is it in Tokyo",
+     "heard": "What time is it in Tokyo?",
+     "latency_s": 0.282,
+     "audio_s": 1.51,
+     "wer": 0.0
+    },
+    {
+     "file": "c14_daniel.wav",
+     "expected": "what time is it in Tokyo",
+     "heard": "What time is it in Tokyo?",
+     "latency_s": 0.294,
+     "audio_s": 1.59,
+     "wer": 0.0
+    },
+    {
+     "file": "c14_eddy.wav",
+     "expected": "what time is it in Tokyo",
+     "heard": "What time is it in Tokyo?",
+     "latency_s": 0.296,
+     "audio_s": 1.98,
+     "wer": 0.0
+    },
+    {
+     "file": "c15_samantha.wav",
+     "expected": "send Jake a message saying the game starts at seven fifteen",
+     "heard": "Send Jake a message saying the game starts at 7.15.",
+     "latency_s": 0.31,
+     "audio_s": 3.36,
+     "wer": 0.2
+    },
+    {
+     "file": "c15_daniel.wav",
+     "expected": "send Jake a message saying the game starts at seven fifteen",
+     "heard": "Send Jake a message saying the game starts at 7.15.",
+     "latency_s": 0.323,
+     "audio_s": 3.67,
+     "wer": 0.2
+    },
+    {
+     "file": "c15_eddy.wav",
+     "expected": "send Jake a message saying the game starts at seven fifteen",
+     "heard": "Send Jake a message saying the game starts at 7.15.",
+     "latency_s": 0.328,
+     "audio_s": 4.27,
+     "wer": 0.2
+    },
+    {
+     "file": "c16_samantha.wav",
+     "expected": "add milk eggs and bread to my shopping list",
+     "heard": "milk, eggs and bread to my shopping list.",
+     "latency_s": 0.304,
+     "audio_s": 2.31,
+     "wer": 0.111
+    },
+    {
+     "file": "c16_daniel.wav",
+     "expected": "add milk eggs and bread to my shopping list",
+     "heard": "Add milk, eggs and bread to my shopping list.",
+     "latency_s": 0.306,
+     "audio_s": 2.39,
+     "wer": 0.0
+    },
+    {
+     "file": "c16_eddy.wav",
+     "expected": "add milk eggs and bread to my shopping list",
+     "heard": "Add milk eggs and bread to my shopping list.",
+     "latency_s": 0.32,
+     "audio_s": 2.91,
+     "wer": 0.0
+    },
+    {
+     "file": "c17_samantha.wav",
+     "expected": "what's two hundred forty divided by six",
+     "heard": "what's 240 divided by 6?",
+     "latency_s": 0.303,
+     "audio_s": 2.45,
+     "wer": 0.0
+    },
+    {
+     "file": "c17_daniel.wav",
+     "expected": "what's two hundred forty divided by six",
+     "heard": "What's 240 divided by 6?",
+     "latency_s": 0.316,
+     "audio_s": 2.46,
+     "wer": 0.0
+    },
+    {
+     "file": "c17_eddy.wav",
+     "expected": "what's two hundred forty divided by six",
+     "heard": "What's 240 divided by 6?",
+     "latency_s": 0.304,
+     "audio_s": 3.05,
+     "wer": 0.0
+    },
+    {
+     "file": "c18_samantha.wav",
+     "expected": "hey Timmy take a screenshot of this window",
+     "heard": "Hey Timmy take a screenshot of this window.",
+     "latency_s": 0.296,
+     "audio_s": 2.32,
+     "wer": 0.0
+    },
+    {
+     "file": "c18_daniel.wav",
+     "expected": "hey Timmy take a screenshot of this window",
+     "heard": "Hey Timmy take a screenshot of this window.",
+     "latency_s": 0.305,
+     "audio_s": 2.46,
+     "wer": 0.0
+    },
+    {
+     "file": "c18_eddy.wav",
+     "expected": "hey Timmy take a screenshot of this window",
+     "heard": "Hey Timmy, take a screenshot of this window.",
+     "latency_s": 0.301,
+     "audio_s": 3.02,
+     "wer": 0.0
+    },
+    {
+     "file": "c19_samantha.wav",
+     "expected": "turn on do not disturb for an hour",
+     "heard": "turn on do not disturb for an hour.",
+     "latency_s": 0.288,
+     "audio_s": 1.86,
+     "wer": 0.0
+    },
+    {
+     "file": "c19_daniel.wav",
+     "expected": "turn on do not disturb for an hour",
+     "heard": "turn on do not disturb for an hour",
+     "latency_s": 0.299,
+     "audio_s": 1.95,
+     "wer": 0.0
+    },
+    {
+     "file": "c19_eddy.wav",
+     "expected": "turn on do not disturb for an hour",
+     "heard": "turn on do not disturb for an hour",
+     "latency_s": 0.335,
+     "audio_s": 2.54,
+     "wer": 0.0
+    },
+    {
+     "file": "c20_samantha.wav",
+     "expected": "what's on my calendar for Friday",
+     "heard": "What's on my calendar for Friday?",
+     "latency_s": 0.282,
+     "audio_s": 1.87,
+     "wer": 0.0
+    },
+    {
+     "file": "c20_daniel.wav",
+     "expected": "what's on my calendar for Friday",
+     "heard": "What's on my calendar for Friday?",
+     "latency_s": 0.282,
+     "audio_s": 1.98,
+     "wer": 0.0
+    },
+    {
+     "file": "c20_eddy.wav",
+     "expected": "what's on my calendar for Friday",
+     "heard": "What's on my calendar for Friday?",
+     "latency_s": 0.284,
+     "audio_s": 2.49,
+     "wer": 0.0
+    },
+    {
+     "file": "c21_samantha.wav",
+     "expected": "rename the file to final report version two",
+     "heard": "Rename the file to Final Report version 2.",
+     "latency_s": 0.295,
+     "audio_s": 2.54,
+     "wer": 0.0
+    },
+    {
+     "file": "c21_daniel.wav",
+     "expected": "rename the file to final report version two",
+     "heard": "Rename the file to Final Report version 2.",
+     "latency_s": 0.294,
+     "audio_s": 2.65,
+     "wer": 0.0
+    },
+    {
+     "file": "c21_eddy.wav",
+     "expected": "rename the file to final report version two",
+     "heard": "Rename the file to Final Report version 2.",
+     "latency_s": 0.308,
+     "audio_s": 3.18,
+     "wer": 0.0
+    },
+    {
+     "file": "c22_samantha.wav",
+     "expected": "how do I say thank you in Spanish",
+     "heard": "How do I say thank you in Spanish?",
+     "latency_s": 0.306,
+     "audio_s": 1.97,
+     "wer": 0.0
+    },
+    {
+     "file": "c22_daniel.wav",
+     "expected": "how do I say thank you in Spanish",
+     "heard": "How do I say thank you in Spanish?",
+     "latency_s": 0.302,
+     "audio_s": 2.07,
+     "wer": 0.0
+    },
+    {
+     "file": "c22_eddy.wav",
+     "expected": "how do I say thank you in Spanish",
+     "heard": "How do I say thank you in Spanish?",
+     "latency_s": 0.298,
+     "audio_s": 2.49,
+     "wer": 0.0
+    }
+   ]
+  },
+  "whisper-small+hint": {
+   "latency_s": {
+    "mean": 0.353,
+    "median": 0.312,
+    "p90": 0.403,
+    "max": 2.001,
+    "n": 66
+   },
+   "wer_mean": 0.06,
+   "exact": 52,
+   "n": 66,
+   "rows": [
+    {
+     "file": "c01_samantha.wav",
+     "expected": "what's my battery at",
+     "heard": "What's my battery at?",
+     "latency_s": 0.273,
+     "audio_s": 1.26,
+     "wer": 0.0
+    },
+    {
+     "file": "c01_daniel.wav",
+     "expected": "what's my battery at",
+     "heard": "What's my battery at?",
+     "latency_s": 0.284,
+     "audio_s": 1.29,
+     "wer": 0.0
+    },
+    {
+     "file": "c01_eddy.wav",
+     "expected": "what's my battery at",
+     "heard": "What's my battery at?",
+     "latency_s": 0.286,
+     "audio_s": 1.69,
+     "wer": 0.0
+    },
+    {
+     "file": "c02_samantha.wav",
+     "expected": "text mom I'll be twelve minutes late",
+     "heard": "Text Mom, IB 12 minutes late.",
+     "latency_s": 0.295,
+     "audio_s": 2.02,
+     "wer": 0.286
+    },
+    {
+     "file": "c02_daniel.wav",
+     "expected": "text mom I'll be twelve minutes late",
+     "heard": "Text Mom, IB 12 minutes late.",
+     "latency_s": 0.299,
+     "audio_s": 2.02,
+     "wer": 0.286
+    },
+    {
+     "file": "c02_eddy.wav",
+     "expected": "text mom I'll be twelve minutes late",
+     "heard": "Text Mom, IB 12 minutes late.",
+     "latency_s": 0.299,
+     "audio_s": 2.68,
+     "wer": 0.286
+    },
+    {
+     "file": "c03_samantha.wav",
+     "expected": "schedule a meeting at nine thirty tomorrow",
+     "heard": "Schedule a meeting at 9.30 tomorrow.",
+     "latency_s": 0.295,
+     "audio_s": 2.18,
+     "wer": 0.333
+    },
+    {
+     "file": "c03_daniel.wav",
+     "expected": "schedule a meeting at nine thirty tomorrow",
+     "heard": "Schedule a meeting at 9.30 tomorrow.",
+     "latency_s": 0.298,
+     "audio_s": 2.38,
+     "wer": 0.333
+    },
+    {
+     "file": "c03_eddy.wav",
+     "expected": "schedule a meeting at nine thirty tomorrow",
+     "heard": "Schedule a meeting at 9.30 tomorrow.",
+     "latency_s": 0.308,
+     "audio_s": 2.88,
+     "wer": 0.333
+    },
+    {
+     "file": "c04_samantha.wav",
+     "expected": "find my IB physics textbook",
+     "heard": "Find my IB physics textbook.",
+     "latency_s": 0.287,
+     "audio_s": 2.03,
+     "wer": 0.0
+    },
+    {
+     "file": "c04_daniel.wav",
+     "expected": "find my IB physics textbook",
+     "heard": "Find my IB physics textbook.",
+     "latency_s": 0.292,
+     "audio_s": 2.18,
+     "wer": 0.0
+    },
+    {
+     "file": "c04_eddy.wav",
+     "expected": "find my IB physics textbook",
+     "heard": "Find my physics textbook.",
+     "latency_s": 0.291,
+     "audio_s": 2.51,
+     "wer": 0.2
+    },
+    {
+     "file": "c05_samantha.wav",
+     "expected": "check my email",
+     "heard": "Check my email.",
+     "latency_s": 0.274,
+     "audio_s": 1.01,
+     "wer": 0.0
+    },
+    {
+     "file": "c05_daniel.wav",
+     "expected": "check my email",
+     "heard": "Check my email.",
+     "latency_s": 0.286,
+     "audio_s": 1.04,
+     "wer": 0.0
+    },
+    {
+     "file": "c05_eddy.wav",
+     "expected": "check my email",
+     "heard": "Check my email.",
+     "latency_s": 0.287,
+     "audio_s": 1.37,
+     "wer": 0.0
+    },
+    {
+     "file": "c06_samantha.wav",
+     "expected": "set a timer for twenty five minutes",
+     "heard": "Set a timer for 25 minutes.",
+     "latency_s": 0.296,
+     "audio_s": 2.05,
+     "wer": 0.0
+    },
+    {
+     "file": "c06_daniel.wav",
+     "expected": "set a timer for twenty five minutes",
+     "heard": "Set a timer for 25 minutes.",
+     "latency_s": 0.299,
+     "audio_s": 2.22,
+     "wer": 0.0
+    },
+    {
+     "file": "c06_eddy.wav",
+     "expected": "set a timer for twenty five minutes",
+     "heard": "Set a timer for 25 minutes.",
+     "latency_s": 0.33,
+     "audio_s": 2.77,
+     "wer": 0.0
+    },
+    {
+     "file": "c07_samantha.wav",
+     "expected": "what's the weather like in Boston today",
+     "heard": "What's the weather like in Boston today?",
+     "latency_s": 0.324,
+     "audio_s": 2.0,
+     "wer": 0.0
+    },
+    {
+     "file": "c07_daniel.wav",
+     "expected": "what's the weather like in Boston today",
+     "heard": "What's the weather like in Boston today?",
+     "latency_s": 0.304,
+     "audio_s": 2.09,
+     "wer": 0.0
+    },
+    {
+     "file": "c07_eddy.wav",
+     "expected": "what's the weather like in Boston today",
+     "heard": "What's the weather like in Boston today?",
+     "latency_s": 0.315,
+     "audio_s": 2.45,
+     "wer": 0.0
+    },
+    {
+     "file": "c08_samantha.wav",
+     "expected": "open Safari and go to github dot com",
+     "heard": "Open Safari and go to GitHub.com.",
+     "latency_s": 0.296,
+     "audio_s": 2.35,
+     "wer": 0.0
+    },
+    {
+     "file": "c08_daniel.wav",
+     "expected": "open Safari and go to github dot com",
+     "heard": "Open Safari and go to GitHub.com.",
+     "latency_s": 0.311,
+     "audio_s": 2.49,
+     "wer": 0.0
+    },
+    {
+     "file": "c08_eddy.wav",
+     "expected": "open Safari and go to github dot com",
+     "heard": "Open Safari and go to GitHub.com.",
+     "latency_s": 0.318,
+     "audio_s": 3.02,
+     "wer": 0.0
+    },
+    {
+     "file": "c09_samantha.wav",
+     "expected": "remind me to call Grandma at five pm",
+     "heard": "Remind me to call Grandma at 5 p.m.",
+     "latency_s": 0.326,
+     "audio_s": 2.54,
+     "wer": 0.375
+    },
+    {
+     "file": "c09_daniel.wav",
+     "expected": "remind me to call Grandma at five pm",
+     "heard": "Remind me to call Grandma at 5 p.m.",
+     "latency_s": 0.378,
+     "audio_s": 2.72,
+     "wer": 0.375
+    },
+    {
+     "file": "c09_eddy.wav",
+     "expected": "remind me to call Grandma at five pm",
+     "heard": "Remind me to call Grandma at 5 p.m.",
+     "latency_s": 0.335,
+     "audio_s": 3.2,
+     "wer": 0.375
+    },
+    {
+     "file": "c10_samantha.wav",
+     "expected": "turn the volume down to thirty percent",
+     "heard": "Turn the volume down to 30%.",
+     "latency_s": 0.296,
+     "audio_s": 2.09,
+     "wer": 0.0
+    },
+    {
+     "file": "c10_daniel.wav",
+     "expected": "turn the volume down to thirty percent",
+     "heard": "Turn the volume down to 30%.",
+     "latency_s": 0.297,
+     "audio_s": 2.24,
+     "wer": 0.0
+    },
+    {
+     "file": "c10_eddy.wav",
+     "expected": "turn the volume down to thirty percent",
+     "heard": "Turn the volume down to 30%.",
+     "latency_s": 0.301,
+     "audio_s": 2.84,
+     "wer": 0.0
+    },
+    {
+     "file": "c11_samantha.wav",
+     "expected": "play some lo fi music on Spotify",
+     "heard": "Play some lo-fi music on Spotify.",
+     "latency_s": 0.309,
+     "audio_s": 2.24,
+     "wer": 0.0
+    },
+    {
+     "file": "c11_daniel.wav",
+     "expected": "play some lo fi music on Spotify",
+     "heard": "Play some lo-fi music on Spotify.",
+     "latency_s": 0.319,
+     "audio_s": 2.31,
+     "wer": 0.0
+    },
+    {
+     "file": "c11_eddy.wav",
+     "expected": "play some lo fi music on Spotify",
+     "heard": "Play some lo-fi music on Spotify.",
+     "latency_s": 0.322,
+     "audio_s": 2.81,
+     "wer": 0.0
+    },
+    {
+     "file": "c12_samantha.wav",
+     "expected": "how much free space is on my disk",
+     "heard": "How much free space is on my disk?",
+     "latency_s": 0.312,
+     "audio_s": 2.11,
+     "wer": 0.0
+    },
+    {
+     "file": "c12_daniel.wav",
+     "expected": "how much free space is on my disk",
+     "heard": "How much free space is on my disk?",
+     "latency_s": 0.298,
+     "audio_s": 2.05,
+     "wer": 0.0
+    },
+    {
+     "file": "c12_eddy.wav",
+     "expected": "how much free space is on my disk",
+     "heard": "How much free space is on my disk?",
+     "latency_s": 0.328,
+     "audio_s": 2.46,
+     "wer": 0.0
+    },
+    {
+     "file": "c13_samantha.wav",
+     "expected": "clean up the junk in my downloads folder",
+     "heard": "Clean up the junk in my downloads folder.",
+     "latency_s": 0.322,
+     "audio_s": 2.22,
+     "wer": 0.0
+    },
+    {
+     "file": "c13_daniel.wav",
+     "expected": "clean up the junk in my downloads folder",
+     "heard": "Clean up the junk in my downloads folder.",
+     "latency_s": 0.301,
+     "audio_s": 2.21,
+     "wer": 0.0
+    },
+    {
+     "file": "c13_eddy.wav",
+     "expected": "clean up the junk in my downloads folder",
+     "heard": "Clean up the junk in my downloads folder.",
+     "latency_s": 0.304,
+     "audio_s": 2.82,
+     "wer": 0.0
+    },
+    {
+     "file": "c14_samantha.wav",
+     "expected": "what time is it in Tokyo",
+     "heard": "What time is it in Tokyo?",
+     "latency_s": 0.287,
+     "audio_s": 1.51,
+     "wer": 0.0
+    },
+    {
+     "file": "c14_daniel.wav",
+     "expected": "what time is it in Tokyo",
+     "heard": "What time is it in Tokyo?",
+     "latency_s": 0.29,
+     "audio_s": 1.59,
+     "wer": 0.0
+    },
+    {
+     "file": "c14_eddy.wav",
+     "expected": "what time is it in Tokyo",
+     "heard": "What time is it in Tokyo?",
+     "latency_s": 0.293,
+     "audio_s": 1.98,
+     "wer": 0.0
+    },
+    {
+     "file": "c15_samantha.wav",
+     "expected": "send Jake a message saying the game starts at seven fifteen",
+     "heard": "Send Jake a message saying the game starts at 7.15.",
+     "latency_s": 0.337,
+     "audio_s": 3.36,
+     "wer": 0.2
+    },
+    {
+     "file": "c15_daniel.wav",
+     "expected": "send Jake a message saying the game starts at seven fifteen",
+     "heard": "Send Jake a message saying the game starts at 7.15.",
+     "latency_s": 0.342,
+     "audio_s": 3.67,
+     "wer": 0.2
+    },
+    {
+     "file": "c15_eddy.wav",
+     "expected": "send Jake a message saying the game starts at seven fifteen",
+     "heard": "Send Jake a message saying the game starts at 7.15.",
+     "latency_s": 0.353,
+     "audio_s": 4.27,
+     "wer": 0.2
+    },
+    {
+     "file": "c16_samantha.wav",
+     "expected": "add milk eggs and bread to my shopping list",
+     "heard": "Add milk, eggs and bread to my shopping list.",
+     "latency_s": 0.318,
+     "audio_s": 2.31,
+     "wer": 0.0
+    },
+    {
+     "file": "c16_daniel.wav",
+     "expected": "add milk eggs and bread to my shopping list",
+     "heard": "Add milk, eggs and bread to my shopping list.",
+     "latency_s": 0.325,
+     "audio_s": 2.39,
+     "wer": 0.0
+    },
+    {
+     "file": "c16_eddy.wav",
+     "expected": "add milk eggs and bread to my shopping list",
+     "heard": "Add milk eggs and bread to my shopping list.",
+     "latency_s": 0.326,
+     "audio_s": 2.91,
+     "wer": 0.0
+    },
+    {
+     "file": "c17_samantha.wav",
+     "expected": "what's two hundred forty divided by six",
+     "heard": "What's 240 divided by 6?",
+     "latency_s": 0.303,
+     "audio_s": 2.45,
+     "wer": 0.0
+    },
+    {
+     "file": "c17_daniel.wav",
+     "expected": "what's two hundred forty divided by six",
+     "heard": "Watts 240 divided by 6.",
+     "latency_s": 0.308,
+     "audio_s": 2.46,
+     "wer": 0.2
+    },
+    {
+     "file": "c17_eddy.wav",
+     "expected": "what's two hundred forty divided by six",
+     "heard": "What's 240 divided by 6?",
+     "latency_s": 0.347,
+     "audio_s": 3.05,
+     "wer": 0.0
+    },
+    {
+     "file": "c18_samantha.wav",
+     "expected": "hey Timmy take a screenshot of this window",
+     "heard": "Hey Timmy, take a screenshot of this window.",
+     "latency_s": 0.377,
+     "audio_s": 2.32,
+     "wer": 0.0
+    },
+    {
+     "file": "c18_daniel.wav",
+     "expected": "hey Timmy take a screenshot of this window",
+     "heard": "Hey Timmy, take a screenshot of this window.",
+     "latency_s": 0.4,
+     "audio_s": 2.46,
+     "wer": 0.0
+    },
+    {
+     "file": "c18_eddy.wav",
+     "expected": "hey Timmy take a screenshot of this window",
+     "heard": "Hey Timmy, take a screenshot of this window.",
+     "latency_s": 0.426,
+     "audio_s": 3.02,
+     "wer": 0.0
+    },
+    {
+     "file": "c19_samantha.wav",
+     "expected": "turn on do not disturb for an hour",
+     "heard": "Turn on Do Not Disturb for an hour.",
+     "latency_s": 0.352,
+     "audio_s": 1.86,
+     "wer": 0.0
+    },
+    {
+     "file": "c19_daniel.wav",
+     "expected": "turn on do not disturb for an hour",
+     "heard": "Turn on Do Not Disturb for an hour.",
+     "latency_s": 0.369,
+     "audio_s": 1.95,
+     "wer": 0.0
+    },
+    {
+     "file": "c19_eddy.wav",
+     "expected": "turn on do not disturb for an hour",
+     "heard": "Turn on Do Not Disturb for an Hour.",
+     "latency_s": 0.389,
+     "audio_s": 2.54,
+     "wer": 0.0
+    },
+    {
+     "file": "c20_samantha.wav",
+     "expected": "what's on my calendar for Friday",
+     "heard": "What's on my calendar for Friday?",
+     "latency_s": 0.312,
+     "audio_s": 1.87,
+     "wer": 0.0
+    },
+    {
+     "file": "c20_daniel.wav",
+     "expected": "what's on my calendar for Friday",
+     "heard": "What's on my calendar for Friday?",
+     "latency_s": 0.314,
+     "audio_s": 1.98,
+     "wer": 0.0
+    },
+    {
+     "file": "c20_eddy.wav",
+     "expected": "what's on my calendar for Friday",
+     "heard": "What's on my calendar for Friday?",
+     "latency_s": 0.339,
+     "audio_s": 2.49,
+     "wer": 0.0
+    },
+    {
+     "file": "c21_samantha.wav",
+     "expected": "rename the file to final report version two",
+     "heard": "Rename the file to Final Report Version 2.",
+     "latency_s": 0.457,
+     "audio_s": 2.54,
+     "wer": 0.0
+    },
+    {
+     "file": "c21_daniel.wav",
+     "expected": "rename the file to final report version two",
+     "heard": "Rename the file to Final Report Version 2.",
+     "latency_s": 2.001,
+     "audio_s": 2.65,
+     "wer": 0.0
+    },
+    {
+     "file": "c21_eddy.wav",
+     "expected": "rename the file to final report version two",
+     "heard": "Rename the file to Final Report Version 2.",
+     "latency_s": 0.559,
+     "audio_s": 3.18,
+     "wer": 0.0
+    },
+    {
+     "file": "c22_samantha.wav",
+     "expected": "how do I say thank you in Spanish",
+     "heard": "How do I say thank you in Spanish?",
+     "latency_s": 0.422,
+     "audio_s": 1.97,
+     "wer": 0.0
+    },
+    {
+     "file": "c22_daniel.wav",
+     "expected": "how do I say thank you in Spanish",
+     "heard": "How do I say thank you in Spanish?",
+     "latency_s": 0.403,
+     "audio_s": 2.07,
+     "wer": 0.0
+    },
+    {
+     "file": "c22_eddy.wav",
+     "expected": "how do I say thank you in Spanish",
+     "heard": "How do I say thank you in Spanish?",
+     "latency_s": 0.462,
+     "audio_s": 2.49,
+     "wer": 0.0
+    }
+   ]
+  }
+ },
+ "endpoint": {
+  "after_last_sample_s": {
+   "mean": 0.526,
+   "median": 0.602,
+   "p90": 0.669,
+   "max": 0.669,
+   "n": 10
+  },
+  "note": "\u2248 silence_ms (700) + the clip's own trailing quiet"
+ },
+ "tts": {
+  "kokoro": {
+   "first_audio_s": {
+    "mean": 0.565,
+    "median": 0.281,
+    "p90": 1.707,
+    "max": 1.707,
+    "n": 6
+   },
+   "rtf": {
+    "mean": 0.303,
+    "median": 0.277,
+    "p90": 0.601,
+    "max": 0.601,
+    "n": 6
+   },
+   "rows": [
+    {
+     "text": "Your battery is at 100% and you're plugged in.",
+     "first_audio_s": 1.707,
+     "rtf": 0.601,
+     "audio_s": 2.84
+    },
+    {
+     "text": "Done! I moved 12 files into **Invoices** at /Users/skyler/Documents/Invoices.",
+     "first_audio_s": 0.252,
+     "rtf": 0.313,
+     "audio_s": 2.9
+    },
+    {
+     "text": "15% of 84.20 is 12.63. Want me to add that to your note?",
+     "first_audio_s": 0.714,
+     "rtf": 0.301,
+     "audio_s": 5.7
+    },
+    {
+     "text": "I found it: ~/Downloads/Physics - A.B. Writer - Seventh Edition - Example 2023.pdf. It's the IB Physics book.",
+     "first_audio_s": 0.293,
+     "rtf": 0.197,
+     "audio_s": 7.59
+    },
+    {
+     "text": "You have 3 events tomorrow. The first is Robotics at 9:30, then lunch with Sam, then a dentist appointment.",
+     "first_audio_s": 0.27,
+     "rtf": 0.156,
+     "audio_s": 6.7
+    },
+    {
+     "text": "Nope. I can't type passwords. You'll have to do that part yourself, sorry.",
+     "first_audio_s": 0.153,
+     "rtf": 0.253,
+     "audio_s": 3.93
+    }
+   ]
+  },
+  "say": {
+   "first_audio_s": {
+    "mean": 1.976,
+    "median": 1.95,
+    "p90": 2.398,
+    "max": 2.398,
+    "n": 6
+   },
+   "rtf": {
+    "mean": 0.859,
+    "median": 0.777,
+    "p90": 1.264,
+    "max": 1.264,
+    "n": 6
+   },
+   "rows": [
+    {
+     "text": "Your battery is at 100% and you're plugged in.",
+     "first_audio_s": 2.398,
+     "rtf": 0.867,
+     "audio_s": 2.77
+    },
+    {
+     "text": "Done! I moved 12 files into **Invoices** at /Users/skyler/Documents/Invoices.",
+     "first_audio_s": 2.179,
+     "rtf": 1.222,
+     "audio_s": 3.25
+    },
+    {
+     "text": "15% of 84.20 is 12.63. Want me to add that to your note?",
+     "first_audio_s": 1.659,
+     "rtf": 0.592,
+     "audio_s": 5.45
+    },
+    {
+     "text": "I found it: ~/Downloads/Physics - A.B. Writer - Seventh Edition - Example 2023.pdf. It's the IB Physics book.",
+     "first_audio_s": 2.278,
+     "rtf": 0.687,
+     "audio_s": 8.13
+    },
+    {
+     "text": "You have 3 events tomorrow. The first is Robotics at 9:30, then lunch with Sam, then a dentist appointment.",
+     "first_audio_s": 1.619,
+     "rtf": 0.521,
+     "audio_s": 6.4
+    },
+    {
+     "text": "Nope. I can't type passwords. You'll have to do that part yourself, sorry.",
+     "first_audio_s": 1.72,
+     "rtf": 1.264,
+     "audio_s": 4.51
+    }
+   ]
+  },
+  "barge_in_stop_s": {
+   "mean": 0.106,
+   "median": 0.01,
+   "p90": 0.501,
+   "max": 0.501,
+   "n": 5
+  }
+ }
+}

@@ -471,3 +471,34 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 ## D-28 Talk hotkey: Cmd+F4 *(user choice 2026-12-21)*
 - Checked free: no macOS symbolic hotkey on F4, no Hammerspoon binding, and `com.apple.keyboard.fnState = 1`, so the top row sends real F-keys.
 - While Timmy runs, Cmd+F4 belongs to Timmy in every app.
+
+## D-29 STT: Apple SpeechAnalyzer by default, whisper.cpp small.en as fallback *(measured 2026-12-21)*
+- **Test set:** 66 synthetic clips (22 assistant phrases × 3 `say` voices), scored with the same normaliser (digits, "dot com", am/pm).
+  - **Apple** (`timmy-stt stream`): finalize 0.06 s median / 0.10 s p90 after the last sample; WER 2.2%, 57/66 exact.
+  - **whisper small.en:** 0.30 s, WER 3.7%, 55/66.
+  - **whisper base.en:** 0.12 s, WER 7.1%.
+- **Vocabulary hint:** a whisper prompt with Timmy's common words made small.en *worse* (6.0%), so it stays off.
+- **Apple setup:** no permission prompt and no download; the en-US model is already installed by macOS.
+- **Apple quirks:**
+  - It writes times as "at 930" or "7.15"; `fix_times` turns these into 9:30 / 7:15.
+  - `--fast` partials double the WER, so they're off. Live captions in the result bar will come from volatile results on longer utterances.
+- **Caveat:** these are clean synthetic voices. Real mic audio will score worse, and gets measured in Phase 6 once Timmy.app owns the mic.
+
+## D-30 TTS: Kokoro (am_puck until the user picks) *(measured 2026-12-21)*
+- **Kokoro int8:** median time to first audio 0.28 s, real-time factor 0.2–0.3.
+- **macOS `say`:** first audio 1.95 s, real-time factor 0.8, so it stays the fallback.
+- **Streaming:** sentence by sentence; the next sentence is made while the current one plays; a long first sentence is split at its first comma or colon.
+- **kokoro-onnx 0.6.1:** crashes on very short text ("Done.") when automatic pauses are on, so they're off and we pace sentences ourselves.
+- **Barge-in:** callback playback outputs silence from the next 20 ms block.
+  - Measured 3–13 ms once the device is open.
+  - The first open of the output device can add ~0.1–0.5 s.
+  - Phase 6/8 should keep one output stream open per reply (or play from the Swift app).
+- **Voice:** the user got a 12-voice sample file (`.local-samples/timmy-voices.wav`); the choice is pending.
+
+## D-31 Endpointing: energy detector in the CLI, Apple SpeechDetector in the app
+- **CLI:** push-to-talk only has to find the *end* of speech, so the CLI uses an energy detector with an adaptive noise floor.
+  - Settings: 700 ms silence, 300 ms pre-roll, 30 s cap.
+  - Silero (inside whisper-server) trims the clip before decoding.
+- **Why not Silero live:** running Silero frame by frame in Python would need another download (its ONNX model).
+- **The app:** Timmy.app will use Apple's SpeechDetector next to SpeechTranscriber (D-06).
+- **Biggest latency cost:** the 700 ms silence wait outweighs everything else on the voice path; it's configurable.

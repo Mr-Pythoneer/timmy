@@ -24,6 +24,7 @@ TRIGGERS: dict[str, str] = {
                 r"\btell (my\s+)?(mom|mum|dad|\w+) (i'?m|i'll|ill|i will|that)\b",
     "calendar": r"\b(calendar|schedule (a|an|the|my)|meeting at|appointment|what'?s on (today|tomorrow|my day))\b",
     "reminders": r"\b(remind me|reminders?|to-?do list)\b",
+    "timers": r"\b(timers?|countdown)\b",
     "math": r"\b\d+(\.\d+)?\s*%\s*(of|tip)\b|\b(percent of|tip on|split \$?\d|sum of|add up|average of)\b|"
             r"\d\s*[*/×÷]\s*\d|\b\d+(\.\d+)?\s*[+-]\s*\d+(\.\d+)?\s*[+-]",
     "clipboard": r"\b(clipboard|what i copied|copy (it|this|that) to)\b",

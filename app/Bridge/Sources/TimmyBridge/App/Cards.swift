@@ -66,8 +66,7 @@ class Card: NSObject {
         let h = ceil(stack.fittingSize.height)
         guard let screen = activeScreen() else { return }
         let top = (belowY.map { $0 - 10 } ?? transientTop(on: screen)) - offset
-        let x = round(screen.frame.midX - width / 2) + (DebugFlags.offscreen ? DebugFlags.offscreenDX : 0)
-        panel.setFrame(NSRect(x: x, y: round(top - h), width: width, height: h), display: true)
+        panel.setFrame(NSRect(x: round(screen.frame.midX - width / 2), y: round(top - h), width: width, height: h), display: true)
         panel.orderFrontRegardless()
         let now = Date()
         for b in humanButtons { b.shownAt = now }

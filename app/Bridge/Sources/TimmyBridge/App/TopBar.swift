@@ -50,6 +50,7 @@ func makeTransientPanel(size: NSSize) -> (KeyablePanel, HoverEffectView) {
     fx.layer?.masksToBounds = true
     fx.autoresizingMask = [.width, .height]
     panel.contentView = fx
+    DebugFlags.conceal(panel)
     return (panel, fx)
 }
 
@@ -227,8 +228,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         }
         guard let screen = activeScreen() else { return }
         let top = transientTop(on: screen)
-        let frame = NSRect(x: round(screen.frame.midX - width / 2) + (DebugFlags.offscreen ? DebugFlags.offscreenDX : 0),
-                           y: round(top - height), width: width, height: height)
+        let frame = NSRect(x: round(screen.frame.midX - width / 2), y: round(top - height), width: width, height: height)
         panel.setFrame(frame, display: true)
     }
 

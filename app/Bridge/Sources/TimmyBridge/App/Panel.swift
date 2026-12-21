@@ -1,11 +1,19 @@
 import AppKit
 import TimmyLogic
 
-/// Test switch: `-debugOffscreen YES` places Timmy's panels off every screen, so
-/// automated runs (fake core, snapshots) never pop up over what the user is doing.
+/// Test switch: `-debugOffscreen YES` makes Timmy's panels fully transparent and
+/// click-through, so automated runs (fake core, snapshots) never show anything over
+/// what the user is doing. (Moving them off-screen doesn't work: the window server
+/// pulls titled windows back onto a display.) Snapshots still draw the content.
 enum DebugFlags {
     static let offscreen = UserDefaults.standard.bool(forKey: "debugOffscreen")
-    static let offscreenDX: CGFloat = -20_000
+
+    static func conceal(_ w: NSWindow) {
+        guard offscreen else { return }
+        w.alphaValue = 0
+        w.ignoresMouseEvents = true
+        w.hasShadow = false
+    }
 }
 
 /// The panel window: floating, resizable, non-activating (contract §3). Its text
@@ -18,9 +26,6 @@ final class PanelWindow: NSPanel {
 
     override func cancelOperation(_ sender: Any?) { onEscape?() }
 
-    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
-        DebugFlags.offscreen ? frameRect : super.constrainFrameRect(frameRect, to: screen)
-    }
 }
 
 /// The panel (Phase 7 contract §3): header (request, elapsed, state, Stop) and
@@ -101,11 +106,6 @@ final class TimmyPanel: NSObject, NSWindowDelegate {
         let wasOpen = w.isVisible
         if let tab { select(tab) }   // when already open, select() starts the new tab's work
         if !wasOpen {
-            if DebugFlags.offscreen {
-                var f = w.frame
-                f.origin.x = DebugFlags.offscreenDX
-                w.setFrame(f, display: false)
-            }
             w.orderFrontRegardless()
             alog("panel open (\(selected.title))")
             onVisibilityChange?(true)
@@ -516,7 +516,11 @@ final class TimmyPanel: NSObject, NSWindowDelegate {
             let v = s.visibleFrame
             w.setFrame(NSRect(x: v.maxX - 580, y: v.maxY - 640, width: 560, height: 620), display: false)
         }
-        w.setFrameAutosaveName("TimmyPanel")
+        if DebugFlags.offscreen {
+            DebugFlags.conceal(w)   // and never save a test run's frame
+        } else {
+            w.setFrameAutosaveName("TimmyPanel")
+        }
 
         let root = NSView()
         w.contentView = root

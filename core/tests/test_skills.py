@@ -26,7 +26,7 @@ from timmy_core.skills.catalog import CATALOG_TOKENS, McpSpec, estimate_tokens
 from timmy_core.skills.mcp_bridge import content_text
 
 STARTERS = {"math", "window-management", "clipboard", "notifications", "shortcuts", "system-info", "file-search",
-            "apple-notes", "calendar", "reminders", "mail-read", "messages", "screen-control", "web-research", "downloads",
+            "apple-notes", "calendar", "reminders", "mail-read", "messages", "app-control", "mcp-builder", "disk-cleanup", "screen-control", "web-research", "downloads",
             "notes-memory", "mcp-demo"}
 
 
@@ -669,7 +669,7 @@ async def test_activation_swaps_skill_tools_in_and_calc_runs(tmp_path):
               final("123.45")]
     tools = [FakeTool(f"t{i}", "files") for i in range(9)]
     agent, be, events, m = skill_agent(script, tmp_path, tools=tools)
-    fa = await agent.run("What is 12.50 + 7.25 + 100 + 3.70?")
+    fa = await agent.run("What do these come to: 12.50, 7.25, 100 and 3.70?")   # no pre-open trigger
     assert fa.summary == "123.45" and fa.stopped is None
     assert "calc" not in names_of(be.bodies[0])
     after = names_of(be.bodies[1])
@@ -684,7 +684,7 @@ async def test_activation_swaps_skill_tools_in_and_calc_runs(tmp_path):
 async def test_direct_call_to_an_unopened_builtin_skill_tool_opens_it(tmp_path):
     script = [reply(tc("calc", {"expression": "2*21"}, cid="c1")), final("42")]
     agent, be, events, m = skill_agent(script, tmp_path, tools=[FakeTool("fs_read")])
-    fa = await agent.run("what is 2*21")
+    fa = await agent.run("multiply two by twenty-one")   # wording with no pre-open trigger
     assert fa.summary == "42"
     assert tool_msgs(be.bodies[1])[0]["content"] == "2*21 = 42"
     assert "calc" in names_of(be.bodies[1])
@@ -755,7 +755,7 @@ async def test_trimming_keeps_meta_tools_and_allowance_is_configurable(tmp_path)
     names = names_of(sent)
     assert names[-3:] == ["activate_skill", "find_tools", "final_answer"] and len(names) < 10
     allowance = agent._skills_allowance(m.catalog_text(), agent._essential())
-    assert 0 < allowance <= 450
+    assert 0 < allowance <= 500   # default skills.prompt_allowance (D-24)
     assert system_tokens(sent["messages"][0]["content"], sent["tools"]) < SYSTEM_PROMPT_LIMIT + allowance
 
     cfg = FakeCfg()
@@ -783,3 +783,31 @@ async def test_real_registry_with_skills_keeps_the_old_top_core_tools(tmp_path):
         assert names[-3:] == ["activate_skill", "find_tools", "final_answer"]
         n = system_tokens(be.bodies[0]["messages"][0]["content"], be.bodies[0]["tools"])
         assert n < SYSTEM_PROMPT_LIMIT + 450, (request, n)
+
+
+async def test_obvious_request_preopens_its_drawer_without_a_model_call(tmp_path):
+    """agent/preopen.py: "battery" opens system-info before turn 1, recorded like a model call, so the first
+    request already carries the drawer's tools and its instructions (saves a call and a cache recompute)."""
+    script = [final("12.63")]
+    agent, be, events, m = skill_agent(script, tmp_path, tools=[FakeTool("fs_read")])
+    fa = await agent.run("what's 15% of 84.20")
+    assert fa.summary == "12.63" and len(be.bodies) == 1
+    first = be.bodies[0]
+    assert "calc" in names_of(first)
+    assert '<skill_content name="math">' in tool_msgs(first)[0]["content"]
+    assert any(e.kind == "skill_preopened" and e.data["skill"] == "math" for e in events)
+
+
+def test_preopen_patterns_are_precise():
+    from timmy_core.agent.preopen import pick
+    assert pick("what's my battery at?") == ["system-info"]
+    assert pick("check my email") == ["mail-read"]
+    assert pick("text mom on messages to tell her ill be 12 min late")[0] == "messages"
+    assert pick("text dad that I'm home") == ["messages"] and pick("tell sam i'm late") == ["messages"]
+    assert "messages" not in pick("text book on IB physics") + pick("make the text bigger") + pick("text file in docs")
+    assert pick("schedule a meeting at 9:30") == ["calendar"]
+    assert pick("what's 15% of 84.20") == ["math"]
+    assert pick("find that text book on IB physics") == ["file-search"]
+    for chat in ("hey timmy how are you", "tell me a joke", "tidy my Downloads folder", "what is a battery made of?x"):
+        assert "messages" not in pick(chat) and "mail-read" not in pick(chat)
+    assert pick("hey timmy how are you") == [] and pick("tidy my Downloads folder") == []

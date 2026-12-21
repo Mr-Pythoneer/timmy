@@ -32,8 +32,13 @@ class ActivateSkill(Tool):
         self.manager = manager
         if manager is not None:
             names = manager.catalog.names()
-            if names:
+            listed = manager.catalog.listed_names() if hasattr(manager.catalog, "listed_names") else names
+            if names and listed == names:
                 self.parameters = params({"name": {"type": "string", "enum": names}}, ["name"])
+            elif names:   # app drawers exist: an enum of 100+ names would bloat every prompt (and the server
+                          # turns enums into a grammar, which would forbid app-<name>)
+                self.parameters = params({"name": {"type": "string", "description":
+                                          "a skill from the list, or app-<name> for an installed app"}}, ["name"])
 
     def tier_hint(self, args: dict, ctx: ToolContext) -> Tier:
         try:
@@ -82,7 +87,7 @@ class FindTools(Tool):
         q = str(args["query"])
         hits = m.search(q, k=5)
         if not hits:
-            return ToolResult(ok=True, output=f"Nothing matches {q!r}. Skills: {', '.join(m.catalog.names())}.",
+            return ToolResult(ok=True, output=f"Nothing matches {q!r}. Skills: {', '.join(m.catalog.listed_names())}.",
                               data={"hits": []})
         try:
             offered = set(m.offered())

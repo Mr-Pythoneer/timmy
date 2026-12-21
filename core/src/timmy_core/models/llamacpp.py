@@ -247,8 +247,24 @@ class LlamaRouterBackend:
                 continue
             if r.status_code >= 400:
                 raise BackendError(f"chat {model}: HTTP {r.status_code} {r.text[:300]}")
-            return r.json()
+            out = r.json()
+            self._account(model, out.get("timings") or {})
+            return out
         raise BackendError("unreachable")
+
+    def _account(self, model: str, t: dict[str, Any]) -> None:
+        """GPU work per model: prompt tokens actually computed vs reused from the KV cache, tokens generated
+        and milliseconds spent. Read by `gpu_stats()` (efficiency measurements and the status call)."""
+        st = self.__dict__.setdefault("_gpu", {}).setdefault(model, {"calls": 0, "prompt_computed": 0,
+                                                                    "prompt_cached": 0, "generated": 0, "ms": 0.0})
+        st["calls"] += 1
+        st["prompt_computed"] += int(t.get("prompt_n") or 0)
+        st["prompt_cached"] += int(t.get("cache_n") or 0)
+        st["generated"] += int(t.get("predicted_n") or 0)
+        st["ms"] += float(t.get("prompt_ms") or 0) + float(t.get("predicted_ms") or 0)
+
+    def gpu_stats(self) -> dict[str, dict[str, Any]]:
+        return {k: dict(v) for k, v in self.__dict__.get("_gpu", {}).items()}
 
     async def chat_stream(self, model: str, body: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
         payload = {**body, "model": model, "stream": True}

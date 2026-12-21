@@ -125,6 +125,10 @@ async def bridge_call(ctx: ToolContext, method: str, **kw: Any) -> tuple[dict | 
     if b is None:
         return None, _error_result("no_bridge", "", method)
     kw = {k: v for k, v in kw.items() if v is not None}
+    if method in _GUARDED:
+        blocked = _sensitive_target(kw)
+        if blocked is not None:
+            return None, blocked
     try:
         fn = getattr(b, method, None)
         if fn is not None:
@@ -171,6 +175,30 @@ def find_app_pid(name: str) -> int | None:
         if best is None and (pname == want or bundle == want):
             best = proc.info["pid"]
     return best
+
+
+_GUARDED = {"ax_tree", "ax_act", "screenshot", "input_click", "input_type", "input_key", "input_scroll"}
+
+
+def _sensitive_target(kw: dict) -> ToolResult | None:
+    """Refuse to look at or drive a password manager, the firewall or an exam app (safety/sensitive_apps.py):
+    the named target, or the front app when none is named (input goes to the front app; a screen shot shows it)."""
+    from ..safety.sensitive_apps import why_sensitive
+    name = kw.get("bundle_id") or kw.get("app")
+    if not name and kw.get("pid"):
+        try:
+            name = psutil.Process(int(kw["pid"])).name()
+        except Exception:
+            name = None
+    if not name:
+        from .system import front_app
+        name = front_app()
+    why = why_sensitive(name)
+    if why is None:
+        return None
+    return ToolResult(ok=False, output=f"Blocked: {name} is in front or targeted, and {why}. Timmy never reads or "
+                                       f"operates it. Ask the user to switch away from it or do this part themselves.",
+                      data={"error": "blocked", "rule": "app.sensitive", "app": name})
 
 
 def _app_target(app: str | None) -> tuple[dict, ToolResult | None]:

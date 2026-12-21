@@ -111,6 +111,18 @@ except Exception as _e:  # noqa: BLE001 - any failure means "not ready yet"
 
 # ---------- public types ----------
 
+def _app_title(skill: Any) -> str:
+    """An app drawer's app name: its body starts with "# <App name>"."""
+    body = str(getattr(skill, "body", "") or "")
+    first = body.lstrip().splitlines()[0] if body.strip() else ""
+    return first[2:].strip() if first.startswith("# ") else ""
+
+
+# Tier 1 rules that are reads by the policy's own verdict (the script's worst finding is "only reads app state
+# or opens an app"), so a dry run does them for real, matching the prompt's "DRY RUN: reads are real".
+_DRY_RUN_REAL_RULES = frozenset({"osa.read_only"})
+
+
 @dataclass
 class AgentEvent:
     kind: str   # plan, thinking, tool_call, decision, confirm, tool_result, injection_flag, final, error, budget
@@ -355,10 +367,18 @@ class Agent:
             return
         room = 9 - len(ess)
         want = want[:room]
-        keep = [t for t in self._offered if t.name in {"browser_open", "browser_snapshot", "browser_click",
-                                                        "browser_read", "browser_type"}]
-        rest = [t for t in self._offered if t not in keep and t not in ess]
-        self._offered = (want + keep + rest)[:room] + ess
+        # Order matters for speed: the model server reuses its KV cache only up to the first changed token, so
+        # existing tools keep their places and new ones go at the end (measured: putting new tools first made
+        # every step after a skill opened recompute ~1,000 prompt tokens). Make room by dropping from the end,
+        # never the core browser tools.
+        core = {"browser_open", "browser_snapshot", "browser_click", "browser_read", "browser_type"}
+        old = [t for t in self._offered if t not in ess]
+        while len(old) + len(want) > room:
+            drop = next((t for t in reversed(old) if t.name not in core), None)
+            if drop is None:
+                break
+            old.remove(drop)
+        self._offered = (old + want)[:room] + ess
         try:
             self.messages[0] = {"role": "system", "content": self._system_prompt()}
         except Exception:
@@ -396,9 +416,9 @@ class Agent:
             return 0
         sc = ((getattr(self.cfg, "data", {}) or {}).get("skills") or {})
         try:
-            cap = int(sc.get("prompt_allowance", 450))
+            cap = int(sc.get("prompt_allowance", 500))
         except (TypeError, ValueError):
-            cap = 450
+            cap = 500
         need = (estimate_tokens(skills_text) if skills_text else 0) + sum(
             estimate_tokens(json.dumps(t.schema(), ensure_ascii=False)) for t in ess)
         return max(0, min(cap, need))
@@ -553,6 +573,8 @@ class Agent:
         self._offered = self._select_tools(request)
         system = self._system_prompt()
         self.messages: list[dict] = [{"role": "system", "content": system}, {"role": "user", "content": request}]
+
+        await self._preopen(request)
 
         if self.force_plan if self.force_plan is not None else is_multi_step(request):
             self.plan = await self._plan()
@@ -776,7 +798,8 @@ class Agent:
             limit = float(rt(args)) if callable(rt) else float(getattr(tool, "timeout_s", 30))
             timeout = min(limit + 15, max(self._remaining(), 1))   # the tool enforces its own limit; this is a backstop
             run_ctx = ctx
-            if self.dry_run and int(getattr(decision, "tier", 3)) == 0:
+            if self.dry_run and (int(getattr(decision, "tier", 3)) == 0 or
+                                 getattr(decision, "rule", None) in _DRY_RUN_REAL_RULES):
                 # Tier 0 is read-only by the policy's own verdict: do the read for real, so a dry run
                 # still sees real data (otherwise the model plans against "[dry run] would read…").
                 import copy
@@ -824,6 +847,38 @@ class Agent:
         if note:
             text = f"{text}\n{note}"
         return text, ok
+
+    async def _preopen(self, request: str) -> None:
+        """Open an unmistakable skill drawer before the first model turn (agent/preopen.py says why). It goes
+        through the normal activate_skill call path (policy, audit, events), recorded as if the model had
+        called it, so the transcript looks the same; it just costs no model call."""
+        if self.skills is None or "activate_skill" not in self._all_tools():
+            return
+        try:
+            from .preopen import pick, pick_apps
+            cat = self.skills.catalog
+            builtin = {n for n in cat.names() if getattr(cat.get(n), "builtin", False)}
+            names = pick(request, builtin)
+            drawers = {n: _app_title(cat.get(n)) for n in builtin if n.startswith("app-")}
+            names += [d for d in pick_apps(request, drawers) if d not in names]
+        except Exception as e:
+            self._emit("error", where="preopen", error=repr(e))
+            return
+        for name in names:
+            cid = f"call_pre_{uuid.uuid4().hex[:8]}"
+            raw = json.dumps({"name": name})
+            self._call_names[cid] = "activate_skill"
+            self.messages.append({"role": "assistant", "content": "",
+                                  "tool_calls": [{"id": cid, "type": "function",
+                                                  "function": {"name": "activate_skill", "arguments": raw}}]})
+            try:
+                out, _ok = await self._handle_call(cid, "activate_skill", raw)
+            except Exception as e:   # never let a convenience break the run
+                self.messages.pop()
+                self._emit("error", where="preopen", skill=name, error=repr(e))
+                continue
+            self.messages.append({"role": "tool", "tool_call_id": cid, "content": out or ""})
+            self._emit("skill_preopened", skill=name)
 
     async def _open_owner(self, name: str) -> Any:
         """The model called a tool of a built-in skill that isn't open (e.g. calc): open that skill (Tier 0,

@@ -31,7 +31,8 @@ router:
   escalation: {enabled: false, max_retries: 2, local_big_model: null, cloud: {enabled: false}}
 
 hotkeys:
-  voice: cmd+f5               # fallback: ctrl+opt+space
+  voice: cmd+f4               # talk button (user choice 2026-12-21; checked free: no system shortcut,
+                              # no Hammerspoon binding, top row sends F-keys). fallback: ctrl+opt+space
   text: double_tap_cmd        # window_ms: 350
   stop: ctrl+opt+escape
 
@@ -66,8 +67,8 @@ browser:                      # Timmy's own Chromium (profile ~/.timmy/browser);
 
 skills:                       # Agent Skills drawers + MCP (D-12, Phase 4 contract §4)
   enabled: true               # activate_skill + find_tools always offered; catalog in the system prompt
-  catalog_tokens: 250         # catalog budget; above it the lines shorten, then only names are listed
-  prompt_allowance: 450       # extra system-turn tokens for catalog + meta tools (0 = strict 1,500 total)
+  catalog_tokens: 360         # catalog budget; above it the lines shorten, then only names are listed
+  prompt_allowance: 500       # extra system-turn tokens for catalog + meta tools (0 = strict 1,500 total)
   mcp_idle_s: 120             # an MCP server started by a skill stops after this long unused (and at run end)
   extra_dirs: []              # more skill folders, after <repo>/skills and ~/.timmy/skills
 

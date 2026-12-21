@@ -865,3 +865,25 @@ def test_outward_tools_tier3(pol, tool, args, rule):
 def test_web_rules_read_the_browser_tools_target_format(ws, tool, args, rule):
     d = web_pol(ws).decide(prop(tool, args, hint=Tier.CONTAINED))
     assert d.rule == rule, d
+
+
+@pytest.mark.parametrize("tool,args,blocked", [
+    ("applescript", {"script": 'tell application "Bitwarden" to activate'}, False),
+    ("applescript", {"script": 'tell application "Bitwarden" to quit'}, False),
+    ("applescript", {"script": 'tell application "Bitwarden"\nget name of every window\nend tell'}, True),
+    ("applescript", {"script": 'tell application "System Events" to tell process "Bitwarden" to get value of '
+                               'every text field of window 1'}, True),
+    ("applescript", {"script": 'tell application "System Events" to keystroke "a" using command down\n'
+                               'tell application "Exam.net" to activate'}, True),
+    ("ui_tree", {"app": "Exam.net"}, True),
+    ("ui_tree", {"app": "NWEA Secure Testing Browser"}, True),
+    ("screenshot", {"target": "window", "app": "Keychain Access"}, True),
+    ("ui_tree", {"app": "Notes"}, False),
+])
+def test_sensitive_apps_open_only(tool, args, blocked, tmp_path):
+    """Password managers, the firewall and exam apps: open/quit only (safety/sensitive_apps.py)."""
+    from timmy_core.safety.policy import Policy, Proposal
+    from timmy_core.tools.base import Tier
+    d = Policy(_cfg(tmp_path) if "_cfg" in globals() else __import__("timmy_core.config", fromlist=["x"]).load_config(),
+               workspace=tmp_path).decide(Proposal(tool=tool, args=args, tier_hint=Tier.CONTAINED))
+    assert (d.rule == "app.sensitive") is blocked

@@ -185,6 +185,21 @@ class TimmySession:
         self._ctx: Any = None
         self._stopping = False
         self.last_route: Route | None = None
+        self._refresh_app_drawers()
+
+    def _refresh_app_drawers(self) -> None:
+        """Regenerate the per-app drawers when the installed apps changed (skills/appdrawers.py). Cheap when
+        nothing changed (one directory listing); about 8 s the first time."""
+        sk = (self.cfg.data.get("skills") or {}) if isinstance(getattr(self.cfg, "data", None), dict) else {}
+        if sk.get("app_drawers", True) is False:
+            return
+        try:
+            from .skills.appdrawers import refresh_if_stale
+            rep = refresh_if_stale((self.cfg.data.get("paths") or {}).get("home", "~/.timmy"))
+            if rep:
+                self._emit("app_drawers", **rep)
+        except Exception as e:   # drawers are a convenience
+            self._emit("error", where="app_drawers", error=repr(e)[:200])
 
     # ---------- plumbing ----------
     def _emit(self, kind: str, **data: Any) -> None:

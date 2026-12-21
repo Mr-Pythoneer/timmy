@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ..tools.base import Tool, ToolResult
-from .catalog import Catalog, Skill, load_catalog, score
+from .catalog import CATALOG_TOKENS, Catalog, Skill, load_catalog, score
 from .mcp_bridge import McpServer, McpTool
 
 META_TOOLS = ("activate_skill", "find_tools")
@@ -84,7 +84,7 @@ class SkillManager:
         self.catalog = catalog
         self.cfg = cfg
         self.idle_s = float(idle_s if idle_s is not None else sc.get("mcp_idle_s", 120))
-        self.catalog_tokens = int(catalog_tokens if catalog_tokens is not None else sc.get("catalog_tokens", 250))
+        self.catalog_tokens = int(catalog_tokens if catalog_tokens is not None else sc.get("catalog_tokens", CATALOG_TOKENS))
         if log_dir is None:
             try:
                 log_dir = Path(cfg.home) / "logs"
@@ -141,7 +141,7 @@ class SkillManager:
             near = [s.name for _, s in self.catalog.search(name, k=3)]
             hint = f" Closest: {', '.join(near)}." if near else ""
             return ToolResult(ok=False, output=f"There is no skill called {name!r}.{hint} "
-                                               f"Skills: {', '.join(self.catalog.names())}.",
+                                               f"Skills: {', '.join(self.catalog.listed_names())}, or app-<name> for an app.",
                               data={"error": "unknown_skill"})
         notes: list[str] = []
         act = self.active.get(skill.name)
@@ -206,6 +206,8 @@ class SkillManager:
             skill = rest.split("__", 1)[0]
             return skill if self.catalog.get(skill) else None
         for s in self.catalog.skills.values():
+            if not s.listed:          # app drawers share generic UI tools; they never "own" one
+                continue
             if tool in s.tools:
                 return s.name
             if s.builtin and s.python_tools and tool in self._python_names(s):

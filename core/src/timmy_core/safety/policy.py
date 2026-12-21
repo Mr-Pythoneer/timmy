@@ -1405,6 +1405,11 @@ class Policy:
         if t == "applescript":
             script = a.get("script") or ""
             lang = str(a.get("language") or "applescript").casefold()
+            from .sensitive_apps import osa_touches_sensitive, why_sensitive
+            hit = osa_touches_sensitive(str(script), _osa_apps(str(script)))
+            if hit:
+                return [_block("app.sensitive", f"the script reads or operates {hit}, and {why_sensitive(hit)}; "
+                                                "Timmy may only open or quit it")]
             st = _St(Path("/"), {}, {}, set(), [], set(), set())
             self._osa(str(script), lang, st)
             return st.findings or [_F(Tier.CONTAINED, "osa.read_only", "the script only reads app state")]
@@ -1420,11 +1425,25 @@ class Policy:
             f = self._path_finding(self._abs(a.get("path") or ""), write=True)
             if f.rule == "fs.write.outside_workspace":
                 f = _F(Tier.WIDE, "fs.trash.outside_workspace", f"it moves {a.get('path')} to the Trash")
+                try:
+                    under_lib = self._abs(a.get("path") or "").resolve().is_relative_to(Path.home() / "Library")
+                except Exception:
+                    under_lib = False
+                if under_lib:
+                    # app data: removing the wrong folder can break an app or lose its data. Trust mode
+                    # doesn't auto-allow this; the user sees each path.
+                    f = _F(Tier.WIDE, "fs.trash.library", f"it moves app data ({a.get('path')}) to the Trash",
+                           always_ask=True)
             return [f]
         if t == "open_url":
             return [self._url_finding(str(a.get("url") or ""))]
         if t in ("open_app", "clipboard_read", "clipboard_write", "notify", "write_note"):
             return [_F(Tier.CONTAINED, f"tool.{t}", "a small, contained action")]
+        if t in ("ui_tree", "screenshot") and a.get("app"):
+            from .sensitive_apps import why_sensitive
+            if why_sensitive(str(a.get("app"))):
+                return [_block("app.sensitive", f"{a.get('app')} is a protected app ({why_sensitive(str(a.get('app')))}); "
+                                                "Timmy may only open or quit it")]
         if t in ("read_notes", "final_answer", "system_info", "ui_tree", "screenshot"):
             return [_F(Tier.READ, f"tool.{t}", "it only looks")]
         if t in ("activate_skill", "find_tools"):
@@ -1433,6 +1452,8 @@ class Policy:
             return [_F(Tier.READ, f"skills.{t}", "it opens or searches Timmy's skill drawers")]
         if t == "calc":
             return [_F(Tier.READ, "tool.calc", "it only does arithmetic")]
+        if t == "disk_scan":
+            return [_F(Tier.READ, "tool.disk_scan", "it lists folder names and sizes")]
         if t.startswith("mcp__"):
             return self._mcp_findings(p)
         if t == "window_manage":

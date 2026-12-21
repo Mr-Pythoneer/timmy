@@ -441,3 +441,33 @@ The tool role now loads Qwen3.5-4B text-only (`qwen3.5-4b-text`), and `models_ma
 ## D-23 Losing models deleted *(approved 2026-12-20)*
 
 Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `qwen3.5-0.8b` (0.5 GB, lowest scores everywhere). Their manifest entries are marked `retired`, so `fetch_models.py` skips them, and `MANIFEST.lock.json` was pruned. Kept: Holo2-4B (backup eyes), LFM3-Omni (voice phase), the Qwen mmproj (small; the tool model could see again if ever needed).
+
+## D-24 App drawers, and a bigger skill catalog *(2026-12-21, user asked for skills for all apps)*
+- **One generated drawer per installed app** (140 on this Mac, 32 scriptable), in `~/.timmy/app-drawers` (machine-specific, so not in the repo).
+  - Built by `skills/appdrawers.py` from Info.plist and `sdef`. Only identifiers are copied, never an app's free text, so an app can't inject instructions.
+  - Drawers are `listed: false`: one catalog line says they exist; find_tools and activate_skill reach them.
+  - activate_skill drops its name enum when unlisted skills exist, because llama.cpp turns enums into a grammar that would forbid `app-<name>`.
+  - Regenerated on session start when /Applications changes, or with `timmy-core apps refresh`.
+- **New listed drawers:** app-control (any app: drawer → AppleScript → CLI/link → UI → vision), mcp-builder (make a new MCP server as a user skill), messages, disk-cleanup.
+- **Budgets:** catalog_tokens 250 → 360, prompt_allowance 450 → 500. Both sit in the cached system-prompt prefix (D-25), so the cost is paid once per session, not per step.
+
+## D-25 Pre-open obvious drawers; keep the tool order stable *(measured 2026-12-21)*
+- See docs/measurements/2026-12-21-efficiency.md. Qwen3.5 is hybrid, so any change near the prompt's top recomputes it all.
+- Unmistakable requests open their drawer before turn 1, through the audited activate path. New tools go to the end of the list.
+- Result: "what's my battery at?" takes half the GPU time.
+- llama.cpp CPU flags (`--poll`, threads) were measured and left at their defaults, since they made no difference.
+
+## D-26 Protected apps: open/quit only, enforced in code *(2026-12-21)*
+- **Which apps:** password managers (Bitwarden, 1Password, Passwords, Keychain Access), the firewall (Little Snitch) and exam/test apps (Exam.net, NWEA).
+- **Policy:** blocks AppleScript that does more than activate/launch/quit them, including System Events `process "X"` reads, and blocks ui_tree/screenshot naming them.
+- **Bridge:** `tools.ui.bridge_call` refuses screenshots, accessibility reads and input while one is the target or in front.
+- **Why:** passwords are a hard rule; exam apps for academic integrity.
+
+## D-27 Cleanup through a purpose-built scanner; app data always asks *(2026-12-21)*
+- `disk_scan` (disk-cleanup drawer, Tier 0) lists names and sizes only, skips protected folders unseen, and compares against installed apps, Homebrew and PATH.
+  - Hand-rolled `du ~/Library/Application Support/*` is correctly blocked, because the glob covers browser profiles.
+- `fs_trash` of anything under ~/Library is `always_ask`, even in trust mode: the wrong folder can break an app or lose its data.
+
+## D-28 Talk hotkey: Cmd+F4 *(user choice 2026-12-21)*
+- Checked free: no macOS symbolic hotkey on F4, no Hammerspoon binding, and `com.apple.keyboard.fnState = 1`, so the top row sends real F-keys.
+- While Timmy runs, Cmd+F4 belongs to Timmy in every app.

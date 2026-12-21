@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.mrpythoneer.timmy.stt</string>
+	<key>CFBundleName</key>
+	<string>timmy-stt</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Timmy transcribes your spoken requests on this Mac. Audio never leaves the device.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Timmy uses the microphone to hear your spoken requests, only while you are talking to it.</string>
+</dict>
+</plist>

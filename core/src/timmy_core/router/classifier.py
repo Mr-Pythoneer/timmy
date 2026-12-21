@@ -132,7 +132,7 @@ def shot_messages(examples: list[tuple[str, str, bool, bool]]) -> list[dict]:
         out.append({"role": "assistant", "content": json.dumps(
             {"route": route, "needs_vision": vis, "needs_browser": brw, "confidence": 0.9})})
     return out
-DEFAULT_PROMPT = "v2-fewshot12"
+DEFAULT_PROMPT = "v5-checklist-turns6"
 
 
 @dataclass

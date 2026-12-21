@@ -27,8 +27,9 @@ _STYLE = {
 SYSTEM = """You are {name}, a small assistant in the user's Mac menu bar. {style}
 Keep replies short: 1-3 sentences, never more than about 100 words, unless the user asks for more.
 Right now you have no tools: you can't see the screen, open apps, read files, send messages or look anything up. Never say you did any of that.
-If the user actually wants something DONE on their Mac or the web, or needs live or personal info (their files, screen, calendar, mail, weather, news, prices), reply with exactly [[DO]] and nothing else.
-Never joke about safety, money or the user's private data."""
+{handoff}Never joke about safety, money or the user's private data."""
+HANDOFF_RULE = ("If the user actually wants something DONE on their Mac or the web, or needs live or personal info "
+                "(their files, screen, calendar, mail, weather, news, prices), reply with exactly [[DO]] and nothing else.\n")
 
 _CLAIM = re.compile(
     r"\b(i'?ve|i have|i just|i went ahead and|all done[,!.]? i)\s+(already\s+)?(opened|sent|created|made|moved|"
@@ -51,10 +52,11 @@ class ChatResult:
     reason: str = ""                                # why it handed off
 
 
-def system_prompt(cfg: Any) -> str:
+def system_prompt(cfg: Any, allow_handoff: bool = True) -> str:
     persona = (getattr(cfg, "data", {}) or {}).get("persona", {}) or {}
     style = _STYLE.get(str(persona.get("style", "funny")), _STYLE["funny"])
-    return SYSTEM.format(name=persona.get("name", "Timmy"), style=style)
+    return SYSTEM.format(name=persona.get("name", "Timmy"), style=style,
+                         handoff=HANDOFF_RULE if allow_handoff else "")
 
 
 def claims_action(text: str) -> bool:
@@ -89,15 +91,20 @@ def _could_be_handoff(buf: str) -> bool:
 
 async def chat_reply(cfg: Any, manager: Any, backend: Any, text: str, history: list[dict] | None = None, *,
                      on_token: Callable[[str], None] | None = None, max_words: int = MAX_WORDS,
-                     history_turns: int = 6) -> ChatResult:
+                     history_turns: int = 6, allow_handoff: bool = True) -> ChatResult:
     """One persona reply. `history`: earlier {"role","content"} turns (the last few are used).
+
+    `allow_handoff=False` leaves the [[DO]] rule out of the prompt. The session does that
+    when a confident rule chose chat: measured 2026-12-21, the 1.7B chat model hands off
+    plain chat (advice, jokes, how-to) far too often when it is told it may. A reply
+    that claims an action is still handed off.
 
     With `on_token`, the reply streams; the first characters are held back until it's
     clear the reply isn't the hand-off marker, so `[[DO]]` never reaches the user.
     """
     from .cli import chat_body   # lazy: cli imports the agent, which imports a lot
     model = await manager.ensure("chat")
-    msgs = [{"role": "system", "content": system_prompt(cfg)}]
+    msgs = [{"role": "system", "content": system_prompt(cfg, allow_handoff)}]
     msgs += [m for m in (history or [])[-2 * history_turns:] if m.get("role") in ("user", "assistant")]
     msgs.append({"role": "user", "content": text})
     body = chat_body(cfg, model, msgs, False, max_tokens=220)

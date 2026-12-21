@@ -97,3 +97,10 @@ def test_trim_and_style():
     out = trim_words(long, 120)
     assert len(out.split()) <= 120
     assert "No jokes" in system_prompt(Cfg("plain")) and "funny" in system_prompt(Cfg("funny"))
+
+
+async def test_handoff_rule_can_be_left_out():
+    be = Be("Sure, here's a tip.")
+    r = await chat_reply(Cfg(), Mgr(), be, "tips?", [], allow_handoff=False)
+    assert not r.handoff and HANDOFF not in be.bodies[0]["messages"][0]["content"]
+    assert HANDOFF in system_prompt(Cfg(), True) and HANDOFF not in system_prompt(Cfg(), False)

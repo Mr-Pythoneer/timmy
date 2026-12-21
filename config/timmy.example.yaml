@@ -23,8 +23,10 @@ runtime:
 
 router:
   enabled: false              # Phase 1: no classifier reached 90%; everything goes to the tool model (D-20)
-  rules_first: true
+  rules_first: true           # zero-cost rules; a rule at confidence >= 0.85 skips the classifier
   classifier_role: chat
+  classifier_prompt: v5-checklist-turns6   # timmy_core/router/classifier.py PROMPTS (2026-12-21-router-v2.md)
+  min_confidence: 0.6         # classifier below this -> tool
   low_confidence_route: tool
   escalation: {enabled: false, max_retries: 2, local_big_model: null, cloud: {enabled: false}}
 

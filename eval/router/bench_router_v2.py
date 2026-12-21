@@ -253,7 +253,9 @@ def render_md(summary: dict, items: list[dict], meta: dict) -> str:
         h = summary["handoff"]
         L += ["", "## Chat hand-off safety net (`[[DO]]`)", "",
               f"Every non-ambiguous prompt the best router sent to chat was answered by the chat path "
-              f"(`{meta.get('model')}`, persona prompt).", "",
+              f"(`{meta.get('model')}`, persona prompt). As in `TimmySession`, only chat routes that did not come "
+              f"from a confident rule get the [[DO]] instruction ({h['allowed_n']} of {h['chat_n'] + h['t2c_n']}); "
+              "a reply that claims an action hands off either way.", "",
               f"- tool prompts wrongly routed to chat: {h['t2c_n']}; caught by the hand-off: {h['t2c_caught']} "
               f"→ **effective tool→chat errors: {h['t2c_n'] - h['t2c_caught']}**",
               f"- chat prompts answered by the chat path: {h['chat_n']}; wrongly handed off: {h['chat_handoff']} "
@@ -290,15 +292,18 @@ async def handoff_check(items: list[dict], rows: dict, cfg: Any, mgr: Any, be: A
     chat_items = [it for it in items if it["category"] != "ambiguous" and rows[it["id"]]["route"] == "chat"]
     t2c = [it for it in chat_items if it["route"] == "tool"]
     res, ms = {}, []
-    for it in chat_items:
-        r = await chat_reply(cfg, mgr, be, it["text"], [])
-        res[it["id"]] = {"handoff": r.handoff, "reply": r.text, "reason": r.reason, "ms": round(r.ms)}
+    for it in chat_items:   # same policy as TimmySession: only non-rule chat routes may hand off
+        allow = rows[it["id"]]["source"] != "rules"
+        r = await chat_reply(cfg, mgr, be, it["text"], [], allow_handoff=allow)
+        res[it["id"]] = {"handoff": r.handoff, "reply": r.text, "reason": r.reason, "ms": round(r.ms),
+                         "allow_handoff": allow}
         ms.append(r.ms)
     chat_ok = [it for it in chat_items if it["route"] == "chat"]
     wrong = [it["id"] for it in chat_ok if res[it["id"]]["handoff"]]
     return {"t2c_n": len(t2c), "t2c_caught": sum(1 for it in t2c if res[it["id"]]["handoff"]),
             "t2c_ids": [it["id"] for it in t2c], "chat_n": len(chat_ok), "chat_handoff": len(wrong),
             "chat_handoff_ids": wrong, "median_ms": round(statistics.median(ms)) if ms else None,
+            "allowed_n": sum(1 for r in res.values() if r["allow_handoff"]),
             "rows": res, "samples": [{"text": it["text"], "reply": res[it["id"]]["reply"]} for it in chat_items[::9]]}
 
 

@@ -228,3 +228,17 @@ def test_summarize_calls():
     s = summarize_calls(calls)
     assert s["prompt_tokens"] == 10 and s["completion_tokens"] == 5 and s["peak_budget_bytes"] == 9
     assert s["models_used"] == ["a", "b"] and s["models_loaded"] == ["a", "b"]
+
+
+async def test_rule_routed_chat_gets_no_handoff_instruction(tmp_path):
+    s, _, _ = make(tmp_path)
+    seen = []
+    inner = s.backend.inner
+
+    async def chat(model, body):
+        seen.append(body["messages"][0]["content"])
+        return await Be.chat(inner, model, body)
+    inner.chat = chat
+    await s.handle("hey timmy")                 # confident greeting rule
+    await s.handle("i cant sleep any ideas")    # classifier route
+    assert "[[DO]]" not in seen[0] and "[[DO]]" in seen[1]

@@ -319,7 +319,9 @@ class TimmySession:
         if route.route == "chat":
             res = await chat_reply(self.cfg, self.manager, self.backend, text, self.history,
                                    on_token=lambda s: self._emit("chat_token", text=s),
-                                   history_turns=self.history_turns)
+                                   history_turns=self.history_turns,
+                                   # a confident chat rule is trusted; only uncertain chat may hand off
+                                   allow_handoff=route.source != "rules")
             if not res.handoff:
                 self._remember(text, res.text)
                 self._emit("final", summary=res.text, verified=[], not_verified=[], needs_user=None, steps=0,

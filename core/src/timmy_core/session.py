@@ -146,6 +146,22 @@ def _construct(cls: Any, cfg: Any, **kw: Any) -> Any:
 
 # ---------- the session ----------
 
+def _timmy_app_up() -> bool:
+    """Is Timmy.app answering on its socket? (Never in tests: they must not reach the user's real app.)"""
+    import os
+    import socket
+    if "PYTEST_CURRENT_TEST" in os.environ:
+        return False
+    from .agent.app_cleanup import BRIDGE_SOCK
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(1)
+            s.connect(BRIDGE_SOCK)
+        return True
+    except OSError:
+        return False
+
+
 class TimmySession:
     def __init__(self, cfg: Any, *, broker: Any, takeover_broker: Any, on_event: Callable[[Any], None] | None = None,
                  workspace: Path | str | None = None, dry_run: bool = False,
@@ -188,6 +204,8 @@ class TimmySession:
         self.frame_sink: Callable[[bytes, dict], None] | None = None     # the panel's live view (Phase 7)
         from .agent.app_cleanup import AppCleanup
         self.app_cleanup = AppCleanup(cfg, self._emit, audit)      # quit the apps a task opened (D-37)
+        from .agent.focus import Focus
+        self.focus = Focus(cfg)                                    # Timmy's apps stay in the background (D-39)
         self._refresh_app_drawers()
 
     def _refresh_app_drawers(self) -> None:
@@ -212,6 +230,9 @@ class TimmySession:
         if getattr(ev, "kind", None) == "tool_call" and hasattr(self, "app_cleanup"):
             d = getattr(ev, "data", None) or {}
             self.app_cleanup.note_call(str(d.get("tool", "")), d.get("args"))
+            self.focus.note_call(str(d.get("tool", "")), d.get("args"))
+        elif getattr(ev, "kind", None) == "tool_result" and hasattr(self, "focus"):
+            self.focus.after_call()
         if self.on_event is None:
             return
         try:
@@ -230,8 +251,10 @@ class TimmySession:
         return ((self.cfg.data.get("router") or {}).get("escalation") or {})
 
     async def _get_bridge(self, categories: set[str]) -> Any:
-        if self._bridge is not None or not self.use_bridge or "ui" not in categories:
+        if self._bridge is not None or not self.use_bridge:
             return self._bridge
+        if "ui" not in categories and not await asyncio.to_thread(_timmy_app_up):
+            return None      # not a screen task: use Timmy.app if it's running, but don't launch it
         try:
             from .bridge.client import BridgeClient
             b = _construct(BridgeClient, self.cfg)
@@ -253,6 +276,9 @@ class TimmySession:
             # Phase 7: browser events go to the UI as session events; frames to the panel if it is watching
             ex["browser_on_event"] = lambda kind, data: self._emit(str(kind), **(data if isinstance(data, dict) else {}))
             ex["browser_on_frame"] = self.frame_sink
+            ex["focus"] = self.focus
+            self.focus.bridge = bridge
+            self.focus.takeover = lambda: bool(getattr(self.browser(), "takeover_active", False))
         return self._ctx
 
     # ---------- the panel (Phase 7 contract §2) ----------
@@ -414,10 +440,12 @@ class TimmySession:
         if image is not None:
             cats |= {"ui"} & self.allow_categories
         self.app_cleanup.begin()            # ~70 ms: which apps are open before the task
+        self.focus.begin(text)
         try:
             fa = await self._run_agent(request, cats or ({"meta"} & self.allow_categories) or {"meta"})
         finally:
             try:
+                await self.focus.finish()   # first: an app left in front would count as the user's
                 gone = self.app_cleanup.finish(text)
                 if gone:
                     self._emit("apps_to_quit", apps=gone, delay_s=self.app_cleanup.delay_s)

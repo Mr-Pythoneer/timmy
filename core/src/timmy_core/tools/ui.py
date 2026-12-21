@@ -413,6 +413,14 @@ class Ocr(Tool):
                           source=f"ocr:{p}", data={"lines": len(lines), "path": str(p)})
 
 
+async def _to_front(ctx: ToolContext) -> ToolResult | None:
+    """Keys and clicks go to the app in front, and Timmy's apps open in the background (D-39)."""
+    from ..agent.focus import focus_of
+    fo = focus_of(ctx)
+    why = await fo.before_input() if fo is not None else None
+    return ToolResult(ok=False, output=why, data={"error": "not_in_front"}) if why else None
+
+
 class _InputTool(Tool):
     category = "ui"
     timeout_s = 10
@@ -439,6 +447,8 @@ class InputClick(_InputTool):
 
     async def _run(self, args: dict, ctx: ToolContext) -> ToolResult:
         count = max(1, min(int(args.get("count") or 1), 3))
+        if (stop := await _to_front(ctx)) is not None:
+            return stop
         res, err = await bridge_call(ctx, "input_click", x=args["x"], y=args["y"],
                                      button=args.get("button") or "left", count=count)
         if err:
@@ -463,6 +473,8 @@ class InputType(_InputTool):
         if why:
             return ToolResult(ok=False, output=f"Refused: Timmy never types secrets, and {why}. "
                                                f"Ask the user to type it themselves.", data={"error": "secret"})
+        if (stop := await _to_front(ctx)) is not None:
+            return stop
         res, err = await bridge_call(ctx, "input_type", text=args["text"])
         if err:
             return err
@@ -479,6 +491,8 @@ class InputKey(_InputTool):
         return f"Press {args.get('keys', '')}."
 
     async def _run(self, args: dict, ctx: ToolContext) -> ToolResult:
+        if (stop := await _to_front(ctx)) is not None:
+            return stop
         res, err = await bridge_call(ctx, "input_key", keys=args["keys"])
         if err:
             return err
@@ -495,6 +509,8 @@ class InputScroll(_InputTool):
         return f"Scroll by ({args.get('dx', 0)}, {args.get('dy', 0)})."
 
     async def _run(self, args: dict, ctx: ToolContext) -> ToolResult:
+        if (stop := await _to_front(ctx)) is not None:
+            return stop
         res, err = await bridge_call(ctx, "input_scroll", dx=int(args.get("dx") or 0), dy=int(args.get("dy") or 0))
         if err:
             return err
@@ -577,6 +593,13 @@ class WindowManage(Tool):
         missing = [k for k in need if args.get(k) is None]
         if missing:
             return ToolResult(ok=False, output=f"{action} needs {', '.join(missing)}", data={"error": "bad_args"})
+        from ..agent.focus import focus_of
+        fo = focus_of(ctx)
+        if action == "focus" and fo is not None:
+            fo.target = str(args["app"])
+            if not fo.wants(fo.target):
+                return ToolResult(ok=True, output=f"{fo.target} is selected and stays in the background. Keys and "
+                                                  "clicks will go to it.", data={"background": True})
         r = await run_osascript(window_script(action, args), timeout_s=self.timeout_s)
         if not r["ok"]:
             out = r["output"] or "System Events failed"

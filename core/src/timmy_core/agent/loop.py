@@ -546,6 +546,8 @@ class Agent:
                 self._audit("error", summary=f"loop crashed: {e!r}"[:500])
             except Exception:
                 pass
+            if type(e).__name__ == "BudgetError":      # not a bug: tell the user plainly what to do
+                return self._stopped("error", str(e))
             return self._stopped("error", f"internal error: {e}")
         finally:
             await self._close_browser()

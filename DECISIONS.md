@@ -553,3 +553,21 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - **One-shot runs:** CLI runs (`ask-timmy`) quit at session close instead of waiting.
 - **Related fix:** the AppleScript tool's own tier hint now applies the policy's local-variable mask. `set time of d0 to 0` on a date variable had rated a Calendar read as a change.
 - **Config:** `apps.quit_after_task` (default on), `apps.quit_delay_s`, `apps.keep_open`.
+
+## D-38 Load a model when the Mac is a bit short of memory *(user request 2026-12-21)*
+- **The problem:** a request was refused: the model needs 3.70 GB, 4.58 GB was available, and the 1.5 GB safety margin made it 0.62 GB short. macOS compresses other apps' idle memory by itself once something asks for more, but Timmy gave up before asking.
+- **Now:** after unloading its own idle models, Timmy loads anyway if it is at most `resources.squeeze_gb` (2.0) short, memory pressure isn't critical (level 4), and 10 GB of disk is free for swap. While squeezed, idle models unload in half the time.
+- **Not possible:** no app can choose which other app gets compressed, or by how much. The cost of squeezing is some slowness in other apps.
+- **When it still refuses:** the message names the biggest apps, instead of "internal error".
+
+## D-39 Timmy's apps stay in the background *(user request 2026-12-21)*
+- **Opening:** `open -g` for `open_app`, `open_url` and the shell's `open`; AppleScript `activate` becomes `launch`; `window_manage focus` only selects the app.
+- **Exception:** the user asked to see it ("open Spotify", "show me my Notes").
+- **Typing and clicking** go to the app in front, so Timmy brings its app forward just for that, and only when the user has been idle 1.5 s. If it can't, it sends nothing. Afterwards the user's app goes back in front.
+- **An app that jumps forward by itself** is sent back (Timmy.app `activate_app`). Apps the user switched to, and the takeover window, are left alone.
+- **Config:** `apps.background` (default on).
+
+## D-40 The app scan never launches apps *(bug found 2026-12-21)*
+- **The bug:** Apple's `sdef` tool launches a scriptable app that ships no dictionary file. Timmy's app-drawer scan ran it on every app, which opened Thunderbird, Automator, TextEdit, Script Editor and System Information on the user's desktop. The "did the installed apps change?" check used Python's per-process salted `hash()`, so the scan ran at every core start. This is probably the cause behind the D-37 request too.
+- **Now:** the scan reads `.sdef` files directly and starts no process (141 apps in 0.14 s). The fingerprint is SHA-256. The shell tool's `sdef` refuses apps without a dictionary file.
+- **Live check, 2026-12-21:** with all five apps closed, a full scan plus a core restart opened nothing.

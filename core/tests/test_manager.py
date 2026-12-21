@@ -37,7 +37,7 @@ class Clock:
         return self.t
 
 
-def make(tmp_path, sizes, budget_gb=8, available=20 * GB, throttle=None, roles=None):
+def make(tmp_path, sizes, budget_gb=8, available=20 * GB, throttle=None, roles=None, level=1, disk=100 * GB):
     cfg = load_config(user_path=tmp_path / "none.yaml", overrides={
         "paths": {"home": str(tmp_path)},
         "resources": {"ram_budget_gb": budget_gb, "safety_margin_gb": 1.5},
@@ -50,7 +50,9 @@ def make(tmp_path, sizes, budget_gb=8, available=20 * GB, throttle=None, roles=N
     be = FakeBackend(sizes)
     clock = Clock()
     mgr = ModelManager(cfg, be, available_fn=lambda: available,
-                       throttle_fn=throttle or (lambda: {}), clock=clock)
+                       throttle_fn=throttle or (lambda: {}), clock=clock,
+                       pressure_fn=lambda: {"level": level, "disk_free": disk},
+                       biggest_fn=lambda: [("Zen", 15 * GB), ("Roblox", 3 * GB)])
     mgr._sizes = dict(sizes)  # pretend these were measured before
     return mgr, be, clock
 
@@ -87,8 +89,35 @@ async def test_busy_model_is_never_evicted(tmp_path):
 async def test_respects_macos_free_memory(tmp_path):
     # Plenty of Timmy budget, but the Mac only has 3 GB free (e.g. LM Studio holds a model).
     mgr, _, _ = make(tmp_path, {"qwen3.5-4b": 4 * GB}, available=3 * GB)
-    with pytest.raises(BudgetError, match="not enough free memory"):
+    with pytest.raises(BudgetError, match=r"too low on memory.*Zen \(15.00 GB\)"):
         await mgr.ensure("tool")
+
+
+@pytest.mark.parametrize("available,level,disk,loads", [
+    (4.58, 2, 28, True),      # the user's Mac, 2026-12-21: 0.62 GB short of the margin at "warning" pressure
+    (3.3, 1, 28, True),       # 1.9 GB short: inside squeeze_gb
+    (3.1, 1, 28, False),      # 2.1 GB short: too much to ask of the compressor
+    (4.58, 4, 28, False),     # critical pressure: macOS is already killing things
+    (4.58, 2, 5, False),      # no disk left for swap
+])
+async def test_squeezes_other_apps_when_a_bit_short(tmp_path, available, level, disk, loads):
+    """D-38: macOS compresses idle memory when asked for more, so a small shortfall loads anyway."""
+    mgr, be, _ = make(tmp_path, {"qwen3.5-4b": 3.7 * GB}, available=available * GB, level=level, disk=disk * GB)
+    if loads:
+        await mgr.ensure("tool")
+        assert be.calls == [("load", "qwen3.5-4b")] and mgr.events[0]["event"] == "squeeze"
+    else:
+        with pytest.raises(BudgetError):
+            await mgr.ensure("tool")
+        assert be.calls == []
+
+
+async def test_gives_memory_back_sooner_when_squeezed(tmp_path):
+    roomy, _, _ = make(tmp_path, {"qwen3.5-4b": 3.7 * GB})
+    tight, _, _ = make(tmp_path, {"qwen3.5-4b": 3.7 * GB}, available=4.58 * GB)
+    await roomy.ensure("tool"); await tight.ensure("tool")
+    tight._available = lambda: 1 * GB
+    assert tight.idle_limit("qwen3.5-4b") == roomy.idle_limit("qwen3.5-4b") / 2
 
 
 async def test_refuses_model_bigger_than_budget(tmp_path):

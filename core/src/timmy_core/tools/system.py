@@ -27,7 +27,7 @@ async def _run(argv: list[str], *, timeout_s: float = 15, stdin: bytes | None = 
 
 class OpenApp(Tool):
     name = "open_app"
-    description = "Open (launch or bring forward) a Mac app by name, e.g. \"Notes\" or \"Safari\"."
+    description = "Open a Mac app by name, e.g. \"Notes\" or \"Safari\" (in the background unless the user asked to see it)."
     parameters = params({"name": {"type": "string"}}, ["name"])
     category = "os"
     timeout_s = 20
@@ -43,9 +43,14 @@ class OpenApp(Tool):
         name = str(args["name"]).strip()
         if not name or name.startswith("-"):
             return ToolResult(ok=False, output="bad app name", data={"error": "bad_args"})
-        r = await _run(["/usr/bin/open", "-a", name], timeout_s=self.timeout_s)
+        from ..agent.focus import focus_of
+        fo = focus_of(ctx)
+        bg = fo is not None and not fo.wants(name)
+        r = await _run(["/usr/bin/open", *(["-g"] if bg else []), "-a", name], timeout_s=self.timeout_s)
         ok = r["exit_code"] == 0 and not r["timed_out"]
-        out = f"Opened {name}." if ok else (r["output"].strip() or f"couldn't open {name}")
+        if ok and fo is not None:
+            fo.target = name
+        out = f"Opened {name}{' in the background' if bg else ''}." if ok else (r["output"].strip() or f"couldn't open {name}")
         return ToolResult(ok=ok, output=out, data={"exit_code": r["exit_code"]})
 
 
@@ -83,7 +88,10 @@ class OpenUrl(Tool):
         ok, why = url_allowed(url, ctx)
         if not ok:
             return ToolResult(ok=False, output=f"Refused: {why}.", data={"error": "url_not_allowed"})
-        r = await _run(["/usr/bin/open", url], timeout_s=self.timeout_s)
+        from ..agent.focus import asked_to_open_something, focus_of
+        fo = focus_of(ctx)
+        bg = fo is not None and not asked_to_open_something(fo.request)
+        r = await _run(["/usr/bin/open", *(["-g"] if bg else []), url], timeout_s=self.timeout_s)
         ok = r["exit_code"] == 0 and not r["timed_out"]
         return ToolResult(ok=ok, output=f"Opened {url}." if ok else (r["output"].strip() or "open failed"),
                           data={"exit_code": r["exit_code"]})

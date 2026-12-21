@@ -31,7 +31,10 @@ from typing import Any
 
 from ..config import Config
 from .backend import ModelBackend
-from .memory import gb, low_power_or_hot, system_available
+from .memory import biggest_apps, gb, low_power_or_hot, pressure, system_available
+
+
+SWAP_DISK_MIN = 10 * 10**9      # don't push the Mac into swap with less disk than this left
 
 
 class BudgetError(RuntimeError):
@@ -48,13 +51,16 @@ class Loaded:
 
 class ModelManager:
     def __init__(self, cfg: Config, backend: ModelBackend, *, available_fn=system_available,
-                 throttle_fn=low_power_or_hot, clock=time.monotonic):
+                 throttle_fn=low_power_or_hot, clock=time.monotonic, pressure_fn=pressure,
+                 biggest_fn=biggest_apps):
         self.cfg = cfg
         self.backend = backend
         self.loaded: dict[str, Loaded] = {}
         self._available = available_fn
         self._throttle = throttle_fn
         self._clock = clock
+        self._pressure = pressure_fn
+        self._biggest = biggest_fn
         self._lock = asyncio.Lock()
         self._sizes_path = cfg.state_dir / "model_sizes.json"
         self._sizes: dict[str, int] = json.loads(self._sizes_path.read_text()) if self._sizes_path.exists() else {}
@@ -130,13 +136,37 @@ class ModelManager:
                 # memory from an unload a moment ago may not be back yet: give macOS a moment, once
                 if await self._settle(need):
                     break
-                raise BudgetError(f"not enough free memory for {model}: need ~{gb(need)}, "
-                                  f"macOS has {gb(self._available())} available and we keep {gb(self.margin)} spare. "
-                                  "Close other apps (LM Studio/Ollama models?) and try again.")
+                if self._can_squeeze(model, need):
+                    break
+                raise BudgetError(self._no_room(model, need))
             freed = self.estimate(victim)
             before = self._available()
             await self._unload(victim, reason="memory pressure")
             await self._settle(need, expect_gain=freed, before=before)
+
+    @property
+    def squeeze(self) -> int:
+        return int(float(self.cfg.data["resources"].get("squeeze_gb", 2.0)) * 1e9)
+
+    def _can_squeeze(self, model: str, need: int) -> bool:
+        """Load anyway and let macOS make the room (D-38). It compresses other apps' idle memory by itself as soon
+        as something asks for more; "available" doesn't count that, so the plain check refuses too early. Allowed
+        up to `resources.squeeze_gb` short, never at critical pressure, and only with disk left for swap."""
+        short = self.margin - (self._available() - need)
+        p = self._pressure()
+        ok = short <= self.squeeze and p.get("level", 1) < 4 and p.get("disk_free", 0) >= SWAP_DISK_MIN
+        self._log("squeeze" if ok else "squeeze-refused", model=model, short=gb(short), level=p.get("level"),
+                  disk_free=gb(int(p.get("disk_free", 0))))
+        return ok
+
+    def _no_room(self, model: str, need: int) -> str:
+        try:
+            top = ", ".join(f"{n} ({gb(b)})" for n, b in self._biggest())
+        except Exception:
+            top = ""
+        return (f"Your Mac is too low on memory for me to think: I need about {gb(need)} and only "
+                f"{gb(self._available())} can be freed up. " + (f"Biggest apps right now: {top}. " if top else "")
+                + "Quit one and ask me again.")
 
     async def _settle(self, need: int, *, expect_gain: int = 0, before: int | None = None,
                       timeout_s: float = 3.0) -> bool:
@@ -173,6 +203,8 @@ class ModelManager:
         mins = min(float(self.cfg.role(r).get("idle_unload_min", 5)) for r in ent.roles)
         t = self._throttle() if self.cfg.data["resources"].get("throttle_on_thermal", True) else {}
         if t.get("low_power") or t.get("thermal_throttled"):
+            mins /= 2
+        if self._available() < self.margin:      # squeezed: give the memory back to the user's apps sooner
             mins /= 2
         return mins * 60
 

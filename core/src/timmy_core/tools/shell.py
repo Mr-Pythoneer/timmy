@@ -125,6 +125,10 @@ async def run_process(argv: list[str], *, cwd: Path, env: dict[str, str], timeou
     return {"exit_code": proc.returncode, "output": text, "timed_out": timed_out, "cut_bytes": cut}
 
 
+SDEF_GUARD = ('sdef() { local d=("${@[-1]}"/Contents/Resources/*.sdef(N)); if (( $#d )) || [[ "${@[-1]}" == *.sdef ]]; '
+              'then /usr/bin/sdef "$@"; else print -u2 "no scripting dictionary file in ${@[-1]}"; return 1; fi }\n')
+
+
 class RunShell(Tool):
     name = "run_shell"
     description = ("Run one shell command with zsh in the workspace (or cwd). Returns the merged "
@@ -182,7 +186,13 @@ class RunShell(Tool):
         if not cwd.is_dir():
             return ToolResult(ok=False, output=f"cwd {cwd} is not a directory", data={"error": "bad_cwd"})
         timeout = self.run_timeout(args)
-        r = await run_process(["/bin/zsh", "-f", "-c", cmd], cwd=cwd, env=scrubbed_env(),
+        from ..agent.focus import asked_to_open_something, focus_of
+        fo = focus_of(ctx)
+        # `sdef` launches an app that has no dictionary file (D-40), so only let it read files
+        run = SDEF_GUARD + cmd
+        if fo is not None and not asked_to_open_something(fo.request):
+            run = 'open() { /usr/bin/open -g "$@" }\n' + run       # apps open in the background (D-39)
+        r = await run_process(["/bin/zsh", "-f", "-c", run], cwd=cwd, env=scrubbed_env(),
                               timeout_s=timeout)
         out = r["output"].rstrip("\n")
         if r["timed_out"]:

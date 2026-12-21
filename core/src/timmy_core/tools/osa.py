@@ -274,7 +274,16 @@ class AppleScript(Tool):
         return f"Run an {'JXA' if (args.get('language') == 'javascript') else 'AppleScript'} script{target} that {reason}."
 
     async def _run(self, args: dict, ctx: ToolContext) -> ToolResult:
-        r = await run_osascript(args["script"], language=args.get("language") or "applescript",
+        from ..agent.focus import focus_of, needs_front
+        fo = focus_of(ctx)
+        script = str(args["script"])
+        if fo is not None:
+            if needs_front(script):
+                why = await fo.before_input()
+                if why:
+                    return ToolResult(ok=False, output=why, data={"error": "not_in_front"})
+            script = fo.script(script)
+        r = await run_osascript(script, language=args.get("language") or "applescript",
                                 timeout_s=self.timeout_s, cwd=Path(ctx.workspace) if Path(ctx.workspace).is_dir() else None)
         out = r["output"] or ("(no result)" if r["ok"] else "")
         if r["timed_out"]:

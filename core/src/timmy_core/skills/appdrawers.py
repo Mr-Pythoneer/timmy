@@ -16,7 +16,7 @@ import json
 import os
 import plistlib
 import re
-import subprocess
+import hashlib
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -132,13 +132,23 @@ def _plist(app: Path) -> dict:
         return {}
 
 
-def _sdef(app: Path, timeout: float = 8) -> list[tuple[str, list[str]]]:
+def _sdef_file(app: Path, pl: dict) -> Path | None:
+    """The app's scripting dictionary file, if it ships one."""
+    res = app / "Contents" / "Resources"
+    named = str(pl.get("OSAScriptingDefinition") or "")
+    if named and "/" not in named:
+        for f in (res / named, res / f"{named}.sdef"):
+            if f.is_file():
+                return f
+    return next(iter(sorted(res.glob("*.sdef"))), None)
+
+
+def _sdef(f: Path) -> list[tuple[str, list[str]]]:
+    """Read the dictionary FILE. Never run the `sdef` tool here: for a scriptable app without a dictionary file it
+    LAUNCHES the app to ask it (Thunderbird, Automator, TextEdit and Script Editor popped up on the user, D-40)."""
     try:
-        out = subprocess.run(["sdef", str(app)], capture_output=True, timeout=timeout).stdout
-        root = ET.fromstring(out) if out.strip() else None
+        root = ET.fromstring(f.read_bytes())
     except Exception:
-        return []
-    if root is None:
         return []
     suites = []
     for su in root.iter("suite"):
@@ -167,10 +177,9 @@ def inspect_app(app: Path) -> AppInfo | None:
             if re.fullmatch(r"[a-z][a-z0-9+.-]{1,30}", s) and s not in ("http", "https", "file", "mailto"):
                 info.schemes.append(s)
     info.schemes = list(dict.fromkeys(info.schemes))[:4]
-    has_sdef = any((app / "Contents" / "Resources").glob("*.sdef")) or bool(pl.get("OSAScriptingDefinition"))
-    if has_sdef or pl.get("NSAppleScriptEnabled") in (True, "YES", "1"):
-        info.suites = _sdef(app)
-        info.scriptable = bool(info.suites) or has_sdef
+    f = _sdef_file(app, pl)
+    info.suites = _sdef(f) if f else []
+    info.scriptable = f is not None or pl.get("NSAppleScriptEnabled") in (True, "YES", "1", 1)
     if info.name in CLI:
         rel, how = CLI[info.name]
         if not rel or (app / rel).exists():
@@ -195,7 +204,7 @@ def body(a: AppInfo) -> str:
             lines.append(f"- {su}: {', '.join(cmds)}")
         lines.append(f"Full dictionary if needed: run_shell `sdef \"{a.path}\" | head -c 6000`.")
     elif a.scriptable:
-        lines += ["", f"Scriptable (basic): activate, open, quit; see run_shell `sdef \"{a.path}\"`."]
+        lines += ["", "Scriptable (basic): launch, open a file, count windows, quit. It has no dictionary file."]
     else:
         lines += ["", "No AppleScript dictionary: drive it through its UI."]
     if a.schemes:
@@ -239,12 +248,16 @@ def scan(dirs: Iterable[Path] = APP_DIRS) -> list[AppInfo]:
     return list(seen.values())
 
 
+SCAN_VERSION = 2       # bump when the drawers' text changes, so they are rewritten once
+
+
 def fingerprint(dirs: Iterable[Path] = APP_DIRS) -> str:
     names = []
     for d in dirs:
         if d.is_dir():
             names += sorted(p.name for p in d.glob("*.app"))
-    return str(hash(tuple(names)))
+    # not hash(): Python salts it per process, so every start looked stale and rescanned every app (D-40)
+    return hashlib.sha256(json.dumps([SCAN_VERSION, names]).encode()).hexdigest()
 
 
 def generate(out_dir: Path, dirs: Iterable[Path] = APP_DIRS) -> dict:

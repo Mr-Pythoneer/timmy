@@ -10,6 +10,7 @@ final class Router: @unchecked Sendable {
     static let methods = [
         "ping", "permissions", "request_permission", "ax_tree", "ax_act", "screenshot", "ocr",
         "input_click", "input_type", "input_key", "input_scroll", "user_idle_s", "quit_app",
+        "activate_app",
     ]
 
     func handleLine(_ line: Data) -> Data {
@@ -82,6 +83,8 @@ final class Router: @unchecked Sendable {
             return try input.key(p)
         case "input_scroll":
             return try input.scroll(p)
+        case "activate_app":
+            return try AppsService.activate(p)
         case "quit_app":
             return try AppsService.quit(p)
         case "user_idle_s":

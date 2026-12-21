@@ -72,6 +72,35 @@ def system_available() -> int:
     return psutil.virtual_memory().available
 
 
+def pressure() -> dict[str, float]:
+    """How hard macOS is already working for memory.
+    level: 1 normal, 2 warning, 4 critical (kern.memorystatus_vm_pressure_level).
+    disk_free: bytes free where swap lives; macOS grows swap there when compressing isn't enough."""
+    level = 1
+    try:
+        out = subprocess.run(["/usr/sbin/sysctl", "-n", "kern.memorystatus_vm_pressure_level"],
+                             capture_output=True, text=True, timeout=3).stdout.strip()
+        level = int(out or 1)
+    except Exception:
+        pass
+    try:
+        disk = psutil.disk_usage("/System/Volumes/VM").free
+    except OSError:
+        disk = 0
+    return {"level": level, "disk_free": disk}
+
+
+def biggest_apps(n: int = 3) -> list[tuple[str, int]]:
+    """The apps using the most memory (helpers counted with their app), as (name, bytes)."""
+    totals: dict[str, int] = {}
+    for p in psutil.process_iter(["pid", "exe"]):
+        m = re.search(r"/([^/]+)\.app/", p.info.get("exe") or "")   # the outermost bundle owns its helpers
+        fp = footprint(p.info["pid"]) if m else None
+        if m and fp:
+            totals[m.group(1)] = totals.get(m.group(1), 0) + fp.current
+    return sorted(totals.items(), key=lambda kv: -kv[1])[:n]
+
+
 def low_power_or_hot() -> dict[str, bool]:
     """Cheap checks for 'go easy' mode: Low Power Mode and thermal throttling."""
     lpm = hot = False

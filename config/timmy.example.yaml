@@ -59,6 +59,7 @@ safety:
 resources:
   ram_budget_gb: 8
   safety_margin_gb: 1.5       # always leave this much free for macOS + your apps
+  squeeze_gb: 2.0             # when short, load anyway by up to this much: macOS compresses other apps' idle memory (D-38)
   throttle_on_thermal: true
 
 browser:                      # Timmy's own Chromium (profile ~/.timmy/browser); never your Chrome/Safari/Zen
@@ -82,6 +83,7 @@ search: {provider: browser}   # DuckDuckGo html/lite in Timmy's own browser (D-1
 persona: {name: Timmy, style: funny}
 
 apps:
+  background: true            # apps Timmy opens stay behind yours, unless you ask to see one ("open Spotify") — D-39
   quit_after_task: true       # quit apps a task opened (not ones you had open, asked for, or are using) — D-37
   quit_delay_s: 5
   keep_open: []               # bundle ids Timmy should never quit, e.g. [com.apple.Music]

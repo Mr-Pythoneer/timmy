@@ -29,8 +29,9 @@ final class CoreClient {
     private var nextID = 100
     private var pending: [Int: (Result<JSONDict, CoreError>) -> Void] = [:]
     private var timeouts: [Int: DispatchWorkItem] = [:]
-    private var queued: [(Int, Data)] = []           // requests waiting for the connection
+    private var queued: [(Int, Data, Bool)] = []     // requests waiting for the connection (id, line, may spawn)
     private var connecting = false
+    private var connectingSpawns = false
     private var spawned: Process?
 
     init(settings: AppSettings) { self.settings = settings }
@@ -38,9 +39,12 @@ final class CoreClient {
     // MARK: calls
 
     /// Send a request, connecting (and spawning the core) first if needed. Returns the request id.
+    /// `spawn: false` connects to a running core but never starts one (the panel's
+    /// read-only views: looking at the Log tab shouldn't load models).
     @discardableResult
     func call(_ method: String, _ params: JSONDict? = nil, timeout: TimeInterval? = 10,
-              autoConnect: Bool = true, completion: ((Result<JSONDict, CoreError>) -> Void)? = nil) -> Int {
+              autoConnect: Bool = true, spawn: Bool = true,
+              completion: ((Result<JSONDict, CoreError>) -> Void)? = nil) -> Int {
         dispatchPrecondition(condition: .onQueue(.main))
         nextID += 1
         let id = nextID
@@ -56,8 +60,8 @@ final class CoreClient {
         if connected {
             send(id, data)
         } else if autoConnect {
-            queued.append((id, data))
-            connect()
+            queued.append((id, data, spawn))
+            connect(spawn: spawn)
         } else {
             complete(id, .failure(CoreError(code: "unavailable", message: "not connected")))
         }
@@ -81,14 +85,23 @@ final class CoreClient {
 
     // MARK: connecting
 
-    private func connect() {
+    private func connect(spawn: Bool) {
         guard !connecting else { return }
         connecting = true
+        connectingSpawns = spawn
         let coreDir = settings.coreDir
-        let extra = settings.coreServeArgs
+        var extra = settings.coreServeArgs
+        if AppPaths.coreSocketOverridden { extra += ["--socket", AppPaths.coreSocket] }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self else { return }
-            let result = self.connectOrSpawn(coreDir: coreDir, extraArgs: extra)
+            let result: Result<Handshake, CoreError>
+            if spawn {
+                result = self.connectOrSpawn(coreDir: coreDir, extraArgs: extra)
+            } else if let h = self.tryHandshake() {
+                result = .success(h)
+            } else {
+                result = .failure(CoreError(code: "unavailable", message: "Timmy's core isn't running"))
+            }
             DispatchQueue.main.async { self.finishConnect(result) }
         }
     }
@@ -208,20 +221,23 @@ final class CoreClient {
         connecting = false
         switch result {
         case .failure(let err):
-            alog("core connect failed: \(err)")
-            let waiting = queued
-            queued.removeAll()
-            for (id, _) in waiting { complete(id, .failure(err)) }
+            if connectingSpawns { alog("core connect failed: \(err)") }
+            // A look-only connect failed: requests that may start the core try again with a spawn.
+            let retry = connectingSpawns ? [] : queued.filter { $0.2 }
+            let failed = connectingSpawns ? queued : queued.filter { !$0.2 }
+            queued = retry
+            for (id, _, _) in failed { complete(id, .failure(err)) }
+            if !retry.isEmpty { connect(spawn: true) }
         case .success(let h):
             connected = true
             conn = h.conn
             alog("core connected conn=\(h.conn.map(String.init) ?? "?")")
             onConnectionChange?(true)
             io.async { [weak self] in self?.startReading(h) }
-            for line in h.early { deliver(line) }
+            for line in h.early { deliver(CoreMessage.parse(line)) }
             let waiting = queued
             queued.removeAll()
-            for (id, data) in waiting { send(id, data) }
+            for (id, data, _) in waiting { send(id, data) }
         }
     }
 
@@ -253,7 +269,9 @@ final class CoreClient {
         do {
             let lines = try splitter.append(Data(buf[0..<n]))
             if !lines.isEmpty {
-                DispatchQueue.main.async { for l in lines { self.deliver(l) } }
+                // Parse here, not on main: browser_frame lines carry a few hundred kB of base64.
+                let messages = lines.map(CoreMessage.parse)
+                DispatchQueue.main.async { for m in messages { self.deliver(m) } }
             }
         } catch {
             DispatchQueue.main.async { self.connectionLost(reason: "line over 16 MiB") }
@@ -277,8 +295,8 @@ final class CoreClient {
 
     // MARK: main-thread dispatch
 
-    private func deliver(_ line: Data) {
-        switch CoreMessage.parse(line) {
+    private func deliver(_ message: CoreMessage) {
+        switch message {
         case .reply(let id, let ok, let result, let code, let message):
             guard let id else { alog("core sent an error with id null: \(code ?? "?")"); return }
             complete(id, ok ? .success(result)

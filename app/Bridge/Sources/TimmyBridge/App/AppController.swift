@@ -9,11 +9,12 @@ final class AppController: NSObject {
     private let client: CoreClient
     private let status = StatusItemController()
     private let bar = TopBar()
-    private let activityPanel = ActivityPanel()
+    private lazy var panel = TimmyPanel(client: client)
     private let hotkeys: HotkeyMonitor
     private var voice: VoiceCapturing?
     private var forcedDot: DotState?
-    private var activity: [String] = []
+    private var barInputKey = false
+    private var panelKey = false
     private var currentHandle: Int?
     private var streamed = ""
     private var confirmCards: [String: ConfirmCard] = [:]
@@ -41,7 +42,7 @@ final class AppController: NSObject {
     // MARK: lifecycle
 
     func start() {
-        status.onLeftClick = { [weak self] in self?.toggleActivity() }
+        status.onLeftClick = { [weak self] in self?.panel.toggle() }
         status.menuProvider = { [weak self] in self?.buildMenu() ?? NSMenu() }
 
         client.onEvent = { [weak self] name, data, req, origin in self?.coreEvent(name, data, req, origin) }
@@ -54,11 +55,22 @@ final class AppController: NSObject {
         bar.onSubmit = { [weak self] text in self?.send(text, modality: "text") }
         bar.onCancelInput = { alog("text input cancelled") }
         bar.onInputKeyChange = { [weak self] key in
-            if self?.hotkeys.textFieldIsKey != key { alog("text input \(key ? "is key" : "no longer key")") }
-            self?.hotkeys.textFieldIsKey = key
+            guard let self else { return }
+            if self.barInputKey != key { alog("text input \(key ? "is key" : "no longer key")") }
+            self.barInputKey = key
+            self.updateTextFieldKey()
         }
+        bar.onShowDetails = { [weak self] in self?.panel.show(tab: .thinking) }
 
-        activityPanel.onStop = { [weak self] in self?.stopEverything(source: "activity panel") }
+        panel.onStop = { [weak self] in self?.stopEverything(source: "panel") }
+        panel.onSend = { [weak self] text in self?.send(text, modality: "text") }
+        panel.onConfirmAnswer = { [weak self] id, allow in self?.answerConfirm(id, allow: allow, remember: false, from: "panel") }
+        panel.onKeyChange = { [weak self] key in
+            guard let self else { return }
+            self.panelKey = key
+            self.updateTextFieldKey()
+        }
+        panel.onVisibilityChange = { [weak self] _ in self?.touch() }
 
         hotkeys.onAction = { [weak self] a in self?.hotkey(a) }
         hotkeys.start()
@@ -91,6 +103,23 @@ final class AppController: NSObject {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.debugShow(show) }
         } else if !settings.onboardingDone {
             onboarding.show()
+        }
+        if let ask = UserDefaults.standard.string(forKey: "debugAsk"), !ask.isEmpty {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                alog("debug: sending a text request (-debugAsk)")
+                self.send(ask, modality: "text")
+            }
+        }
+        if let dir = UserDefaults.standard.string(forKey: "debugPanelShots") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                self.debugPanelShots(into: Paths.expand(dir)) {
+                    switch UserDefaults.standard.string(forKey: "debugSelfTest") {
+                    case "panel": self.panel.runSelfTest {}
+                    case "confirm": self.panel.runConfirmSelfTest {}
+                    default: break
+                    }
+                }
+            }
         }
     }
 
@@ -233,10 +262,13 @@ final class AppController: NSObject {
 
     private var muted: Bool { settings.mute || settings.alwaysSilent || settings.voiceDryRun }
 
-    private func send(_ text: String, modality: String, withMuted: Bool = true) {
+    private func updateTextFieldKey() {
+        hotkeys.textFieldIsKey = barInputKey || panelKey
+    }
+
+    private func send(_ text: String, modality: String, withMuted: Bool = true, retry: Bool = false) {
         var params: JSONDict = ["text": text, "modality": modality]
         if modality == "voice" && withMuted { params["muted"] = muted }
-        activity = ["you (\(modality)): \(EventText.clip(text, 160))"]
         streamed = ""
         bar.showStatus(modality == "voice" ? "“\(EventText.clip(text, 120))”" : "Thinking…",
                        caption: "TIMMY · WORKING")
@@ -246,9 +278,9 @@ final class AppController: NSObject {
         }
         currentHandle = id
         sm.handleSent(id: id)
+        if !retry { panel.requestStarted(text, modality: modality, req: id) } else { panel.requestRetried(req: id) }
         alog("handle id=\(id) modality=\(modality) chars=\(text.count)\(modality == "voice" ? " muted=\(muted)" : "")")
         refreshDot()
-        updateActivity()
     }
 
     private func handleReply(id: Int, result: Result<JSONDict, CoreError>, text: String, modality: String, sentMuted: Bool) {
@@ -257,21 +289,23 @@ final class AppController: NSObject {
         case .success(let r):
             sm.reply(id: id, ok: true, errorCode: nil, now: now)
             let answer = (r["text"] as? String) ?? (r["summary"] as? String) ?? ""
-            alog("handle id=\(id) ok route=\(r["route"] as? String ?? "?") spoken=\(r["spoken"] as? Bool ?? false) chars=\(answer.count)")
-            activity.append("answer: " + EventText.clip(answer, 400))
-            if currentHandle == id { bar.showAnswer(answer.isEmpty ? "Done." : answer) }
+            alog("handle id=\(id) ok route=\(ReplyRoute.name(r["route"])) spoken=\(r["spoken"] as? Bool ?? false) chars=\(answer.count)")
+            if currentHandle == id {
+                bar.showAnswer(answer.isEmpty ? "Done." : answer)
+                panel.requestFinished(answer: answer, error: nil)
+            }
         case .failure(let e):
             // A core from before contract §3 rejects `muted`: retry once without it.
             if e.code == "bad_request" && sentMuted && e.message.contains("muted") {
                 alog("core does not know 'muted'; retrying without it")
                 sm.reply(id: id, ok: false, errorCode: "stopped", now: now)
-                send(text, modality: modality, withMuted: false)
+                send(text, modality: modality, withMuted: false, retry: true)
                 return
             }
             sm.reply(id: id, ok: false, errorCode: e.code, now: now)
             alog("handle id=\(id) error \(e.code)")
-            activity.append("error: \(e.code) \(EventText.clip(e.message, 200))")
             if currentHandle == id {
+                panel.requestFinished(answer: nil, error: e.code == "stopped" ? "Stopped." : Self.errorText(e, stopKey: hotkeys.config.stop.symbol))
                 switch e.code {
                 case "stopped": bar.hide()
                 case "busy": bar.showAnswer("Timmy is busy with another request. Press \(hotkeys.config.stop.symbol) to stop it.", isError: true)
@@ -283,21 +317,29 @@ final class AppController: NSObject {
         }
         if currentHandle == id { currentHandle = nil }
         refreshDot()
-        updateActivity()
         touch()
+    }
+
+    static func errorText(_ e: CoreError, stopKey: String) -> String {
+        switch e.code {
+        case "busy": return "Timmy is busy with another request. Press \(stopKey) to stop it."
+        case "unavailable": return "Couldn't reach Timmy's core: \(e.message)"
+        default: return "Something went wrong (\(e.code)): \(EventText.clip(e.message, 200))"
+        }
     }
 
     // MARK: core events
 
     private func coreEvent(_ name: String, _ data: JSONDict, _ req: Int?, _ origin: Int?) {
+        if name == "browser_frame" {   // up to 5/s, subscribers only: straight to the panel, no log line
+            panel.coreEvent(name, data, req: req, origin: origin)
+            return
+        }
         sm.myConn = client.conn
         sm.event(name, data: data, req: req, origin: origin, now: uptime())
         let mine = origin != nil && origin == client.conn && req != nil && req == currentHandle
-        if let line = EventText.logLine(event: name, data: data) {
-            activity.append(mine || origin == nil ? line : "[other client] " + line)
-            if activity.count > 300 { activity.removeFirst(activity.count - 300) }
-        }
-        if name != "chat_token" { alog("event \(name)\(mine ? "" : " (origin \(origin.map(String.init) ?? "-"))")") }
+        if name != "chat_token" && name != "page" { alog("event \(name)\(mine ? "" : " (origin \(origin.map(String.init) ?? "-"))")") }
+        panel.coreEvent(name, data, req: req, origin: origin)
 
         switch name {
         case "confirm" where data["confirm_id"] != nil:
@@ -323,7 +365,6 @@ final class AppController: NSObject {
             if mine, let s = EventText.status(event: name, data: data) { bar.showStatus(s, caption: "TIMMY · WORKING") }
         }
         refreshDot()
-        updateActivity()
         touch()
     }
 
@@ -335,28 +376,34 @@ final class AppController: NSObject {
         } else {
             sm.myConn = client.conn
         }
+        panel.connectionChanged(up)
         touch()
     }
 
     private func showConfirm(_ data: JSONDict) {
         guard let id = data["confirm_id"] as? String, confirmCards[id] == nil else { return }
         let card = ConfirmCard(data: data)
-        card.onAnswer = { [weak self, weak card] allow, remember in
-            alog("confirm \(id) answered allow=\(allow)\(remember ? " remember=true" : "")")
-            var p: JSONDict = ["confirm_id": id, "allow": allow]
-            if remember { p["remember"] = true }
-            self?.client.call("confirm_reply", p) { r in
-                switch r {
-                case .success(let res):
-                    if remember { alog("confirm_reply \(id): remembered=\(res["remembered"] as? Bool ?? false)") }
-                case .failure(let e):
-                    alog("confirm_reply \(id): \(e.code)")
-                    card?.close()
-                }
-            }
+        card.onAnswer = { [weak self] allow, remember in
+            self?.answerConfirm(id, allow: allow, remember: remember, from: "card")
         }
         confirmCards[id] = card
         card.present(belowY: bar.bottomY, offset: CGFloat(confirmCards.count - 1) * 12)
+    }
+
+    /// Allow/Deny from the card or the panel's Log tab (both are real-click-only for Allow).
+    private func answerConfirm(_ id: String, allow: Bool, remember: Bool, from: String) {
+        alog("confirm \(id) answered allow=\(allow)\(remember ? " remember=true" : "") (\(from))")
+        var p: JSONDict = ["confirm_id": id, "allow": allow]
+        if remember { p["remember"] = true }
+        client.call("confirm_reply", p) { [weak self] r in
+            switch r {
+            case .success(let res):
+                if remember { alog("confirm_reply \(id): remembered=\(res["remembered"] as? Bool ?? false)") }
+            case .failure(let e):
+                alog("confirm_reply \(id): \(e.code)")
+                self?.confirmCards.removeValue(forKey: id)?.close()
+            }
+        }
     }
 
     private func showTakeover(_ data: JSONDict) {
@@ -386,6 +433,7 @@ final class AppController: NSObject {
         let now = uptime()
         let s = forcedDot ?? sm.state(now: now)
         status.set(s)
+        panel.setState(s, running: sm.running || sm.foreignRunning(now: now))
         deadlineTimer?.invalidate()
         deadlineTimer = nil
         if forcedDot == nil, let d = sm.nextDeadline(now: now) {
@@ -394,17 +442,6 @@ final class AppController: NSObject {
                 self?.touch()
             }
         }
-    }
-
-    private func updateActivity() {
-        let now = uptime()
-        activityPanel.set(state: forcedDot ?? sm.state(now: now), running: sm.running || sm.foreignRunning(now: now),
-                          lines: activity)
-    }
-
-    private func toggleActivity() {
-        updateActivity()
-        if let b = status.item.button { activityPanel.toggle(relativeTo: b) }
     }
 
     // MARK: idle disconnect (contract §2)
@@ -421,7 +458,8 @@ final class AppController: NSObject {
 
     private func checkIdle() {
         guard client.connected else { return }
-        if sm.coreIdle(now: uptime()) && !sm.micOpen && confirmCards.isEmpty && takeoverCards.isEmpty && currentHandle == nil {
+        if sm.coreIdle(now: uptime()) && !sm.micOpen && confirmCards.isEmpty && takeoverCards.isEmpty && currentHandle == nil
+            && !panel.wantsConnection {
             client.disconnect(reason: "idle \(Int(AppController.idleDisconnectSeconds)) s")
         } else {
             touch()
@@ -499,6 +537,34 @@ final class AppController: NSObject {
 
     // MARK: debug (screenshots)
 
+    /// `-debugPanelShots <dir>`: once a run has been seen (a fake core replays one), draw each
+    /// tab of the panel into <dir>/panel-<tab>.png. Use with `-debugOffscreen YES`.
+    private func debugPanelShots(into dir: String, waited: Double = 0, then: @escaping () -> Void = {}) {
+        // Ready when a run has finished, or has been waiting quietly (a takeover or a question) for 3 s.
+        let quiet = uptime() - (panel.timeline.lastActivity ?? .greatestFiniteMagnitude) > 3
+        let ready = !panel.timeline.isEmpty && (!panel.timeline.running || quiet)
+        if !ready && waited < 40 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.debugPanelShots(into: dir, waited: waited + 1, then: then) }
+            return
+        }
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        let tabs = TimmyPanel.Tab.allCases
+        func shoot(_ i: Int) {
+            guard i < tabs.count else {
+                alog("debug: panel shots done")
+                then()
+                return
+            }
+            panel.show(tab: tabs[i])
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                let prefix = UserDefaults.standard.string(forKey: "debugPanelShotsPrefix") ?? "panel-"
+                self.panel.snapshot(to: dir + "/\(prefix)\(tabs[i].title.lowercased()).png")
+                shoot(i + 1)
+            }
+        }
+        shoot(0)
+    }
+
     /// `-debugShow <what>`: show one piece of UI with sample content, so it can be
     /// checked and screenshotted without a core. Nothing is sent anywhere.
     private func debugShow(_ what: String) {
@@ -514,9 +580,10 @@ final class AppController: NSObject {
         case "bar-listening": bar.showListening("what's my battery")
         case "bar-status": bar.showStatus("Using battery status…", caption: "TIMMY · WORKING")
         case "bar-answer": bar.showAnswer("Your battery is at 84% and charging. About 40 minutes to full.", seconds: 600)
-        case "activity":
-            activity = ["you (text): what's 2+2", "route: chat", "answer: 2 + 2 is 4."]
-            toggleActivity()
+        case "activity", "panel":
+            panel.show(tab: nil)
+        case _ where what.hasPrefix("panel-"):
+            panel.show(tab: TimmyPanel.Tab.named(String(what.dropFirst(6))) ?? .thinking)
         case "confirm-list":
             let paths = (1...14).map { "• ~/Downloads/old-installer-\($0).dmg" }.joined(separator: "\n")
             let card = ConfirmCard(data: [

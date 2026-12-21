@@ -50,6 +50,7 @@ func makeTransientPanel(size: NSSize) -> (KeyablePanel, HoverEffectView) {
     fx.layer?.masksToBounds = true
     fx.autoresizingMask = [.width, .height]
     panel.contentView = fx
+    DebugFlags.conceal(panel)
     return (panel, fx)
 }
 
@@ -63,6 +64,8 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     var onCancelInput: (() -> Void)?
     /// Our text field became key (true) or stopped being key (false).
     var onInputKeyChange: ((Bool) -> Void)?
+    /// "Show details" was clicked: open the panel.
+    var onShowDetails: (() -> Void)?
 
     private(set) var mode: Mode = .hidden
     private let width: CGFloat = 560
@@ -72,6 +75,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     private let body = makeLabel("", size: 15, weight: .regular)
     private let field = NSTextField()
     private let level = NSLevelIndicator()
+    private var details: NSButton!
     private var dismissTimer: Timer?
     private var hovering = false
     private var answerSeconds: TimeInterval = 8
@@ -96,7 +100,15 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         level.minValue = 0
         level.maxValue = 1
         level.isHidden = true
-        for v in [caption, body, field, level] as [NSView] {
+        details = FirstClickButton(title: "Show details", target: self, action: #selector(showDetails))
+        details.isBordered = false
+        details.controlSize = .small
+        details.attributedTitle = NSAttributedString(string: "Show details", attributes: [
+            .font: NSFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: NSColor.linkColor])
+        details.setAccessibilityLabel("Show details in Timmy's panel")
+        details.sizeToFit()
+        details.isHidden = true
+        for v in [caption, body, field, level, details] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = true
             fx.addSubview(v)
         }
@@ -197,6 +209,12 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         let height = pad + capH + 4 + contentH + (levelH > 0 ? 6 + levelH : 0) + pad - 2
         var y = height - pad + 2 - capH
         caption.frame = NSRect(x: pad, y: y, width: inner, height: capH)
+        details.isHidden = !(mode == .status || mode == .answer)
+        if !details.isHidden {
+            let w = details.frame.width
+            details.frame = NSRect(x: width - pad - w, y: y - 1, width: w, height: capH + 2)
+            caption.frame.size.width = inner - w - 8
+        }
         y -= 4 + contentH
         body.isHidden = showField
         field.isHidden = !showField
@@ -216,6 +234,11 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
 
     /// Bottom edge of the bar while visible (cards stack below it).
     var bottomY: CGFloat? { mode == .hidden ? nil : panel.frame.minY }
+
+    @objc private func showDetails() {
+        onShowDetails?()
+        if mode == .answer { hide() }
+    }
 
     // MARK: dismiss
 

@@ -5,7 +5,7 @@ three things in one signed bundle:
 
 - **The dot** (`NSStatusItem`, Core Animation only, no animation while idle),
   the hotkeys (listen-only event tap), voice capture (VoiceKit), and the
-  transient UI: top bar, confirmation and takeover cards, activity popover,
+  transient UI: top bar, confirmation and takeover cards, the panel (Phase 7),
   onboarding and Settings windows.
 - **A client of the Python core** over `~/.timmy/run/core.sock` (`docs/ipc.md`).
   It spawns the core on first use and drops the connection after 30 s idle.
@@ -59,6 +59,38 @@ The voice key while Timmy speaks stops the speech (barge-in); while it thinks
 or acts it is ignored. Double-tap ⌘ opens a text field in a non-activating
 panel: you type to Timmy without leaving your app.
 
+### The panel (Phase 7, `docs/phase7-contracts.md` §3)
+
+Click the dot (or "Show details" in the bar) to open it; it also opens by
+itself on the Browser tab when a page needs you (`needs_user`,
+`takeover_request`, `takeover_start`). A floating, resizable, non-activating
+window: size and place are remembered (`TimmyPanel` frame autosave); Esc (while
+it has focus) or the close button hides it. The header shows the request, the
+elapsed time, the state and **Stop**.
+
+| Tab | What | Core traffic |
+|---|---|---|
+| Thinking | Timeline of the current (or last) run: route, plan, each tool call (args, result, duration, tier, ✓/✗), confirmations, injection flags in amber, takeovers, final. Click a row to expand; search; Copy run / right-click Copy Entry. | events only |
+| Browser | Live view (newest `browser_frame`, aspect fit, view-only), read-only address and title, tab list, **Take over** / **Hand back**, banner while you have the browser. | `frames {on}` **only while this tab is visible and the panel open**; `browser_status` on show and on `page`/`takeover_*`/`browser_*` events; `take_over`; `takeover_done` |
+| Chat | Your text requests, voice transcripts and Timmy's answers, with times; a text field (Return sends a text `handle`) that types without activating Timmy; Clear. | `handle` |
+| Log | Pending questions with Deny / Allow, models and memory, the audit tail (kind filter, Refresh, newest first; right-click Copy Record). | `status` every 2 s **only while this tab is visible**; `audit_tail` on show / Refresh |
+
+- The panel's look-only calls (`frames`, `browser_status`, `status`, `audit_tail`) connect
+  to a running core but never start one. While the panel shows Browser or Log the
+  30 s idle disconnect waits; once it closes, it runs as before.
+- A core without the Phase 7 methods (`unknown_method`) gets a "needs a newer
+  Timmy core" note in place of the live view / audit log.
+- **Hand back** and **Allow** are real-click-only (`HumanOnlyButton`): a click must
+  come from the HID system and land ≥ 0.8 s after the button appeared; keyboard
+  presses, `performClick` and accessibility presses (`AXPress`, e.g. the agent's own
+  `ax_act`) are refused and logged. No input is ever forwarded to the browser:
+  at a takeover you use Timmy's real Chromium window.
+- Chat history: `~/.timmy/state/chat.jsonl`, one JSON turn per line, last 500 turns,
+  text only, mode 0600 (directory 0700). app.log never gets chat text or audit
+  entries.
+- Nothing runs while the panel is closed: no timers, no frame stream, and the last
+  frame is dropped from memory.
+
 ### Launch arguments (testing)
 
 `open ~/Applications/Timmy.app --args …` (only when Timmy isn't already running):
@@ -68,12 +100,35 @@ panel: you type to Timmy without leaving your app.
 | `-voiceDryRun YES` | voice key never opens the mic; fake transcript "what's my battery at" after 1 s; voice requests are sent `muted` |
 | `-debugDotState <idle\|listening\|thinking\|acting\|speaking\|needs_you\|error>` | pin the dot (also: ⌥-right-click → Debug) |
 | `-debugMenu YES` | always show the Debug submenu |
-| `-debugShow <confirm\|confirm3\|confirm-list\|takeover\|bar-input\|bar-listening\|bar-status\|bar-answer\|activity\|onboarding\|settings>` | show one piece of UI with sample data (nothing is sent) |
+| `-debugShow <confirm\|confirm3\|confirm-list\|takeover\|bar-input\|bar-listening\|bar-status\|bar-answer\|panel\|panel-<tab>\|onboarding\|settings>` | show one piece of UI with sample data (nothing is sent); `panel-browser` etc. opens the panel on a tab |
 | `-debugSnapshot <png>` | with `-debugShow onboarding\|settings`: draw that window into a PNG |
 | `-debugRenderDots <png>` | draw all 7 dot states (dark and light menu bar) into a PNG |
 | `-debugInput YES` | log the text field's length (never its text) |
 | `-coreServeArgs "--dry-run"` | extra args when the app spawns `timmy-core serve` |
+| `-coreSocket <path>` | talk to the core on this socket instead of `~/.timmy/run/core.sock` (a spawned core gets `--socket <path>`); chat history then goes next to that socket |
+| `-chatHistory <path>` | chat history file (default `~/.timmy/state/chat.jsonl`) |
+| `-debugOffscreen YES` | make the panel, bar and cards fully transparent and click-through (automated runs never show anything over what the user is doing; snapshots still draw them) |
+| `-debugAsk "<text>"` | send this text request 1 s after launch |
+| `-debugPanelShots <dir>` (+ `-debugPanelShotsPrefix p-`) | once a run has finished or gone quiet for 3 s, draw each panel tab into `<dir>/p-<tab>.png` |
+| `-debugSelfTest panel\|confirm` | after the shots, drive the panel in-process (Hand back refusals, hand back, take over, tab switches, close; or the Log tab's Deny) and log `selftest: PASS/FAIL` lines |
 | `-idleQuitSeconds N` | quit after N s with no bridge client |
+
+### Testing the panel with a fake core
+
+`tools/fake_core.py` speaks protocol v1 plus the Phase 7 methods on a socket you
+choose and replays a scripted run (`--scenario browser`: a login wall with a
+takeover; `--scenario confirm`: a Tier 2 question), streaming `browser_frame`
+JPEGs from `--frames DIR` while subscribed. `--old` answers the Phase 7 methods
+with `unknown_method`. It prints each request it gets (method and param names).
+
+```sh
+python3 app/Bridge/tools/fake_core.py --socket /tmp/fc.sock --frames /path/to/jpegs &
+# quit the installed Timmy first (one instance at a time), then:
+open -n app/Bridge/build/Timmy.app --args -coreSocket /tmp/fc.sock -debugOffscreen YES \
+    -debugAsk "Sign in to my Fernhill account and tell me my points balance" \
+    -debugPanelShots /tmp/shots -debugSelfTest panel
+grep selftest ~/.timmy/logs/app.log
+```
 
 ## Grant permissions
 
@@ -185,13 +240,17 @@ Errors: `permission_denied`, `bad_ref`, `user_active`, `not_found`,
 ```
 Package.swift                   SwiftPM: executable `Timmy`, library `TimmyLogic`, tests
 Sources/TimmyLogic/             pure + unit-tested: hotkey parsing/matching (double-tap ⌘),
-                                config.yaml `hotkeys:` block, NDJSON framing, agent state machine
+                                config.yaml `hotkeys:` block, NDJSON framing, agent state machine,
+                                Timeline (Thinking tab), ChatStore (chat.jsonl), audit/status text
 Sources/TimmyBridge/App/        main, AppDelegate, AppController (glue), StatusDot, TopBar, Cards,
-                                ActivityPanel, Windows (onboarding/settings), HotkeyMonitor,
+                                Panel (window, model, subscriptions, self-test) + PanelTabs (the four tabs),
+                                Windows (onboarding/settings), HotkeyMonitor,
                                 CoreClient, Voice + VoiceKitAdapter, AppSupport, DebugRender
 Sources/TimmyBridge/Server/     bridge wire format, socket server, method router
 Sources/TimmyBridge/Services/   Permissions, Accessibility, Screenshot, OCR, Input (+ key map)
-Tests/TimmyLogicTests/          XCTest: hotkeys, wire, state machine (recorded event sequences)
+Tests/TimmyLogicTests/          XCTest: hotkeys, wire, state machine, timeline (recorded event sequences),
+                                chat history (temp dir), audit/status text
+tools/fake_core.py              fake core for testing the panel (see above)
 Info.plist, Timmy.entitlements, build.sh, install.sh
 ```
 

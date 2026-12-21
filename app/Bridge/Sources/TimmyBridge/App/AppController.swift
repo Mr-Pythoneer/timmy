@@ -395,7 +395,7 @@ final class AppController: NSObject {
             self?.answerConfirm(id, allow: allow, remember: remember, from: "card")
         }
         confirmCards[id] = card
-        card.present(belowY: bar.bottomY, offset: CGFloat(confirmCards.count - 1) * 12)
+        card.present(avoiding: bar.frame, offset: CGFloat(confirmCards.count - 1) * 12)
     }
 
     /// Allow/Deny from the card or the panel's Log tab (both are real-click-only for Allow).
@@ -439,7 +439,7 @@ final class AppController: NSObject {
             self?.client.call("takeover_done", p)
         }
         takeoverCards[id] = card
-        card.present(belowY: bar.bottomY)
+        card.present(avoiding: bar.frame)
     }
 
     private func closeAllCards() {
@@ -615,7 +615,7 @@ final class AppController: NSObject {
             ])
             card.onAnswer = { allow, remember in alog("debug confirm answered allow=\(allow) remember=\(remember) (not sent)") }
             confirmCards["debug"] = card
-            card.present(belowY: nil)
+            card.present(avoiding: nil)
         case "confirm", "confirm3":
             let tier3 = what == "confirm3"
             let card = ConfirmCard(data: [
@@ -629,14 +629,71 @@ final class AppController: NSObject {
             ])
             card.onAnswer = { allow, remember in alog("debug confirm answered allow=\(allow) remember=\(remember) (not sent)") }
             confirmCards["debug"] = card
-            card.present(belowY: nil)
+            card.present(avoiding: nil)
         case "takeover":
             let card = TakeoverCard(data: ["takeover_id": "debug", "reason": "Log in to example.test", "url": "https://example.test/login"])
             card.onDone = { cancel in alog("debug takeover done cancel=\(cancel) (not sent)") }
             takeoverCards["debug"] = card
-            card.present(belowY: nil)
+            card.present(avoiding: nil)
+        case "drag-test": dragSelfTest()
         default:
             alog("debug: unknown -debugShow '\(what)'")
         }
+    }
+
+    /// `-debugShow drag-test` (with -debugOffscreen YES): drag the bar and a card in-process.
+    private func dragSelfTest() {
+        func check(_ what: String, _ ok: Bool) { alog("selftest: \(ok ? "PASS" : "FAIL") \(what)") }
+        func drag(_ fx: HoverEffectView, by d: NSPoint, movable: Bool = true) {
+            fx.press(at: NSPoint(x: 500, y: 500), movable: movable)
+            fx.move(to: NSPoint(x: 500 + d.x / 2, y: 500 + d.y / 2))
+            fx.move(to: NSPoint(x: 500 + d.x, y: 500 + d.y))
+            fx.release()
+        }
+        guard DebugFlags.offscreen, let screen = activeScreen() else { return alog("selftest: needs -debugOffscreen YES") }
+        PopupPlacer.bar.spot = nil
+        PopupPlacer.card.spot = nil
+        bar.showStatus("Working…")
+        let home = bar.frame ?? .zero, fx = bar.debugFx
+        check("the bar starts top center", abs(home.midX - screen.frame.midX) < 1)
+        let mid = fx.convert(NSPoint(x: fx.bounds.midX, y: fx.bounds.midY), to: fx.superview)
+        check("the text is part of the draggable background", fx.hitTest(mid) === fx)
+        drag(fx, by: NSPoint(x: -300, y: -400))
+        let moved = bar.frame ?? .zero
+        check("dragging moves the bar", moved.origin == NSPoint(x: home.minX - 300, y: home.minY - 400))
+        bar.showStatus("Working on something with a much longer status line that needs more than one row of text to show it all, so it grows.")
+        check("a new status keeps the spot", bar.frame?.minX == moved.minX && bar.frame?.maxY == moved.maxY)
+        fx.press(at: NSPoint(x: 500, y: 500), movable: true)
+        fx.move(to: NSPoint(x: 540, y: 520))
+        let held = bar.frame ?? .zero
+        bar.showStatus("Short again")
+        check("a status change mid-drag doesn't pull it away", bar.frame?.minX == held.minX && bar.frame?.maxY == held.maxY)
+        fx.move(to: NSPoint(x: 500, y: 500))
+        fx.release()
+        bar.hide()
+        bar.showAnswer("Done.", seconds: 600)
+        check("the spot is remembered after hiding", bar.frame?.minX == moved.minX && bar.frame?.maxY == moved.maxY)
+        drag(fx, by: NSPoint(x: 0, y: -40))
+        check("dragging an answer doesn't dismiss it", bar.mode == .answer)
+        let card = TakeoverCard(data: ["takeover_id": "debug", "reason": "Log in to example.test"])
+        card.present(avoiding: bar.frame)
+        check("a card keeps clear of the bar", !(bar.frame ?? .zero).intersects(card.panel.frame))
+        let before = card.panel.frame
+        drag(card.fx, by: NSPoint(x: 200, y: 200), movable: false)
+        check("a scripted drag can't move a card", card.panel.frame == before)
+        drag(card.fx, by: NSPoint(x: 5000, y: 0))
+        check("a card dragged too far comes back on screen", screen.visibleFrame.contains(card.panel.frame) && card.panel.frame != before)
+        card.close()
+        fx.press(at: .zero, movable: true)
+        fx.move(to: NSPoint(x: 2, y: 1))
+        fx.release()
+        check("a plain click still dismisses an answer", bar.mode == .hidden)
+        bar.showStatus("Back home")
+        if let f = bar.frame { drag(fx, by: NSPoint(x: home.minX - f.minX + 10, y: home.maxY - f.maxY - 10)) }
+        check("dropped near the top center, it snaps back", PopupPlacer.bar.spot == nil && bar.frame?.maxY == home.maxY)
+        bar.hide()
+        PopupPlacer.bar.spot = nil
+        PopupPlacer.card.spot = nil
+        alog("selftest: done")
     }
 }

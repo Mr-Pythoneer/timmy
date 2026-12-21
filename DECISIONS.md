@@ -577,3 +577,14 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - **Now:** an orange bar with a blue Hand back button sits above the tabs, on every tab, and doesn't grey out while another app is in front. Closing the panel mid-takeover brings the card back; opening the panel removes it. Both still need a real click.
 - **Self-test:** the button is on screen on all four tabs, the bar stays slim, and exactly one of bar or card is up (26 checks pass).
 - **To know:** quitting or reinstalling Timmy.app shuts the core down, which ends a waiting takeover.
+
+## D-36 Takeover happens in the real browser window *(Phase 7; written up late)*
+- **Choice:** the panel's live view is view-only. "Take over" brings Timmy's real Chromium window to the front; the user types there. Passwords therefore never pass through Timmy, its socket or its logs.
+- Frames go over core.sock only while the Browser tab is visible.
+
+## D-42 The top bar and cards can be dragged *(user request 2026-12-21: it was covering things)*
+- Drag from anywhere except a button or the text field. The bar and the cards each remember their spot, relative to the display, and are kept fully on screen. Dropping within 24 pt of the usual place resets it.
+- A click still dismisses an answer; a drag doesn't. Cards keep clear of the bar when they appear.
+- Cards move only for a real mouse, so nothing scripted can slide Allow under the pointer.
+- **Not done:** clicking through the bar. A window can't take a drag and let clicks through at the same point; the user offered either.
+- Checked with `-debugOffscreen YES -debugShow drag-test` (12 checks) and PopupSpotTests.

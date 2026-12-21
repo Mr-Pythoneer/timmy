@@ -1,4 +1,5 @@
 import AppKit
+import TimmyLogic
 
 /// A panel that can become key (for the text field) without activating Timmy,
 /// so typing to Timmy never pulls the user out of their app.
@@ -7,10 +8,49 @@ final class KeyablePanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Material view that reports hover and clicks (answer: hover pauses, click dismisses).
+/// Remembers where the user dragged one kind of pop-up (UserDefaults; a hidden test run uses its own keys).
+struct PopupPlacer {
+    static let bar = PopupPlacer("bar"), card = PopupPlacer("card")
+    private let key: String
+    private init(_ name: String) { key = (DebugFlags.offscreen ? "debugPopupSpot." : "popupSpot.") + name }
+
+    var spot: PopupSpot? {
+        get {
+            guard let v = UserDefaults.standard.array(forKey: key) as? [Double], v.count == 2 else { return nil }
+            return PopupSpot(dx: v[0], dy: v[1])
+        }
+        nonmutating set {
+            if let s = newValue { UserDefaults.standard.set([Double(s.dx), Double(s.dy)], forKey: key) }
+            else { UserDefaults.standard.removeObject(forKey: key) }
+        }
+    }
+
+    func frame(size: NSSize, on screen: NSScreen, fallback: PopupPlacer? = nil) -> NSRect {
+        PopupSpot.frame(size: size, spot: spot ?? fallback?.spot, screen: screen.frame,
+                        visible: screen.visibleFrame, top: transientTop(on: screen))
+    }
+
+    /// The user let go of `panel`: keep it on screen there and remember the spot.
+    func dropped(_ panel: NSPanel) {
+        let f = panel.frame, mid = NSPoint(x: f.midX, y: f.midY)
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mid, $0.frame, false) }) ?? panel.screen ?? activeScreen()
+        else { return }
+        spot = PopupSpot.from(f, screen: screen.frame, top: transientTop(on: screen))
+        panel.setFrame(frame(size: f.size, on: screen), display: true)
+    }
+}
+
+/// Material view that reports hover and clicks (answer: hover pauses, click dismisses), and that
+/// drags its window from anywhere except a button or the text field.
 final class HoverEffectView: NSVisualEffectView {
     var onHover: ((Bool) -> Void)?
     var onClick: (() -> Void)?
+    /// Set to make the window draggable; called when the user lets go.
+    var onDropped: (() -> Void)?
+    /// Cards only move for a real mouse, so nothing scripted can slide Allow under the pointer.
+    var humanDragOnly = false
+    private(set) var dragging = false
+    private var grab: (mouse: NSPoint, topLeft: NSPoint)?
     private var area: NSTrackingArea?
 
     override func updateTrackingAreas() {
@@ -24,7 +64,38 @@ final class HoverEffectView: NSVisualEffectView {
 
     override func mouseEntered(with event: NSEvent) { onHover?(true) }
     override func mouseExited(with event: NSEvent) { onHover?(false) }
-    override func mouseDown(with event: NSEvent) { onClick?() }
+    override func mouseDown(with event: NSEvent) {
+        press(at: NSEvent.mouseLocation, movable: !humanDragOnly || HumanOnlyButton.isHardware(event))
+    }
+    override func mouseDragged(with event: NSEvent) { move(to: NSEvent.mouseLocation) }
+    override func mouseUp(with event: NSEvent) { release() }
+
+    /// Labels and empty space belong to the background, so the whole surface can be grabbed.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard let v = super.hitTest(point) else { return nil }
+        if let t = v as? NSTextField, !t.isEditable, !t.isSelectable, t.isDescendant(of: self), t.enclosingScrollView == nil { return self }
+        return v
+    }
+
+    func press(at p: NSPoint, movable: Bool) {
+        dragging = false
+        grab = movable ? window.map { (p, NSPoint(x: $0.frame.minX, y: $0.frame.maxY)) } : nil
+    }
+
+    func move(to p: NSPoint) {
+        guard onDropped != nil, let g = grab, let w = window else { return }
+        let dx = p.x - g.mouse.x, dy = p.y - g.mouse.y
+        if !dragging && hypot(dx, dy) < 4 { return }      // a click with a shaky hand is still a click
+        dragging = true
+        w.setFrameTopLeftPoint(NSPoint(x: g.topLeft.x + dx, y: g.topLeft.y + dy))
+    }
+
+    func release() {
+        grab = nil
+        guard dragging else { onClick?(); return }
+        dragging = false
+        onDropped?()
+    }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
@@ -115,6 +186,11 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         fx.onHover = { [weak self] inside in self?.hover(inside) }
         fx.onClick = { [weak self] in
             if self?.mode == .answer { self?.hide() }
+        }
+        fx.onDropped = { [weak self] in
+            guard let self else { return }
+            PopupPlacer.bar.dropped(self.panel)
+            self.hover(NSMouseInRect(NSEvent.mouseLocation, self.panel.frame, false))
         }
         field.setAccessibilityLabel("Ask Timmy")
     }
@@ -226,14 +302,20 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         if !level.isHidden {
             level.frame = NSRect(x: pad, y: pad - 6, width: 120, height: levelH)
         }
-        guard let screen = activeScreen() else { return }
-        let top = transientTop(on: screen)
-        let frame = NSRect(x: round(screen.frame.midX - width / 2), y: round(top - height), width: width, height: height)
-        panel.setFrame(frame, display: true)
+        let size = NSSize(width: width, height: height)
+        if fx.dragging {      // the text changed mid-drag: stay in the user's hand
+            let f = panel.frame
+            panel.setFrame(NSRect(x: f.minX, y: f.maxY - height, width: width, height: height), display: true)
+            return
+        }
+        // Stay on the display it's already on; a new pop-up or question opens where the pointer is.
+        guard let screen = (panel.isVisible && mode != .input ? panel.screen : nil) ?? activeScreen() else { return }
+        panel.setFrame(PopupPlacer.bar.frame(size: size, on: screen), display: true)
     }
 
-    /// Bottom edge of the bar while visible (cards stack below it).
-    var bottomY: CGFloat? { mode == .hidden ? nil : panel.frame.minY }
+    /// The bar's place while visible (cards keep clear of it).
+    var frame: NSRect? { mode == .hidden ? nil : panel.frame }
+    var debugFx: HoverEffectView { fx }
 
     @objc private func showDetails() {
         onShowDetails?()
@@ -246,7 +328,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         cancelDismiss()
         guard !hovering else { return }
         dismissTimer = Timer.scheduledTimer(withTimeInterval: s, repeats: false) { [weak self] _ in
-            if self?.mode == .answer { self?.hide() }
+            if self?.mode == .answer, self?.fx.dragging == false { self?.hide() }
         }
     }
 
@@ -256,6 +338,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     }
 
     private func hover(_ inside: Bool) {
+        if fx.dragging { return }      // sorted out when it's dropped
         hovering = inside
         guard mode == .answer else { return }
         if inside { cancelDismiss() } else { scheduleDismiss(3) }

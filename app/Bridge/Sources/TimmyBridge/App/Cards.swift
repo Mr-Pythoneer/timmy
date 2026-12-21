@@ -20,6 +20,8 @@ class Card: NSObject {
         stack.edgeInsets = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
         stack.translatesAutoresizingMaskIntoConstraints = false
         fx.addSubview(stack)
+        fx.humanDragOnly = true
+        fx.onDropped = { [weak self] in if let self { PopupPlacer.card.dropped(self.panel) } }
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: fx.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: fx.trailingAnchor),
@@ -60,13 +62,15 @@ class Card: NSObject {
         return b
     }
 
-    /// Size to content and place under `belowY` (or under the menu bar), centered.
-    func present(belowY: CGFloat?, offset: CGFloat = 0) {
+    /// Size to content; place where the user last put cards (else where the bar goes), clear of the bar.
+    func present(avoiding bar: NSRect?, offset: CGFloat = 0) {
         stack.layoutSubtreeIfNeeded()
         let h = ceil(stack.fittingSize.height)
         guard let screen = activeScreen() else { return }
-        let top = (belowY.map { $0 - 10 } ?? transientTop(on: screen)) - offset
-        panel.setFrame(NSRect(x: round(screen.frame.midX - width / 2), y: round(top - h), width: width, height: h), display: true)
+        var f = PopupPlacer.card.frame(size: NSSize(width: width, height: h), on: screen, fallback: .bar)
+        f = PopupSpot.avoid(f, bar: bar, visible: screen.visibleFrame)
+        if f.minY - offset >= screen.visibleFrame.minY { f.origin.y -= offset }
+        panel.setFrame(f, display: true)
         panel.orderFrontRegardless()
         let now = Date()
         for b in humanButtons { b.shownAt = now }

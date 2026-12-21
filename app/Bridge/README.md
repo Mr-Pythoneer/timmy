@@ -107,7 +107,7 @@ elapsed time, the state and **Stop**.
 | `-coreServeArgs "--dry-run"` | extra args when the app spawns `timmy-core serve` |
 | `-coreSocket <path>` | talk to the core on this socket instead of `~/.timmy/run/core.sock` (a spawned core gets `--socket <path>`); chat history then goes next to that socket |
 | `-chatHistory <path>` | chat history file (default `~/.timmy/state/chat.jsonl`) |
-| `-debugOffscreen YES` | put the panel, bar and cards off every screen (automated runs never pop up over the user) |
+| `-debugOffscreen YES` | make the panel, bar and cards fully transparent and click-through (automated runs never show anything over what the user is doing; snapshots still draw them) |
 | `-debugAsk "<text>"` | send this text request 1 s after launch |
 | `-debugPanelShots <dir>` (+ `-debugPanelShotsPrefix p-`) | once a run has finished or gone quiet for 3 s, draw each panel tab into `<dir>/p-<tab>.png` |
 | `-debugSelfTest panel\|confirm` | after the shots, drive the panel in-process (Hand back refusals, hand back, take over, tab switches, close; or the Log tab's Deny) and log `selftest: PASS/FAIL` lines |

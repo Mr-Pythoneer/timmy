@@ -8,8 +8,8 @@ paths:
 
 roles:
   # model = a name from config/models.yaml. idle_unload_min: unload after this much idle time.
-  tool:   {model: qwen3.5-4b,    ctx: 12288, thinking: false, idle_unload_min: 5}
-  vision: {model: same-as-tool,  ctx: 4096,  idle_unload_min: 5}   # Phase 1 report proposes lfm3-vl-2b (awaiting OK)
+  tool:   {model: qwen3.5-4b-text, ctx: 12288, thinking: false, idle_unload_min: 5}   # text only; the eyes see for it
+  vision: {model: lfm3-vl-2b,    ctx: 4096,  idle_unload_min: 5}   # D-19, approved 2026-12-20
   chat:   {model: lfm3-1.7b,     ctx: 4096,  idle_unload_min: 15}   # Phase 1: funniest coherent persona
   stt:    {engine: apple, fallback: whisper.cpp, whisper_model: small.en-q5_1, vad: apple}
   tts:    {engine: kokoro, voice: am_puck, fallback: avspeech}
@@ -19,7 +19,7 @@ runtime:
   llama_server: llama-server  # from Homebrew
   host: 127.0.0.1
   port: 18801                 # router port; picks a free one if busy
-  models_max: 2               # tool + chat may be loaded together
+  models_max: 3               # tool + eyes + chat may be loaded together (6.7 GB measured)
 
 router:
   enabled: false              # Phase 1: no classifier reached 90%; everything goes to the tool model (D-20)

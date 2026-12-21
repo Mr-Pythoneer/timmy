@@ -101,12 +101,16 @@ def main() -> None:
                lock, {"source": f"local copy of {c['verify_repo']}/{fname}", "license": c["license"]}, args.dry_run)
 
     for f in m["files"]:
+        if f.get("retired"):
+            continue
         dest = root / f["dest"]
         sha, size = expected_for(f["url"], f["sha256"], cache)
         ensure(dest, sha, size, lambda: download(f["url"], dest), lock,
                {"source": f["url"], "license": f["license"]}, args.dry_run)
 
     for s in m.get("snapshots", []):
+        if s.get("retired"):
+            continue
         tree = cache.setdefault(s["repo"], hf_tree(s["repo"]))
         for fname, info in tree.items():
             if fname in s.get("exclude", []) or fname == ".gitattributes":

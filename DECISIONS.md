@@ -420,7 +420,7 @@ Ollama and LM Studio are separate decisions, because other projects (Refract OS)
 Qwen3.5-4B tool calling: MLX scored 97% against 94% on llama.cpp, which is within noise. But MLX took a median 7.8 s per case against 2.8 s. The mlx-vlm server re-reads the full system prompt and tool list every request, while llama.cpp reuses its cached prefix. Agent loops resend that prefix every turn, so llama.cpp wins. The MLX backend stays in the code, unused.
 Source: `docs/measurements/2026-12-20-PHASE1-REPORT.md`.
 
-## D-19 Eyes: a separate LFM3-VL-2B for screen grounding *(proposal, needs your OK, because it changes answer A)*
+## D-19 Eyes: a separate LFM3-VL-2B for screen grounding *(approved 2026-12-20; replaces answer A)*
 
 On 50 grounding targets: LFM3-VL-2B 100% at 3.9 s; Holo2-4B 96% at 2.1 s; Qwen3.5-4B's own vision 86% at 11 s, with 0/6 on the spreadsheet screen. Qwen text plus LFM3-VL uses 5.3 GB, against 4.3 GB for Qwen with vision. The test pages are clean renders, so this is re-checked on real screenshots in Phase 4.
 
@@ -435,3 +435,9 @@ With the same "funny Timmy" prompt, LFM3-1.7B was the only candidate that was bo
 ## D-22 Checker corrections are logged, never silent
 
 Three tool-call checks (s10, x05, s11) rejected valid answers. They were loosened after reading the failures, and the saved outputs were re-scored without re-running any model. Every future correction goes in the report the same way.
+
+The tool role now loads Qwen3.5-4B text-only (`qwen3.5-4b-text`), and `models_max` is 3. Check on 2026-12-20: all three roles loaded together in 3.1 s, 2.3 s and 8.3 s, 7.22 GB budgeted. The eyes hit grid cell C4 dead centre, a target Qwen missed. Everything unloaded and the router stopped afterwards.
+
+## D-23 Losing models deleted *(approved 2026-12-20)*
+
+Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `qwen3.5-0.8b` (0.5 GB, lowest scores everywhere). Their manifest entries are marked `retired`, so `fetch_models.py` skips them, and `MANIFEST.lock.json` was pruned. Kept: Holo2-4B (backup eyes), LFM3-Omni (voice phase), the Qwen mmproj (small; the tool model could see again if ever needed).

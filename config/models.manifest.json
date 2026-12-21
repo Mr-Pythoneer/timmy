@@ -21,7 +21,8 @@
       "url": "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf",
       "sha256": "bd258782e35f7f45",
       "license": "Apache-2.0",
-      "role": "chat"
+      "role": "chat",
+      "retired": "2026-12-20: lost Phase 1 comparison (D-23); deleted from disk"
     },
     {
       "dest": "lfm3-1.7b/LFM3-1.7B-Q4_K_M.gguf",
@@ -106,7 +107,8 @@
       "dest": "mlx/qwen3.5-4b-4bit",
       "repo": "mlx-community/Qwen3.5-4B-MLX-4bit",
       "license": "Apache-2.0",
-      "role": "runtime-challenger"
+      "role": "runtime-challenger",
+      "retired": "2026-12-20: lost Phase 1 comparison (D-23); deleted from disk"
     },
     {
       "dest": "tts/phonon-31m-en",

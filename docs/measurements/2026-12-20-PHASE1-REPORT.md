@@ -14,7 +14,7 @@ All numbers come from the measurement files in this folder. Nothing here is take
 | Role | Recommendation | Why (measured) | RAM when loaded |
 |---|---|---|---|
 | **Tool / agent brain** | **Qwen3.5-4B Q4_K_M on llama.cpp**, thinking **off** by default | 94% on 39 tool-call cases, median 2.8 s per case. Thinking on scored 92% and was 2.7× slower. No leaked calls and no bad JSON. | 3.44 GB (text, 12K ctx) |
-| **Eyes (screen grounding)** | **LFM3-VL-2B** *(changes your answer A; needs your OK)* | 50/50 targets hit, median 1 px from the centre, 3.9 s. Qwen's own vision got 43/50 at 11 s and failed every spreadsheet-grid target. | 1.88 GB |
+| **Eyes (screen grounding)** | **LFM3-VL-2B** *(approved; replaces answer A)* | 50/50 targets hit, median 1 px from the centre, 3.9 s. Qwen's own vision got 43/50 at 11 s and failed every spreadsheet-grid target. | 1.88 GB |
 | Backup eyes | Holo2-4B | 48/50 and the fastest (2.1 s), but twice the RAM of LFM3-VL | 3.88 GB |
 | **Chat voice** | **LFM3-1.7B** | Only one of the three that was coherent *and* funny. Fastest (47 tok/s), smallest. | 1.40 GB |
 | **Router** (talk vs. act) | **None yet.** Until one passes, everything goes to the tool model. | All three candidates scored 70–72%, below the 90% bar. Qwen answers plain chat fine without tools (no-tool cases 100%). | — |
@@ -109,9 +109,9 @@ Qwen3.5 is a hybrid model, so its KV cache is tiny: about 204 MiB at 12K with q8
 2. **`--sleep-idle-seconds` does not free RAM** (llama.cpp issue #25570). Timmy unloads idle models itself.
 3. **The Pocket TTS listening test was skipped.** The model is gated on Hugging Face, so you would have to accept its terms yourself. Kokoro remains the default voice.
 
-## Proposed clean-up (needs your OK; nothing deleted yet)
+## Clean-up (approved and done 2026-12-20, D-23)
 
-These models lost their comparison and could be removed from `~/.timmy/models` to free about **3.4 GB**:
+These models lost their comparison and were deleted from `~/.timmy/models`, freeing about **3.4 GB**:
 - `mlx/` qwen3.5-4b-4bit (2.9 GB): MLX lost the runtime comparison.
 - `qwen3.5-0.8b` (0.5 GB): worst at everything.
 

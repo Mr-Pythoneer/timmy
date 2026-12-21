@@ -4,6 +4,8 @@
     uv run timmy-core models demo            # lazy load -> answer -> RAM -> unload -> router stops
     uv run timmy-core ask chat "hi timmy"     # one question to a role's model
     uv run timmy-core run "tidy my Downloads" [--dry-run] [--yes-tier2] [--workspace PATH] [--think]
+    uv run timmy-core serve [--socket PATH] [--idle-exit S] [--dry-run]   # IPC front door (docs/ipc.md)
+    uv run timmy-core client "what's my battery at?" [--json] [--yes]     # or --status / --stop / --ping
 """
 from __future__ import annotations
 
@@ -202,6 +204,71 @@ async def cmd_run(cfg, args) -> int:
     return 0 if fa.stopped is None else 1
 
 
+# ---------- `serve` / `client`: the IPC front door (docs/ipc.md) ----------
+
+def _ipc_socket(cfg, override: str | None) -> Path:
+    from .ipc.server import DEFAULT_SOCKET
+    return Path(override or (cfg.data.get("ipc") or {}).get("socket") or DEFAULT_SOCKET).expanduser()
+
+
+async def cmd_serve(cfg, args) -> int:
+    import logging
+    from .ipc.server import DEFAULT_IDLE_EXIT_S, IpcError, IpcServer
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s", stream=sys.stderr)
+    try:
+        from .session import TimmySession
+    except ImportError as e:
+        print(f"timmy-core serve: the session module isn't available yet ({e}); nothing to serve.", file=sys.stderr)
+        return 2
+    ipc_cfg = cfg.data.get("ipc") or {}
+    idle = args.idle_exit if args.idle_exit is not None else float(ipc_cfg.get("idle_exit_s", DEFAULT_IDLE_EXIT_S))
+    workspace = Path(args.workspace).expanduser().resolve() if args.workspace else None
+
+    def factory(broker, takeover_broker, on_event):
+        kw = {"broker": broker, "takeover_broker": takeover_broker, "on_event": on_event, "dry_run": args.dry_run}
+        if workspace is not None:
+            kw["workspace"] = workspace
+        return TimmySession(cfg, **kw)
+
+    server = IpcServer(
+        factory,
+        socket_path=_ipc_socket(cfg, args.socket),
+        idle_exit_s=idle,
+        confirm_timeout_s=float(cfg.data.get("safety", {}).get("confirm_timeout_sec", 20)),
+        takeover_timeout_s=float((cfg.data.get("browser") or {}).get("takeover_timeout_s", 600)),
+        status_extra=lambda: {"router": {"enabled": bool((cfg.data.get("router") or {}).get("enabled", False))},
+                              "dry_run": args.dry_run},
+    )
+    try:
+        reason = await server.run()
+    except IpcError as e:
+        print(f"timmy-core serve: {e.message}", file=sys.stderr)
+        return 2
+    print(f"[timmy] core exited ({reason})", file=sys.stderr)
+    return 0
+
+
+async def cmd_client(cfg, args) -> int:
+    from .ipc.client import CoreClient, IpcError, run_client, tty_confirm
+    sock = _ipc_socket(cfg, args.socket)
+    if args.method:
+        try:
+            async with CoreClient(sock) as c:
+                result = await c.call(args.method, timeout=10.0)
+        except IpcError as e:
+            print(json.dumps({"ok": False, "error": {"code": e.code, "message": e.message}}) if args.json
+                  else f"timmy-core client: {e.code}: {e.message}", file=sys.stdout if args.json else sys.stderr)
+            return 2
+        print(json.dumps(result, indent=None if args.json else 2, ensure_ascii=False))
+        return 0
+    if not args.text:
+        print("timmy-core client: give a request text, or --status/--stop/--ping/--shutdown", file=sys.stderr)
+        return 2
+    return await run_client(args.text, socket_path=sock, modality="voice" if args.voice else "text",
+                            image=str(Path(args.image).expanduser().resolve()) if args.image else None,
+                            json_mode=args.json, confirm_fn=tty_confirm(yes_tier2=args.yes))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="timmy-core")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -219,12 +286,33 @@ def main() -> None:
     r.add_argument("--think", action="store_true", help="thinking on for every turn")
     r.add_argument("--steps", type=int, default=25, help="step budget")
     r.add_argument("--time", type=float, default=300, help="time budget in seconds")
+    sv = sub.add_parser("serve", help="serve the IPC socket for the menu-bar app (docs/ipc.md)")
+    sv.add_argument("--socket", help="socket path (default: ipc.socket or ~/.timmy/run/core.sock)")
+    sv.add_argument("--idle-exit", type=float, help="exit after this many seconds with no client and nothing "
+                                                    "running (default: ipc.idle_exit_s or 600; 0 = never)")
+    sv.add_argument("--dry-run", action="store_true", help="tools describe what they would do and do nothing")
+    sv.add_argument("--workspace", help="the agent's own folder (default: paths.workspace)")
+    cl = sub.add_parser("client", help="send one request to a running `serve` and print its events")
+    cl.add_argument("text", nargs="?")
+    cl.add_argument("--socket", help="socket path (default: ipc.socket or ~/.timmy/run/core.sock)")
+    cl.add_argument("--json", action="store_true", help="one JSON object per line on stdout, for scripts")
+    cl.add_argument("--voice", action="store_true", help="send modality=voice (the reply is meant to be spoken)")
+    cl.add_argument("--image", help="attach an image file")
+    cl.add_argument("--yes", action="store_true", help="auto-allow plain Tier 2 confirmations "
+                                                       "(never Tier 3, never always-ask ones)")
+    g = cl.add_mutually_exclusive_group()
+    for meth in ("status", "stop", "ping", "shutdown"):
+        g.add_argument(f"--{meth}", dest="method", action="store_const", const=meth, help=f"send `{meth}` and print the result")
     args = ap.parse_args()
     cfg = load_config()
     if args.cmd == "models":
         asyncio.run(cmd_list(cfg) if args.action == "list" else cmd_demo(cfg))
     elif args.cmd == "run":
         sys.exit(asyncio.run(cmd_run(cfg, args)))
+    elif args.cmd == "serve":
+        sys.exit(asyncio.run(cmd_serve(cfg, args)))
+    elif args.cmd == "client":
+        sys.exit(asyncio.run(cmd_client(cfg, args)))
     else:
         asyncio.run(cmd_ask(cfg, args.role, args.text, args.think))
 

@@ -30,8 +30,9 @@ public struct TimelineEntry: Equatable {
     public var collapsed: Bool
 
     /// Pairing keys: the loop's tool call id, the server's confirm/takeover id.
-    var key: String?
-    var pending: Bool
+    public internal(set) var key: String?
+    /// A tool call without its result yet, an unanswered question.
+    public internal(set) var pending: Bool
 }
 
 public struct Timeline {
@@ -77,8 +78,11 @@ public struct Timeline {
             detail: text, at: now)
     }
 
+    /// Our request was re-sent under a new id (an older core rejected `muted`): same run.
+    public mutating func rebind(req: Int) { self.req = req }
+
     /// Events the timeline doesn't show (high-rate or UI-only).
-    static let ignored: Set<String> = ["browser_frame", "page", "speech_start", "speech_end", "shutdown",
+    public static let ignored: Set<String> = ["browser_frame", "page", "speech_start", "speech_end", "shutdown",
                                        "takeover"]
 
     /// Feed one decoded core event. Events of a different request start a new run.
@@ -268,10 +272,11 @@ public struct Timeline {
             let i = add(.error, title: "Failed", summary: EventText.clip(error, 200), detail: error, at: now)
             entries[i].ok = false
         } else if let answer, !answer.isEmpty {
+            let finalSummary = entries.last(where: { $0.kind == .final })?.summary
             if let i = replyEntry.flatMap(index(of:)) {
                 entries[i].detail = answer
                 entries[i].summary = EventText.clip(answer, 300)
-            } else {
+            } else if finalSummary != EventText.clip(answer, 300) {   // the final already says it
                 add(.reply, title: "Answer", summary: EventText.clip(answer, 300), detail: answer, at: now)
             }
         }

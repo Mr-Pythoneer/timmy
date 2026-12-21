@@ -5,7 +5,19 @@ import ServiceManagement
 enum AppPaths {
     static let appLog = Paths.logs + "/app.log"
     static let coreLog = Paths.logs + "/core.log"
-    static let coreSocket = Paths.run + "/core.sock"
+    /// `-coreSocket <path>` (testing: a fake core) overrides ~/.timmy/run/core.sock.
+    static let coreSocket: String = {
+        if let p = UserDefaults.standard.string(forKey: "coreSocket"), !p.isEmpty { return Paths.expand(p) }
+        return Paths.run + "/core.sock"
+    }()
+    static var coreSocketOverridden: Bool { coreSocket != Paths.run + "/core.sock" }
+    /// `-chatHistory <path>` overrides it; with a `-coreSocket` override (a fake core) the
+    /// history goes next to that socket, so test runs never touch the real conversation.
+    static let chatHistory: String = {
+        if let p = UserDefaults.standard.string(forKey: "chatHistory"), !p.isEmpty { return Paths.expand(p) }
+        if coreSocketOverridden { return (coreSocket as NSString).deletingLastPathComponent + "/chat.jsonl" }
+        return Paths.timmy + "/state/chat.jsonl"
+    }()
     static let configYAML = Paths.timmy + "/config.yaml"
 }
 
@@ -184,17 +196,44 @@ final class FirstClickButton: NSButton {
 /// click (Timmy's own bridge `input_click`, a macro, a script) or a click that
 /// lands the instant a card pops up under the cursor is ignored, so the agent
 /// can never approve its own confirmation.
+///
+/// Keyboard and accessibility presses are refused too (Phase 7: the panel can
+/// become key, and the agent's own `ax_act press` must not reach these buttons):
+/// the button never takes focus, `performClick` and `AXPress` do nothing.
 final class HumanOnlyButton: NSButton {
     static let armDelay: TimeInterval = 0.8
     var shownAt = Date.distantPast
     var onRejected: ((String) -> Void)?
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override var acceptsFirstResponder: Bool { false }
+    override var canBecomeKeyView: Bool { false }
+
+    /// Keyboard (Space, a key equivalent) and code presses come through here. In case
+    /// AppKit ever routes a real mouse click through it too, that one still counts.
+    override func performClick(_ sender: Any?) {
+        if let e = NSApp.currentEvent, e.type == .leftMouseUp || e.type == .leftMouseDown,
+           HumanOnlyButton.isHardware(e), Date().timeIntervalSince(shownAt) >= HumanOnlyButton.armDelay {
+            super.performClick(sender)
+            return
+        }
+        onRejected?("keyboard or programmatic press")
+    }
+
+    /// kCGEventSourceStateHIDSystemState == 1: the event came from real hardware.
+    static func isHardware(_ event: NSEvent) -> Bool {
+        let state = event.cgEvent?.getIntegerValueField(.eventSourceStateID) ?? -1
+        return state == Int64(CGEventSourceStateID.hidSystemState.rawValue)
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        onRejected?("accessibility press")
+        return false
+    }
 
     override func mouseDown(with event: NSEvent) {
-        // kCGEventSourceStateHIDSystemState == 1: the event came from real hardware.
-        let state = event.cgEvent?.getIntegerValueField(.eventSourceStateID) ?? -1
-        if state != Int64(CGEventSourceStateID.hidSystemState.rawValue) {
+        if !HumanOnlyButton.isHardware(event) {
+            let state = event.cgEvent?.getIntegerValueField(.eventSourceStateID) ?? -1
             onRejected?("synthetic click (source state \(state))")
             return
         }

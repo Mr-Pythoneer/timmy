@@ -22,7 +22,7 @@ runtime:
   models_max: 3               # tool + eyes + chat may be loaded together (6.7 GB measured)
 
 router:
-  enabled: false              # Phase 1: no classifier reached 90%; everything goes to the tool model (D-20)
+  enabled: true               # D-20 bar met 2026-12-21: rules + v5 classifier 98.9% (0 tool->chat), held-out 98.1% (docs/measurements/2026-12-21-router-v2.md)
   rules_first: true           # zero-cost rules; a rule at confidence >= 0.85 skips the classifier
   classifier_role: chat
   classifier_prompt: v5-checklist-turns6   # timmy_core/router/classifier.py PROMPTS (2026-12-21-router-v2.md)

@@ -178,7 +178,8 @@ def summarize(items: list[dict], rules: dict, variants: dict[str, dict], min_con
                                            "t2c": len(s["tool_to_chat"])}
     if variants:
         best = max(variants, key=lambda v: (out["combined"][v]["meets_d20"], out["combined"][v]["all"]["accuracy_all"],
-                                            -len(out["combined"][v]["all"]["tool_to_chat"])))
+                                            -len(out["combined"][v]["all"]["tool_to_chat"]),
+                                            out["classifier"][v]["all"]["accuracy_all"]))   # ties: the better classifier
         out["best"] = best
     return out
 
@@ -252,7 +253,8 @@ def render_md(summary: dict, items: list[dict], meta: dict) -> str:
     if summary.get("handoff"):
         h = summary["handoff"]
         L += ["", "## Chat hand-off safety net (`[[DO]]`)", "",
-              f"Every non-ambiguous prompt the best router sent to chat was answered by the chat path "
+              f"Every non-ambiguous prompt the `{meta.get('handoff_rows_from') or summary.get('best')}` router "
+              f"sent to chat was answered by the chat path "
               f"(`{meta.get('model')}`, persona prompt). As in `TimmySession`, only chat routes that did not come "
               f"from a confident rule get the [[DO]] instruction ({h['allowed_n']} of {h['chat_n'] + h['t2c_n']}); "
               "a reply that claims an action hands off either way.", "",
@@ -335,9 +337,27 @@ async def main() -> None:
     ap.add_argument("--handoff", action="store_true", help="also run the chat path on chat-routed prompts")
     ap.add_argument("--fake", action="store_true", help="no model: scripted classifier (for testing the bench)")
     ap.add_argument("--out", help="output directory (default docs/measurements, or ~/timmy-sandbox/router with --fake)")
+    ap.add_argument("--from-json", help="re-score and re-render a saved run (no model); the rules are re-run")
     args = ap.parse_args()
     items = load_items()
     rules = run_rules(items)
+    if args.from_json:
+        saved = json.loads(Path(args.from_json).read_text())
+        variants, meta = saved["classifier"], saved["meta"]
+        summary = summarize(items, rules, variants, meta["min_confidence"])
+        handoff = saved["summary"].get("handoff")
+        if handoff:
+            summary["handoff"] = handoff
+            meta["handoff_rows_from"] = saved["summary"].get("best")
+        meta["verdict"] = verdict(summary, handoff)
+        out = Path(args.out).expanduser() if args.out else Path(args.from_json).parent
+        (out / f"{meta['date']}-router-v2.json").write_text(json.dumps(
+            {"meta": meta, "prompts": saved.get("prompts"), "rules": rules, "classifier": variants,
+             "summary": summary}, indent=1, ensure_ascii=False))
+        md = render_md(summary, items, meta)
+        (out / f"{meta['date']}-router-v2.md").write_text(md)
+        print(md)
+        return
     variants: dict[str, dict] = {}
     meta: dict[str, Any] = {"date": dt.date.today().isoformat(), "min_confidence": args.min_confidence}
     handoff = None

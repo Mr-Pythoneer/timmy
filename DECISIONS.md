@@ -484,7 +484,7 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
   - `--fast` partials double the WER, so they're off. Live captions in the result bar will come from volatile results on longer utterances.
 - **Caveat:** these are clean synthetic voices. Real mic audio will score worse, and gets measured in Phase 6 once Timmy.app owns the mic.
 
-## D-30 TTS: Kokoro (am_puck until the user picks) *(measured 2026-12-21)*
+## D-30 TTS: Kokoro, voice am_puck *(measured 2026-12-21; voice chosen by the user 2026-12-21)*
 - **Kokoro int8:** median time to first audio 0.28 s, real-time factor 0.2–0.3.
 - **macOS `say`:** first audio 1.95 s, real-time factor 0.8, so it stays the fallback.
 - **Streaming:** sentence by sentence; the next sentence is made while the current one plays; a long first sentence is split at its first comma or colon.
@@ -493,7 +493,7 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
   - Measured 3–13 ms once the device is open.
   - The first open of the output device can add ~0.1–0.5 s.
   - Phase 6/8 should keep one output stream open per reply (or play from the Swift app).
-- **Voice:** the user got a 12-voice sample file (`.local-samples/timmy-voices.wav`); the choice is pending.
+- **Voice:** the user heard 12 candidates (`.local-samples/timmy-voices.wav`) and picked #1, am_puck, "for now". Changing it is one config key: `roles.tts.voice`.
 
 ## D-31 Endpointing: energy detector in the CLI, Apple SpeechDetector in the app
 - **CLI:** push-to-talk only has to find the *end* of speech, so the CLI uses an energy detector with an adaptive noise floor.

@@ -66,6 +66,6 @@ Apple STT; includes the 0.7 s silence wait; dry run.
 
 - **Real microphone:** no accuracy or latency measured on real speech. `timmy-core voice listen` and `voice ask` are written but were run only on files, because the mic needs the user. They will be measured in Phase 6.
 - **Phonon-31m voice** needs the `ptts` runtime, which isn't installed (a new download, so asking first). Pocket TTS is gated (the user accepts its terms) and was not fetched.
-- **Voice choice** is pending: 12 samples were sent; the default is am_puck.
+- **Voice:** the user picked #1, am_puck, for now (`roles.tts.voice` changes it).
 - **Tool-path latency (12–50 s)** dominates voice requests. Pre-opening drawers (D-25) helped; the next lever is a spoken "on it" plus progress in the result bar (Phase 8), and faster Mail access.
 - **Maths on the chat path:** "What's 240 divided by 6" went to the chat model, which answered correctly. Arithmetic would be safer on the tool path with `calc`; that's a router tweak for later.

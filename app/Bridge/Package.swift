@@ -18,7 +18,7 @@ let package = Package(
     ],
     dependencies: [
         // VOICEKIT (enable at merge, see App/VoiceKitAdapter.swift):
-        // .package(path: "../VoiceKit"),
+        .package(path: "../VoiceKit"),
     ],
     targets: [
         .target(
@@ -31,7 +31,7 @@ let package = Package(
             dependencies: [
                 "TimmyLogic",
                 // VOICEKIT (enable at merge):
-                // .product(name: "VoiceKit", package: "VoiceKit"),
+                .product(name: "VoiceKit", package: "VoiceKit"),
             ],
             path: "Sources/TimmyBridge",
             swiftSettings: [.swiftLanguageMode(.v5)],

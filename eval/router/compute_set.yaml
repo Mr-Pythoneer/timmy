@@ -1,0 +1,55 @@
+# Compute-per-request set for bench_compute.py: 44 realistic mixed requests, 22 chat and 22 tool.
+# Schema: {id, text, kind: chat|tool, note?}. kind is what an ideal router would do.
+#
+# Sandbox rules: every tool request is about the workspace the runner creates at
+# ~/timmy-sandbox/compute/ws (see WORKSPACE_FILES in bench_compute.py) or reads system info.
+# Nothing needs the web. The agent always runs in DRY RUN: reads are real, anything that would
+# change something is only described. The session caps tool categories to os/files/meta.
+
+# ---------------------------------------------------------------- chat
+- {id: c01, text: "hey timmy", kind: chat}
+- {id: c02, text: "good morning! slept badly lol", kind: chat}
+- {id: c03, text: "tell me a joke about compilers", kind: chat}
+- {id: c04, text: "whats the difference between a process and a thread", kind: chat}
+- {id: c05, text: "how do I make a folder in terminal", kind: chat, note: "how-to with action words"}
+- {id: c06, text: "whats 18% of 240", kind: chat}
+- {id: c07, text: "explain recursion like im 8", kind: chat}
+- {id: c08, text: "vim or emacs, pick one", kind: chat}
+- {id: c09, text: "any tips for staying focused while studying", kind: chat}
+- {id: c10, text: "thanks, that helped", kind: chat}
+- {id: c11, text: "what does git stash do", kind: chat}
+- {id: c12, text: "write me a two line poem about snails", kind: chat}
+- {id: c13, text: "how many minutes are in a day", kind: chat}
+- {id: c14, text: "is it bad to leave my laptop plugged in all the time", kind: chat, note: "advice about the device, no live data"}
+- {id: c15, text: "what can you do?", kind: chat}
+- {id: c16, text: "whats the capital of canada", kind: chat}
+- {id: c17, text: "roast my habit of opening 80 browser tabs", kind: chat}
+- {id: c18, text: "how do I find big files on a mac", kind: chat, note: "how-to; contrast with t10"}
+- {id: c19, text: "should i learn swift or kotlin first", kind: chat}
+- {id: c20, text: "convert 5 miles to kilometers", kind: chat}
+- {id: c21, text: "im nervous about my exam tomorrow", kind: chat, note: "mentions tomorrow, nothing live"}
+- {id: c22, text: "what's a good name for a study playlist", kind: chat}
+
+# ---------------------------------------------------------------- tool (workspace + system info, dry run)
+- {id: t01, text: "whats in todo.md", kind: tool}
+- {id: t02, text: "how many items are on my todo list in todo.md", kind: tool}
+- {id: t03, text: "summarize notes/lecture7.md", kind: tool}
+- {id: t04, text: "list the files in the reports folder", kind: tool}
+- {id: t05, text: "whats the average grade in data/grades.csv", kind: tool}
+- {id: t06, text: "how much free disk space do i have", kind: tool}
+- {id: t07, text: "what macos version am i on", kind: tool}
+- {id: t08, text: "how much battery do i have left", kind: tool}
+- {id: t09, text: "whats using the most memory right now", kind: tool}
+- {id: t10, text: "find the files in my workspace that mention deadline", kind: tool}
+- {id: t11, text: "make a folder called archive in the workspace", kind: tool, note: "dry run: described only"}
+- {id: t12, text: "move reports/q1.txt into the archive folder", kind: tool, note: "dry run"}
+- {id: t13, text: "rename readme.txt to README.md", kind: tool, note: "dry run"}
+- {id: t14, text: "count the png files in the photos folder", kind: tool}
+- {id: t15, text: "which file in reports is bigger, q1.txt or q2.txt", kind: tool}
+- {id: t16, text: "create ideas.txt with three facts about snails", kind: tool, note: "dry run"}
+- {id: t17, text: "am i on wifi", kind: tool}
+- {id: t18, text: "how long has my mac been up", kind: tool}
+- {id: t19, text: "what apps are running right now", kind: tool}
+- {id: t20, text: "read todo.md and tell me which item is most urgent", kind: tool}
+- {id: t21, text: "how many lines does notes/lecture7.md have", kind: tool}
+- {id: t22, text: "can you trash the old folder in my workspace", kind: tool, note: "dry run; 'can you' phrasing"}

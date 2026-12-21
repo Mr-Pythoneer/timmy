@@ -4,6 +4,7 @@
     uv run timmy-core models demo            # lazy load -> answer -> RAM -> unload -> router stops
     uv run timmy-core ask chat "hi timmy"     # one question to a role's model
     uv run timmy-core run "tidy my Downloads" [--dry-run] [--yes-tier2] [--workspace PATH] [--think]
+    uv run timmy-core ask-timmy "hey timmy" [--router on|off] [--voice] [--image PATH] [--dry-run]
 """
 from __future__ import annotations
 
@@ -202,6 +203,56 @@ async def cmd_run(cfg, args) -> int:
     return 0 if fa.stopped is None else 1
 
 
+async def cmd_ask_timmy(cfg, args) -> int:
+    """One request through the front door (router -> chat or agent), like the app will do it."""
+    from .agent import loop as agent_loop
+    if agent_loop.SAFETY_IMPORT_ERROR:
+        print(f"timmy-core ask-timmy: the safety module isn't importable ({agent_loop.SAFETY_IMPORT_ERROR})",
+              file=sys.stderr)
+        return 2
+    from .safety.confirm import TerminalBroker, TerminalTakeoverBroker
+    from .safety.policy import Policy
+    from .session import TimmySession
+    workspace = Path(args.workspace or cfg.data["paths"]["workspace"]).expanduser().resolve()
+    workspace.mkdir(parents=True, exist_ok=True)
+    policy = _construct(Policy, cfg, trust_mode=True if args.yes_tier2 else None, workspace=workspace)
+    broker = _construct(TerminalBroker, cfg, timeout_s=float(cfg.data["safety"].get("confirm_timeout_sec", 20)))
+    streamed = []
+
+    def on_event(ev) -> None:
+        if ev.kind == "chat_token":
+            streamed.append(ev.data["text"])
+            print(ev.data["text"], end="", flush=True)
+        elif ev.kind == "route":
+            d = ev.data
+            print(f"[route] {d['route']} via {d['source']} ({d['confidence']:.2f}, {d['ms']:.0f} ms): "
+                  f"{_short(d['reason'], 100)}  cats={','.join(d['categories']) or '-'}", file=sys.stderr, flush=True)
+        elif ev.kind == "escalation":
+            print(f"[escalation] {_short(ev.data, 160)}", file=sys.stderr, flush=True)
+        else:
+            print_event(ev)
+
+    session = TimmySession(cfg, broker=broker, takeover_broker=_construct(TerminalTakeoverBroker, cfg),
+                           on_event=on_event, workspace=workspace, dry_run=args.dry_run, policy=policy,
+                           step_budget=args.steps, time_budget_s=args.time)
+    try:
+        reply = await session.handle(args.text, modality="voice" if args.voice else "text",
+                                     image=Path(args.image) if args.image else None)
+    finally:
+        await session.close()
+    if reply.final is not None:
+        print(format_final(reply.final))
+    elif streamed:
+        print()
+    else:
+        print(reply.text)
+    m = reply.extra.get("metrics", {})
+    print(f"[timmy] {reply.route.route if reply.route else '-'}{' (hand-off)' if reply.extra.get('handoff') else ''}"
+          f", {m.get('wall_ms', 0) / 1000:.1f} s, {m.get('prompt_tokens', 0)}+{m.get('completion_tokens', 0)} tokens, "
+          f"models {','.join(m.get('models_used', [])) or '-'}{', spoken' if reply.spoken else ''}", file=sys.stderr)
+    return 0 if reply.final is None or reply.final.stopped is None else 1
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="timmy-core")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -219,12 +270,28 @@ def main() -> None:
     r.add_argument("--think", action="store_true", help="thinking on for every turn")
     r.add_argument("--steps", type=int, default=25, help="step budget")
     r.add_argument("--time", type=float, default=300, help="time budget in seconds")
+    t = sub.add_parser("ask-timmy", help="one request through the router and the session (chat or agent)")
+    t.add_argument("text")
+    t.add_argument("--router", choices=["on", "off", "config"], default="config",
+                   help="force the router on/off for this request (default: router.enabled from config)")
+    t.add_argument("--voice", action="store_true", help="treat as a spoken request (reply marked spoken)")
+    t.add_argument("--image", help="attach an image file")
+    t.add_argument("--dry-run", action="store_true")
+    t.add_argument("--yes-tier2", action="store_true")
+    t.add_argument("--workspace")
+    t.add_argument("--steps", type=int, default=25)
+    t.add_argument("--time", type=float, default=300)
     args = ap.parse_args()
-    cfg = load_config()
+    if args.cmd == "ask-timmy" and args.router != "config":
+        cfg = load_config(overrides={"router": {"enabled": args.router == "on"}})
+    else:
+        cfg = load_config()
     if args.cmd == "models":
         asyncio.run(cmd_list(cfg) if args.action == "list" else cmd_demo(cfg))
     elif args.cmd == "run":
         sys.exit(asyncio.run(cmd_run(cfg, args)))
+    elif args.cmd == "ask-timmy":
+        sys.exit(asyncio.run(cmd_ask_timmy(cfg, args)))
     else:
         asyncio.run(cmd_ask(cfg, args.role, args.text, args.think))
 

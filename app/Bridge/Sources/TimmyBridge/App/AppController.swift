@@ -70,7 +70,11 @@ final class AppController: NSObject {
             self.panelKey = key
             self.updateTextFieldKey()
         }
-        panel.onVisibilityChange = { [weak self] _ in self?.touch() }
+        panel.onVisibilityChange = { [weak self] _ in
+            self?.touch()
+            self?.syncTakeoverCard()
+        }
+        panel.debugCardCount = { [weak self] in self?.takeoverCards.count ?? 0 }
 
         hotkeys.onAction = { [weak self] a in self?.hotkey(a) }
         hotkeys.start()
@@ -353,6 +357,8 @@ final class AppController: NSObject {
         case "takeover_closed":
             let id = data["takeover_id"] as? String ?? ""
             takeoverCards.removeValue(forKey: id)?.close()
+        case "takeover_end", "browser_closed":
+            closeTakeoverCards()
         case "speech_start":
             if sm.micOpen {
                 alog("speech started while listening; closing the mic")
@@ -405,6 +411,20 @@ final class AppController: NSObject {
                 alog("confirm_reply \(id): \(e.code)")
                 self?.confirmCards.removeValue(forKey: id)?.close()
             }
+        }
+    }
+
+    private func closeTakeoverCards() {
+        for c in takeoverCards.values { c.close() }
+        takeoverCards.removeAll()
+    }
+
+    /// Exactly one way to hand back is on screen: the panel's bar while it's open, the card while it's closed.
+    private func syncTakeoverCard() {
+        if panel.isOpen {
+            closeTakeoverCards()
+        } else if let t = panel.pendingTakeover {
+            showTakeover(t)
         }
     }
 

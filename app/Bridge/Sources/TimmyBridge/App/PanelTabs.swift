@@ -276,7 +276,6 @@ final class ThinkingTab: NSObject, NSTableViewDataSource, NSTableViewDelegate, N
 final class BrowserTab: NSObject {
     let view = NSView()
     var onTakeOver: (() -> Void)?
-    var onHandBack: (() -> Void)?
 
     private let image = FrameView()
     private let placeholder = makeLabel("No browser open. It starts when Timmy needs the web.", size: 13, color: .secondaryLabelColor)
@@ -284,11 +283,8 @@ final class BrowserTab: NSObject {
     private let pageTitle = makeLabel("", size: 12, weight: .semibold, wraps: false)
     private let liveBadge = makeLabel("", size: 10, weight: .semibold, color: .secondaryLabelColor, wraps: false)
     private let tabsLabel = makeLabel("", size: 11, color: .secondaryLabelColor)
-    private let banner = NSView()
-    private let bannerText = makeLabel("", size: 12, weight: .medium)
     private let noteLabel = makeLabel("", size: 11, color: .secondaryLabelColor)
     private var takeOverButton: NSButton!
-    private var handBackButton: HumanOnlyButton!
     private var hasFrame = false
 
     override init() {
@@ -316,44 +312,22 @@ final class BrowserTab: NSObject {
         tabsLabel.maximumNumberOfLines = 4
         tabsLabel.setAccessibilityLabel("Browser tabs")
 
-        banner.wantsLayer = true
-        banner.layer?.backgroundColor = NSColor.systemOrange.withAlphaComponent(0.18).cgColor
-        banner.layer?.cornerRadius = 6
-        bannerText.translatesAutoresizingMaskIntoConstraints = false
-        banner.addSubview(bannerText)
-        NSLayoutConstraint.activate([
-            bannerText.leadingAnchor.constraint(equalTo: banner.leadingAnchor, constant: 10),
-            bannerText.trailingAnchor.constraint(equalTo: banner.trailingAnchor, constant: -10),
-            bannerText.topAnchor.constraint(equalTo: banner.topAnchor, constant: 7),
-            bannerText.bottomAnchor.constraint(equalTo: banner.bottomAnchor, constant: -7),
-        ])
-        banner.setAccessibilityElement(true)
-        banner.setAccessibilityRole(.staticText)
-
         takeOverButton = FirstClickButton(title: "Take over", target: self, action: #selector(takeOver))
         takeOverButton.bezelStyle = .push
         takeOverButton.toolTip = "Bring Timmy's browser window to the front and pause the agent until you hand back"
         takeOverButton.setAccessibilityLabel("Take over the browser")
-        let hb = HumanOnlyButton(title: "Hand back", target: self, action: #selector(handBack))
-        hb.bezelStyle = .push
-        hb.bezelColor = .controlAccentColor
-        hb.keyEquivalent = ""
-        hb.onRejected = { why in alog("panel: ignored Hand back (\(why))") }
-        hb.toolTip = "Give the browser back to Timmy (needs a real click)"
-        hb.setAccessibilityLabel("Hand the browser back to Timmy")
-        handBackButton = hb
 
         let titleRow = hstack([pageTitle, liveBadge], spacing: 8)
-        let buttons = hstack([noteLabel, NSView(), takeOverButton, handBackButton], spacing: 8)
+        let buttons = hstack([noteLabel, NSView(), takeOverButton], spacing: 8)
         noteLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let stack = fullWidthStack([banner, address, titleRow, image, placeholder, tabsLabel, buttons], spacing: 6)
+        let stack = fullWidthStack([address, titleRow, image, placeholder, tabsLabel, buttons], spacing: 6)
         stack.setHuggingPriority(.defaultLow, for: .vertical)
         pin(stack, in: view)
         image.heightAnchor.constraint(greaterThanOrEqualToConstant: 160).isActive = true
-        update(open: false, status: [:], takeover: false, takeoverReason: "", questionOpen: false, note: nil)
+        update(open: false, status: [:], takeover: false, note: nil)
     }
 
-    func update(open: Bool, status: JSONDict, takeover: Bool, takeoverReason: String, questionOpen: Bool, note: String?) {
+    func update(open: Bool, status: JSONDict, takeover: Bool, note: String?) {
         let url = status["url"] as? String ?? ""
         address.stringValue = url
         address.toolTip = url.isEmpty ? nil : url
@@ -371,18 +345,8 @@ final class BrowserTab: NSObject {
 
         placeholder.isHidden = open || hasFrame
         image.isHidden = !(open || hasFrame)
-        banner.isHidden = !takeover
-        if takeover {
-            bannerText.stringValue = "You have the browser: it's in front. Do what the page needs, then Hand back."
-                + (takeoverReason.isEmpty ? "" : "\n" + EventText.clip(takeoverReason, 160))
-            banner.setAccessibilityLabel(bannerText.stringValue)
-        }
-        let wasHidden = handBackButton.isHidden
-        takeOverButton.isHidden = takeover
+        takeOverButton.isHidden = takeover      // Hand back is in the bar above the tabs (TakeoverBar)
         takeOverButton.isEnabled = open
-        handBackButton.isHidden = !takeover
-        handBackButton.isEnabled = takeover
-        if wasHidden && takeover { handBackButton.shownAt = Date() }   // armed after HumanOnlyButton.armDelay
         if let note { setNote(note) } else if noteLabel.stringValue.hasPrefix("The live view needs") { setNote("") }
     }
 
@@ -412,13 +376,8 @@ final class BrowserTab: NSObject {
     @objc private func takeOver() { onTakeOver?() }
 
     /// For the self-test (`-debugSelfTest panel`).
-    var debugHandBack: HumanOnlyButton { handBackButton }
     var debugTakeOverButton: NSButton { takeOverButton }
 
-    @objc private func handBack() {
-        handBackButton.isEnabled = false
-        onHandBack?()
-    }
 }
 
 // MARK: - Chat
@@ -749,7 +708,7 @@ final class PendingRow: NSObject {
         view.layer?.cornerRadius = 6
         let plain: String
         if kind == "takeover" {
-            plain = "A page needs you in the browser. See the Browser tab."
+            plain = "A page needs you in the browser. Finish there, then press Hand back above."
         } else {
             var t = ask["plain"] as? String ?? "Timmy is waiting for your OK (id \(id))."
             if let tier = (ask["tier"] as? NSNumber)?.intValue { t = "Tier \(tier): " + t }

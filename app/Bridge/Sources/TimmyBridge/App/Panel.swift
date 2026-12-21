@@ -47,6 +47,8 @@ final class TimmyPanel: NSObject, NSWindowDelegate {
     var onKeyChange: ((Bool) -> Void)?
     /// Opened or closed (AppController re-checks the idle disconnect).
     var onVisibilityChange: ((Bool) -> Void)?
+    /// How many takeover cards are up (self-test).
+    var debugCardCount: (() -> Int)?
 
     private let client: CoreClient
     private(set) var selected: Tab = .thinking
@@ -74,6 +76,7 @@ final class TimmyPanel: NSObject, NSWindowDelegate {
     // MARK: views (built on first show)
     private var window: PanelWindow?
     private var requestLabel: NSTextField!
+    private let takeoverBar = TakeoverBar()
     private var stateLabel: NSTextField!
     private var elapsedLabel: NSTextField!
     private var stopButton: NSButton!
@@ -94,6 +97,15 @@ final class TimmyPanel: NSObject, NSWindowDelegate {
 
     var isOpen: Bool { window?.isVisible ?? false }
 
+    /// The browser is the user's and waits for a hand-back: what the small card needs to offer it
+    /// while the panel is closed. nil when there is nothing to hand back.
+    var pendingTakeover: JSONDict? {
+        guard takeoverActive || !openTakeovers.isEmpty else { return nil }
+        var d = takeoverInfo
+        d["takeover_id"] = openTakeovers.last
+        return d
+    }
+
     /// The panel shows live core data (Browser or Log tab): keep the connection.
     var wantsConnection: Bool { isOpen && (selected == .browser || selected == .log) }
 
@@ -108,6 +120,7 @@ final class TimmyPanel: NSObject, NSWindowDelegate {
         if !wasOpen {
             w.orderFrontRegardless()
             alog("panel open (\(selected.title))")
+            takeoverBar.arm()
             onVisibilityChange?(true)
             refreshAll()
             tabBecameVisible()
@@ -398,9 +411,8 @@ final class TimmyPanel: NSObject, NSWindowDelegate {
         } else if !client.connected && !open {
             note = nil
         }
-        browserTab.update(open: open || yours, status: browserStatus, takeover: yours,
-                          takeoverReason: takeoverInfo["reason"] as? String ?? "",
-                          questionOpen: !openTakeovers.isEmpty, note: note)
+        browserTab.update(open: open || yours, status: browserStatus, takeover: yours, note: note)
+        takeoverBar.update(active: yours, reason: takeoverInfo["reason"] as? String ?? "")
     }
 
     // MARK: log tab
@@ -550,7 +562,7 @@ final class TimmyPanel: NSObject, NSWindowDelegate {
                                   setCollapsed: { [weak self] id, c in self?.timeline.setCollapsed(id, c) })
         browserTab = BrowserTab()
         browserTab.onTakeOver = { [weak self] in self?.takeOver() }
-        browserTab.onHandBack = { [weak self] in self?.handBack() }
+        takeoverBar.onHandBack = { [weak self] in self?.handBack() }
         chatTab = ChatTab()
         chatTab.onSend = { [weak self] text in self?.onSend?(text) }
         chatTab.onClear = { [weak self] in
@@ -576,18 +588,22 @@ final class TimmyPanel: NSObject, NSWindowDelegate {
         let headerText = vstack([requestLabel, meta], spacing: 3)
         let header = hstack([headerText, stopButton], spacing: 10)
         header.alignment = .top
-        for v in [header, segments, tabView] as [NSView] {
+        let top = NSStackView(views: [header, takeoverBar, segments])      // a hidden bar takes no room
+        top.orientation = .vertical
+        top.setHuggingPriority(.required, for: .vertical)      // the tabs get the room, not the bar
+        top.spacing = 10
+        for v in [header, takeoverBar, segments] as [NSView] {
+            v.widthAnchor.constraint(equalTo: top.widthAnchor).isActive = true
+        }
+        for v in [top, tabView] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(v)
         }
         NSLayoutConstraint.activate([
-            header.topAnchor.constraint(equalTo: root.topAnchor, constant: 10),
-            header.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
-            header.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
-            segments.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 10),
-            segments.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
-            segments.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
-            tabView.topAnchor.constraint(equalTo: segments.bottomAnchor, constant: 8),
+            top.topAnchor.constraint(equalTo: root.topAnchor, constant: 10),
+            top.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
+            top.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
+            tabView.topAnchor.constraint(equalTo: top.bottomAnchor, constant: 8),
             tabView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             tabView.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             tabView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
@@ -662,7 +678,7 @@ extension TimmyPanel {
             self.show(tab: .browser)
         }
         step("hand back refuses non-human presses") {
-            let b = self.browserTab.debugHandBack
+            let b = self.takeoverBar.button
             check("Hand back is visible during a takeover", !b.isHidden && b.isEnabled)
             check("frames subscribed while Browser is visible", self.framesOn)
             var rejected: [String] = []
@@ -677,6 +693,30 @@ extension TimmyPanel {
             b.onRejected = { why in alog("panel: ignored Hand back (\(why))") }
             check("keyboard, AX and synthetic mouse presses were all refused (\(rejected.count)/3): \(rejected)", rejected.count == 3)
             check("the takeover is still open after them", !self.openTakeovers.isEmpty)
+        }
+        for t in Tab.allCases {
+            step("hand back on \(t.title)", after: 0.4) {
+                self.show(tab: t)
+                self.window?.layoutIfNeeded()
+                let b = self.takeoverBar.button
+                let f = b.convert(b.bounds, to: nil)
+                check("Hand back is on screen on the \(t.title) tab",
+                      !b.isHiddenOrHasHiddenAncestor && b.isEnabled && f.width >= 100 && f.height >= 30
+                          && (self.window?.contentView?.bounds.contains(f) ?? false))
+                check("the bar is slim (\(Int(self.takeoverBar.frame.height)) pt) and the tab keeps its room (\(Int(self.tabView.frame.height)) pt)",
+                      self.takeoverBar.frame.height <= 80 && self.tabView.frame.height >= 300)
+                if t == .thinking, let dir = UserDefaults.standard.string(forKey: "debugPanelShots") {
+                    self.snapshot(to: Paths.expand(dir) + "/selftest-handback-bar.png")
+                }
+            }
+        }
+        step("close the panel during a takeover", after: 0.4) { self.hide() }
+        step("the card offers the hand-back while the panel is closed", after: 0.4) {
+            check("a takeover card is up while the panel is closed", self.debugCardCount?() == 1)
+            self.show(tab: .browser)
+        }
+        step("one hand-back at a time", after: 0.4) {
+            check("the card is gone once the panel is open again", self.debugCardCount?() == 0)
         }
         step("hand back (the button's action, as after a real click)", after: 0.5) {
             self.handBack()
@@ -701,7 +741,7 @@ extension TimmyPanel {
             self.takeOver()
         }
         step("banner shows for a user takeover") {
-            check("user takeover active, Hand back visible", self.takeoverActive && !self.browserTab.debugHandBack.isHidden)
+            check("user takeover active, Hand back visible", self.takeoverActive && !self.takeoverBar.button.isHidden)
             if let dir = UserDefaults.standard.string(forKey: "debugPanelShots") {
                 self.snapshot(to: Paths.expand(dir) + "/selftest-browser-user-takeover.png")
             }

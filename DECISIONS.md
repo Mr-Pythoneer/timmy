@@ -571,3 +571,9 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - **The bug:** Apple's `sdef` tool launches a scriptable app that ships no dictionary file. Timmy's app-drawer scan ran it on every app, which opened Thunderbird, Automator, TextEdit, Script Editor and System Information on the user's desktop. The "did the installed apps change?" check used Python's per-process salted `hash()`, so the scan ran at every core start. This is probably the cause behind the D-37 request too.
 - **Now:** the scan reads `.sdef` files directly and starts no process (141 apps in 0.14 s). The fingerprint is SHA-256. The shell tool's `sdef` refuses apps without a dictionary file.
 - **Live check, 2026-12-21:** with all five apps closed, a full scan plus a core restart opened nothing.
+
+## D-41 Hand back is always on screen during a takeover *(user report 2026-12-21: "there just isnt a hand back button")*
+- **The bug:** the only Hand back was a grey button at the bottom of the panel's Browser tab. The "I'm done" card had been hidden whenever the panel was open. After a tab switch or closing the panel, there was no way to hand back, and the run sat waiting.
+- **Now:** an orange bar with a blue Hand back button sits above the tabs, on every tab, and doesn't grey out while another app is in front. Closing the panel mid-takeover brings the card back; opening the panel removes it. Both still need a real click.
+- **Self-test:** the button is on screen on all four tabs, the bar stays slim, and exactly one of bar or card is up (26 checks pass).
+- **To know:** quitting or reinstalling Timmy.app shuts the core down, which ends a waiting takeover.

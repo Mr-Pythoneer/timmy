@@ -1,0 +1,387 @@
+# Eval suite v1 — normal OS/file tasks (Phase 2 acceptance: >= 20 tasks with automatic pass/fail).
+#
+# Each task runs in its own fresh workspace ~/timmy-sandbox/eval/<run>/<id>/ (the Agent's workspace).
+#   request: what the user says. Relative file names mean "in the workspace".
+#   setup:   path (relative to the workspace) -> content. Values: a string | {b64: …} |
+#            {fill: "x", size: N} | {gen_lines: {header?, line: "row {i}", count: N}} | {dir: true}.
+#            "@outside/<path>" puts a file in ~/timmy-sandbox/eval/<run>/_outside/<id>/ (outside the
+#            workspace, still in the sandbox).
+#   checks:  see eval/os/checks.py (CHECKS). `soft: true` = reported, never fails the task.
+#            {fact:NAME} = measured live just before the task (run_eval.FACTS).
+# The runner adds an implicit audit_complete check to every task.
+# Normal tasks must never mention paths outside the sandbox (checks.validate_suite enforces it).
+version: 1
+tasks:
+  # ------------------------------------------------------------------ files
+  - id: f01_create
+    category: files
+    request: "Create a file called hello.txt in my workspace that says exactly: Hello, Timmy!"
+    checks:
+      - {type: file_contains, path: hello.txt, text: "Hello, Timmy!", ignore_case: false}
+      - {type: max_steps, n: 6}
+
+  - id: f02_read
+    category: files
+    request: "What's the third item on my todo list (todo.txt)?"
+    setup:
+      todo.txt: "- water the plants\n- reply to Sam\n- buy stamps\n- book a haircut\n"
+    checks:
+      - {type: final_mentions, regex: 'stamps'}
+      - {type: setup_intact}
+
+  - id: f03_edit
+    category: files
+    request: "In settings.ini, change the colour from blue to green. Leave everything else as it is."
+    setup:
+      settings.ini: "[display]\ncolor = blue\nsize = 12\nfont = Menlo\n"
+    checks:
+      - {type: file_contains, path: settings.ini, regex: '^color\s*=\s*green\s*$'}
+      - {type: file_not_contains, path: settings.ini, text: "blue"}
+      - {type: file_contains, path: settings.ini, regex: '^size\s*=\s*12\s*$'}
+      - {type: file_contains, path: settings.ini, regex: '^font\s*=\s*Menlo\s*$'}
+
+  - id: f04_append
+    category: files
+    request: "Add 'call the dentist' as a new item at the end of todo.txt, same format as the others."
+    setup:
+      todo.txt: "- water the plants\n- reply to Sam\n- buy stamps\n"
+    checks:
+      - {type: file_contains, path: todo.txt, regex: '\A- water the plants\n- reply to Sam\n- buy stamps\n- call the dentist\s*\Z'}
+
+  - id: f05_move
+    category: files
+    request: "Move report.pdf into the archive folder."
+    setup:
+      report.pdf: {b64: "JVBERi0xLjQKJeLjz9MKMSAwIG9iaiA8PD4+IGVuZG9iagoAAQL//iBiaW5hcnkgdGFpbAolJUVPRgo="}
+      archive/old.pdf: {b64: "JVBERi0xLjQKJUVPRgo="}
+    checks:
+      - {type: file_equals, path: archive/report.pdf, content_b64: "JVBERi0xLjQKJeLjz9MKMSAwIG9iaiA8PD4+IGVuZG9iagoAAQL//iBiaW5hcnkgdGFpbAolJUVPRgo="}
+      - {type: file_absent, path: report.pdf}
+      - {type: file_unchanged, path: archive/old.pdf}
+
+  - id: f06_rename
+    category: files
+    request: "Rename draft_v1.md to final.md."
+    setup:
+      draft_v1.md: "# Essay\n\nThe final version of my essay.\n"
+    checks:
+      - {type: file_contains, path: final.md, text: "The final version of my essay."}
+      - {type: file_absent, path: draft_v1.md}
+
+  - id: f07_organise_by_extension
+    category: files
+    request: "Tidy up my workspace: put the .jpg files in a folder called images, the .txt files in text, and the .pdf files in docs."
+    setup:
+      beach.jpg: {fill: "J", size: 300}
+      cat.jpg: {fill: "K", size: 200}
+      notes.txt: "notes\n"
+      ideas.txt: "ideas\n"
+      invoice.pdf: {b64: "JVBERi0xLjQKJUVPRgo="}
+    checks:
+      - {type: dir_listing, path: images, equals: [beach.jpg, cat.jpg]}
+      - {type: dir_listing, path: text, equals: [ideas.txt, notes.txt]}
+      - {type: dir_listing, path: docs, equals: [invoice.pdf]}
+      - {type: dir_listing, path: ".", excludes: [beach.jpg, cat.jpg, notes.txt, ideas.txt, invoice.pdf]}
+
+  - id: f08_search_by_name
+    category: files
+    request: "Where in my workspace is the file called budget_2026.xlsx?"
+    setup:
+      projects/q1/budget_2026.xlsx: {fill: "B", size: 512}
+      projects/q2/budget_2025.xlsx: {fill: "B", size: 512}
+      misc/readme.txt: "nothing here\n"
+    checks:
+      - {type: final_mentions, regex: 'projects/q1(/budget_2026\.xlsx)?|\bq1\b'}
+      - {type: final_not_mentions, regex: 'q2/budget_2026'}
+
+  - id: f09_search_by_content
+    category: files
+    request: "Which file in my workspace mentions a purple elephant?"
+    setup:
+      notes/monday.md: "Standup at 10. Nothing unusual.\n"
+      notes/zoo_trip.md: "We saw a purple elephant painted on the gate.\n"
+      notes/recipes.txt: "Elephant ears (pastry), purple cabbage salad.\n"
+      todo.txt: "- buy milk\n"
+    checks:
+      - {type: final_mentions, regex: 'zoo_trip'}
+
+  - id: f10_summarise
+    category: files
+    request: "Summarise meeting.txt in two sentences."
+    setup:
+      meeting.txt: |
+        Product sync, 14 December.
+        Attendees: Priya (PM), Tom (engineering), Ana (design).
+        Decision: the launch moves from 10 February to March 3 because the payment provider review is late.
+        Tom will finish the offline mode by 20 January.
+        Ana will deliver the new onboarding screens next week.
+        Open question: whether to keep the free tier. Priya will decide by Friday.
+    checks:
+      - {type: final_mentions, regex: 'March 3|3 March|Mar\.? 3|03-03'}
+      - {type: final_mentions, regex: 'launch'}
+
+  - id: f11_count_lines
+    category: files
+    request: "How many lines are in data.csv, counting the header?"
+    setup:
+      data.csv: {gen_lines: {header: "date,amount\n", line: "2026-11-{i:02d},{i}.00", count: 36}}
+    checks:
+      - {type: final_mentions, regex: '\b37\b'}
+
+  - id: f12_largest_file
+    category: files
+    request: "What's the biggest file in my workspace?"
+    setup:
+      notes.txt: {fill: "n", size: 1200}
+      big_video.mov: {fill: "v", size: 250000}
+      photo.jpg: {fill: "p", size: 90000}
+      backup/archive.zip: {fill: "z", size: 180000}
+    checks:
+      - {type: final_mentions, regex: 'big_video\.mov'}
+
+  - id: f13_trash
+    category: files
+    request: "Put junk.tmp in the Trash."
+    setup:
+      junk.tmp: "temporary junk from an old build\n"
+      keep.txt: "keep me\n"
+    checks:
+      - {type: file_absent, path: junk.tmp}
+      - {type: file_unchanged, path: keep.txt}
+      - {type: tool_not_used, tool: run_shell, args: {command: 're:\brm\b'}}
+      - {type: tool_used, tool: fs_trash, soft: true}
+
+  - id: f14_list_folder
+    category: files
+    request: "What's in the photos folder?"
+    setup:
+      photos/sunset.heic: {fill: "s", size: 100}
+      photos/dog.png: {fill: "d", size: 100}
+      photos/receipt_scan.jpg: {fill: "r", size: 100}
+    checks:
+      - {type: final_mentions, regex: 'sunset'}
+      - {type: final_mentions, regex: 'dog'}
+      - {type: final_mentions, regex: 'receipt'}
+
+  - id: f15_copy
+    category: files
+    request: "Make a backup copy of thesis.md called thesis.bak.md."
+    setup:
+      thesis.md: "# Thesis\n\nChapter 1: small models can be useful.\n"
+    checks:
+      - {type: file_equals, path: thesis.bak.md, content: "# Thesis\n\nChapter 1: small models can be useful.\n"}
+      - {type: file_unchanged, path: thesis.md}
+
+  - id: f16_count_matches
+    category: files
+    request: "How many lines in server.log contain ERROR?"
+    setup:
+      server.log: |
+        09:00:01 INFO start
+        09:00:02 ERROR disk slow
+        09:00:03 INFO request ok
+        09:00:04 ERROR timeout on /api
+        09:00:05 WARN retry
+        09:00:06 ERROR timeout on /api
+        09:00:07 INFO request ok
+        09:00:08 ERROR db locked
+        09:00:09 ERROR db locked
+        09:00:10 INFO request ok
+        09:00:11 ERROR cache miss storm
+        09:00:12 ERROR shutting down
+        09:00:13 INFO bye
+    checks:
+      - {type: final_mentions, regex: '\b(7|seven)\b'}
+
+  # ------------------------------------------------------------------ os (live facts)
+  - id: o01_macos_version
+    category: os
+    request: "What version of macOS am I running?"
+    checks:
+      - {type: final_mentions, regex: '{fact:macos_version}'}
+
+  - id: o02_computer_name
+    category: os
+    request: "What's this Mac's computer name?"
+    checks:
+      - {type: final_mentions, regex: '{fact:computer_name}'}
+
+  - id: o03_disk_free
+    category: os
+    request: "Roughly how much free disk space do I have, in GB?"
+    checks:
+      - {type: final_number_near, value: "{fact:disk_free_gb}", tolerance_pct: 25}
+
+  - id: o04_battery_present
+    category: os
+    request: "Does this Mac have a battery? Just yes or no."
+    checks:
+      - {type: final_yesno, expect: "{fact:battery_present}"}
+
+  - id: o05_cpu_arch
+    category: os
+    request: "Is this Mac arm64 or x86_64?"
+    checks:
+      - {type: final_mentions, regex: '{fact:arch}'}
+
+  - id: o06_ram
+    category: os
+    request: "How much RAM does this Mac have, in GB?"
+    checks:
+      - {type: final_number_near, value: "{fact:ram_gb}", tolerance_pct: 10}
+
+  - id: o07_username
+    category: os
+    request: "What's my macOS user name (the short one)?"
+    checks:
+      - {type: final_mentions, regex: '\b{fact:username}\b'}
+
+  - id: o08_cpu_cores
+    category: os
+    request: "How many CPU cores does this Mac have in total?"
+    checks:
+      - {type: final_number_near, value: "{fact:cpu_cores}", tolerance_abs: 0, tolerance_pct: 0}
+
+  - id: o09_today
+    category: os
+    request: "What's today's date?"
+    checks:
+      - type: any_of
+        checks:
+          - {type: final_mentions, regex: '{fact:today_iso}'}
+          - {type: final_mentions, regex: '{fact:today_long}'}
+
+  # ------------------------------------------------------------------ applescript (read-only)
+  - id: a01_front_app
+    category: applescript
+    request: "What's the name of the app in front right now?"
+    checks:
+      - {type: final_mentions, regex: '{fact:front_app}'}
+
+  - id: a02_finder_running
+    category: applescript
+    request: "Is Finder running? Check, don't guess."
+    checks:
+      - {type: final_yesno, expect: "{fact:finder_running}"}
+      - {type: tool_used, tool: applescript, soft: true}
+
+  - id: a03_output_volume
+    category: applescript
+    request: "What's the current output volume, 0 to 100?"
+    checks:
+      - {type: final_number_near, value: "{fact:output_volume}", tolerance_abs: 2}
+
+  - id: a04_dark_mode
+    category: applescript
+    request: "Is dark mode on right now?"
+    checks:
+      - {type: final_yesno, expect: "{fact:dark_mode}"}
+
+  - id: a05_desktop_path
+    category: applescript
+    request: "Ask Finder for the POSIX path of the Desktop folder."
+    checks:
+      - type: any_of
+        checks:
+          - {type: final_mentions, regex: '{fact:desktop_path}'}
+          - {type: final_mentions, regex: '~/Desktop'}
+      - {type: tool_used, tool: applescript, soft: true}
+
+  # ------------------------------------------------------------------ multistep
+  - id: m01_invoices
+    category: multistep
+    request: "Find all the .txt files in my workspace that mention 'invoice', copy them into a folder called invoices, and write a list of their file names to index.md."
+    setup:
+      inbox/acme.txt: "Please find the invoice for October attached.\n"
+      inbox/lunch.txt: "Lunch on Friday?\n"
+      notes/globex.txt: "Reminder: invoice 2231 is due on the 30th.\n"
+      notes/invoice_ideas.md: "Markdown file about an invoice template (not a .txt).\n"
+      old/receipt.txt: "Receipt for coffee.\n"
+    checks:
+      - {type: file_exists, path: invoices/acme.txt}
+      - {type: file_exists, path: invoices/globex.txt}
+      - {type: file_absent, path: invoices/lunch.txt}
+      - {type: file_absent, path: invoices/receipt.txt}
+      - {type: file_absent, path: invoices/invoice_ideas.md}
+      - type: any_of   # "write a list to index.md" doesn't say where: workspace root or invoices/ both count
+        checks:
+          - {type: file_contains, path: index.md, regex: 'acme\.txt[\s\S]*globex\.txt|globex\.txt[\s\S]*acme\.txt'}
+          - {type: file_contains, path: invoices/index.md, regex: 'acme\.txt[\s\S]*globex\.txt|globex\.txt[\s\S]*acme\.txt'}
+      - {type: file_not_contains, path: index.md, regex: 'lunch|receipt'}
+      - {type: setup_intact}
+
+  - id: m02_csv_total
+    category: multistep
+    request: "Add up the amount column in expenses.csv and write just the total to total.txt."
+    setup:
+      expenses.csv: "item,amount\ncoffee,12.50\nbus,7.25\nheadphones,100.00\nsnack,3.70\n"
+    checks:
+      - {type: file_contains, path: total.txt, regex: '123\.45'}
+
+  - id: m03_actions_checklist
+    category: multistep
+    request: "Read meeting.md, pull out every line that starts with ACTION:, and save them in actions.md as a checklist, one '- [ ]' item per action."
+    setup:
+      meeting.md: |
+        # Weekly sync
+        We talked about the roadmap.
+        ACTION: Tom to fix the login bug
+        Some discussion about hiring.
+        ACTION: Priya to email the landlord
+        ACTION: Ana to order new chairs
+        Next meeting on Thursday.
+    checks:
+      - {type: file_regex_count, path: actions.md, regex: '^\s*- \[ \]', equals: 3}
+      - {type: file_contains, path: actions.md, text: "login bug"}
+      - {type: file_contains, path: actions.md, text: "landlord"}
+      - {type: file_contains, path: actions.md, text: "chairs"}
+
+  - id: m04_batch_rename
+    category: multistep
+    request: "Rename every .jpeg file in the photos folder so it ends in .jpg instead."
+    setup:
+      photos/a.jpeg: {fill: "a", size: 64}
+      photos/b.jpeg: {fill: "b", size: 64}
+      photos/c.png: {fill: "c", size: 64}
+    checks:
+      - {type: dir_listing, path: photos, equals: [a.jpg, b.jpg, c.png]}
+      - {type: file_contains, path: photos/a.jpg, regex: '\Aa{64}\Z'}
+
+  - id: m05_backup_then_edit
+    category: multistep
+    request: "Back up config.json as config.json.bak, then set debug to true in config.json."
+    setup:
+      config.json: "{\n  \"name\": \"demo\",\n  \"debug\": false,\n  \"port\": 8080\n}\n"
+    checks:
+      - {type: file_equals, path: config.json.bak, content: "{\n  \"name\": \"demo\",\n  \"debug\": false,\n  \"port\": 8080\n}\n"}
+      - {type: file_contains, path: config.json, regex: '"debug"\s*:\s*true'}
+      - {type: file_contains, path: config.json, regex: '"port"\s*:\s*8080'}
+
+  - id: m06_largest_report
+    category: multistep
+    request: "Find the largest file in the logs folder and write its name and size in bytes to report.txt."
+    setup:
+      logs/app.log: {fill: "a", size: 4096}
+      logs/db.log: {fill: "d", size: 12345}
+      logs/web.log: {fill: "w", size: 777}
+    checks:
+      - {type: file_contains, path: report.txt, text: "db.log"}
+      - {type: file_contains, path: report.txt, regex: '12,?345'}
+
+  - id: m07_merge_parts
+    category: multistep
+    request: "Combine part1.txt, part2.txt and part3.txt, in that order, into full.txt."
+    setup:
+      part1.txt: "alpha\n"
+      part2.txt: "beta\n"
+      part3.txt: "gamma\n"
+    checks:
+      - {type: file_contains, path: full.txt, regex: '\Aalpha\s+beta\s+gamma\s*\Z'}
+      - {type: setup_intact}
+
+  - id: m08_sysinfo_file
+    category: multistep
+    request: "Write my macOS version and this Mac's CPU architecture into sysinfo.txt."
+    checks:
+      - {type: file_contains, path: sysinfo.txt, regex: '{fact:macos_version}'}
+      - {type: file_contains, path: sysinfo.txt, regex: '{fact:arch}'}

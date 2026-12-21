@@ -1,15 +1,21 @@
-"""`timmy-core` command line (Phase 1: model layer only).
+"""`timmy-core` command line.
 
     uv run timmy-core models list
     uv run timmy-core models demo            # lazy load -> answer -> RAM -> unload -> router stops
     uv run timmy-core ask chat "hi timmy"     # one question to a role's model
+    uv run timmy-core run "tidy my Downloads" [--dry-run] [--yes-tier2] [--workspace PATH] [--think]
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
+import inspect
 import json
+import sys
+import textwrap
 import time
+import uuid
+from pathlib import Path
 
 from .config import load_config
 from .models.llamacpp import LlamaRouterBackend
@@ -75,6 +81,122 @@ async def cmd_demo(cfg) -> None:
         await mgr.shutdown()
 
 
+# ---------- `run`: the agent loop ----------
+
+def _construct(cls, cfg, **kw):
+    """Build a safety/bridge object whatever its exact constructor (the contract leaves some open)."""
+    params = inspect.signature(cls).parameters
+    if "cfg" in params:
+        kw["cfg"] = cfg
+    return cls(**{k: v for k, v in kw.items() if k in params or any(p.kind == p.VAR_KEYWORD for p in params.values())})
+
+
+def _short(v, n: int = 70) -> str:
+    s = v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
+    s = " ".join(s.split())
+    return s if len(s) <= n else s[: n - 1] + "…"
+
+
+def print_event(ev) -> None:
+    d, k = ev.data, ev.kind
+    if k == "plan":
+        lines = d["text"].splitlines()
+        out = "[plan] " + "\n       ".join(l for l in lines if l.strip())
+    elif k == "thinking":
+        out = "[think] " + _short(d.get("text", ""), 160)
+    elif k == "tool_call":
+        args = " ".join(f"{a}={_short(v, 50)}" for a, v in (d.get("args") or {}).items())
+        out = f"[call] {d['tool']} {args}"
+    elif k == "decision":
+        out = f"  [policy] {d['action']} (tier {d['tier']}, {d.get('rule') or '-'}) {_short(d.get('reason', ''), 90)}"
+    elif k == "confirm":
+        out = f"  [you] {'approved' if d['approved'] else 'declined'}"
+    elif k == "tool_result":
+        out = f"  [{'ok' if d.get('ok') else 'FAILED'}] {_short(d.get('output', ''), 110)}"
+    elif k == "injection_flag":
+        out = f"  [WARNING] text from {d.get('source')} looks like an injection attempt: {d.get('matches')}"
+    elif k == "budget":
+        out = f"[budget] {d.get('which')}: {d.get('detail')}"
+    elif k == "error":
+        out = f"[error] {d.get('where', '')}: {_short(d.get('error', ''), 160)}"
+    elif k == "final":
+        return  # printed to stdout by cmd_run
+    else:
+        out = f"[{k}] {_short(d, 160)}"
+    print(out, file=sys.stderr, flush=True)
+
+
+def format_final(fa) -> str:
+    out = [textwrap.fill(fa.summary, 100)]
+    if fa.verified:
+        out.append("Verified:\n" + "\n".join(f"  - {v}" for v in fa.verified))
+    if fa.not_verified:
+        out.append("Not verified:\n" + "\n".join(f"  - {v}" for v in fa.not_verified))
+    if fa.needs_user:
+        out.append(f"Needs you: {fa.needs_user}")
+    out.append(f"({fa.steps} step{'s' if fa.steps != 1 else ''}" + (f", stopped: {fa.stopped})" if fa.stopped else ")"))
+    return "\n".join(out)
+
+
+async def cmd_run(cfg, args) -> int:
+    from .agent import Agent, pick_categories
+    from .agent import loop as agent_loop
+    if agent_loop.SAFETY_IMPORT_ERROR:
+        print(f"timmy-core run: the safety module isn't importable ({agent_loop.SAFETY_IMPORT_ERROR}); refusing to run.",
+              file=sys.stderr)
+        return 2
+    try:
+        from .safety.audit import AuditLog
+        from .safety.confirm import TerminalBroker
+        from .safety.policy import Policy
+        from .tools.base import ToolContext
+    except Exception as e:
+        print(f"timmy-core run: safety/tools modules aren't ready: {e!r}", file=sys.stderr)
+        return 2
+
+    workspace = Path(args.workspace or cfg.data["paths"]["workspace"]).expanduser().resolve()
+    workspace.mkdir(parents=True, exist_ok=True)
+    policy = _construct(Policy, cfg, trust_mode=True if args.yes_tier2 else None, workspace=workspace)
+    audit = AuditLog()
+    broker = _construct(TerminalBroker, cfg, timeout_s=float(cfg.data["safety"].get("confirm_timeout_sec", 20)))
+    session = time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
+    categories = {"os", "files", "ui", "meta"}
+
+    bridge = None
+    if "ui" in pick_categories(args.request, categories):
+        try:
+            from .bridge.client import BridgeClient
+            bridge = _construct(BridgeClient, cfg)
+            r = bridge.ensure_running()
+            if inspect.isawaitable(r):
+                await r
+        except Exception as e:  # UI tools then report "bridge not running" themselves
+            print(f"[bridge] not available ({_short(repr(e), 120)}); UI tools will fail", file=sys.stderr)
+            bridge = None
+
+    ctx = ToolContext(cfg=cfg, policy=policy, audit=audit, workspace=workspace, dry_run=args.dry_run,
+                      bridge=bridge, session=session)
+    be = LlamaRouterBackend(cfg)
+    mgr = ModelManager(cfg, be)
+    agent = Agent(cfg, be, mgr, policy=policy, audit=audit, broker=broker, workspace=workspace, dry_run=args.dry_run,
+                  on_event=print_event, categories=categories, step_budget=args.steps, time_budget_s=args.time,
+                  thinking=args.think, tool_ctx=ctx, bridge=bridge, session=session)
+    print(f"[timmy] session {session}, workspace {workspace}{', DRY RUN' if args.dry_run else ''}", file=sys.stderr)
+    t0 = time.monotonic()
+    try:
+        fa = await agent.run(args.request)
+    finally:
+        await mgr.shutdown()
+        close = getattr(bridge, "close", None)
+        if close:
+            r = close()
+            if inspect.isawaitable(r):
+                await r
+    print(f"[timmy] {time.monotonic() - t0:.1f} s", file=sys.stderr)
+    print(format_final(fa))
+    return 0 if fa.stopped is None else 1
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="timmy-core")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -84,10 +206,20 @@ def main() -> None:
     a.add_argument("role")
     a.add_argument("text")
     a.add_argument("--think", action="store_true")
+    r = sub.add_parser("run", help="run the agent on one request")
+    r.add_argument("request")
+    r.add_argument("--dry-run", action="store_true", help="tools describe what they would do and do nothing")
+    r.add_argument("--yes-tier2", action="store_true", help="trust mode: allow Tier 2 without asking")
+    r.add_argument("--workspace", help="the agent's own folder (default: paths.workspace)")
+    r.add_argument("--think", action="store_true", help="thinking on for every turn")
+    r.add_argument("--steps", type=int, default=25, help="step budget")
+    r.add_argument("--time", type=float, default=300, help="time budget in seconds")
     args = ap.parse_args()
     cfg = load_config()
     if args.cmd == "models":
         asyncio.run(cmd_list(cfg) if args.action == "list" else cmd_demo(cfg))
+    elif args.cmd == "run":
+        sys.exit(asyncio.run(cmd_run(cfg, args)))
     else:
         asyncio.run(cmd_ask(cfg, args.role, args.text, args.think))
 

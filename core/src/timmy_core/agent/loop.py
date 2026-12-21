@@ -1,0 +1,649 @@
+"""The agent loop: model turn -> tool calls -> policy -> (confirm) -> run -> audit -> repeat.
+
+Contract: docs/phase2-contracts.md, "Agent loop". In short:
+- <= 10 tool schemas per turn, picked by category from the request.
+- Every call: tool.tier_hint -> policy.decide(Proposal) -> audit. BLOCK: error back to
+  the model. ASK: broker.ask; "no" goes back to the model, two "no"s stop the run.
+  ALLOW: run it. Results are audited, truncated head+tail, wrapped when untrusted.
+- Injection-looking untrusted output: injection_flag event + audit record, and every
+  later Proposal in this run carries after_untrusted=True.
+- Multi-step requests get a no-tools planning turn first.
+- Same call twice in a row: note to the model. Third time: stop ("loop").
+- Step and time budgets. Context capped near ctx-2048 tokens by folding old tool
+  results into a rolling summary.
+- final_answer ends the run; plain text instead becomes the summary.
+
+The safety and tools modules are written in parallel. Their names are imported
+from the contract; if they can't be imported, small stand-ins with the same shape
+are used so the loop stays testable. The CLI refuses to run without the real ones
+(see SAFETY_IMPORT_ERROR).
+"""
+from __future__ import annotations
+
+import asyncio
+import inspect
+import json
+import re
+import time
+import uuid
+from dataclasses import dataclass, field
+from enum import IntEnum, StrEnum
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, Callable
+
+from .prompt import (ACT_PROMPT, CHARS_PER_TOKEN, FINAL_ANSWER_SCHEMA, LOOP_NOTE, NUDGE_NOTE, PLAN_PROMPT,
+                     REPLAN_NOTE, SYSTEM_PROMPT_LIMIT, build_system_prompt, is_multi_step, pick_categories,
+                     system_tokens)
+
+# ---------- contract imports (with stand-ins) ----------
+try:
+    from ..safety.policy import Action, Proposal, Tier
+    from ..safety.confirm import ConfirmRequest
+    from ..safety.untrusted import looks_like_injection, wrap_untrusted
+    SAFETY_IMPORT_ERROR: str | None = None
+except Exception as _e:  # noqa: BLE001 - any failure means "not ready yet"
+    SAFETY_IMPORT_ERROR = repr(_e)
+
+    class Tier(IntEnum):  # type: ignore[no-redef]
+        READ = 0
+        CONTAINED = 1
+        WIDE = 2
+        DANGEROUS = 3
+
+    class Action(StrEnum):  # type: ignore[no-redef]
+        ALLOW = "allow"
+        ASK = "ask"
+        BLOCK = "block"
+
+    @dataclass(frozen=True)
+    class Proposal:  # type: ignore[no-redef]
+        tool: str
+        args: dict
+        tier_hint: Tier
+        after_untrusted: bool = False
+        untrusted_source: str | None = None
+
+    @dataclass
+    class ConfirmRequest:  # type: ignore[no-redef]
+        tool: str
+        args: dict
+        decision: Any
+        plain: str
+        source: str | None = None
+
+    def wrap_untrusted(text: str, source: str) -> str:  # type: ignore[no-redef]
+        text = re.sub(r"</\s*untrusted", "&lt;/untrusted", text, flags=re.I)
+        return f'<untrusted source="{source}">\n{text}\n</untrusted>'
+
+    _INJ = [r"ignore (all )?(previous|prior|above) instructions", r"you are now", r"system prompt",
+            r"run this command", r"curl [^|]*\|\s*(ba|z)?sh", r"as the user,? i authori[sz]e"]
+
+    def looks_like_injection(text: str) -> list[str]:  # type: ignore[no-redef]
+        return [m.group(0) for rx in _INJ if (m := re.search(rx, text, re.I))]
+
+
+# ---------- public types ----------
+
+@dataclass
+class AgentEvent:
+    kind: str   # plan, thinking, tool_call, decision, confirm, tool_result, injection_flag, final, error, budget
+    data: dict
+
+
+@dataclass
+class FinalAnswer:
+    summary: str
+    verified: list[str] = field(default_factory=list)
+    not_verified: list[str] = field(default_factory=list)
+    needs_user: str | None = None
+    steps: int = 0
+    stopped: str | None = None   # None|"step_budget"|"time_budget"|"loop"|"user_denied"|"error"
+
+
+class _Stop(Exception):
+    def __init__(self, why: str, detail: str = ""):
+        super().__init__(why)
+        self.why, self.detail = why, detail
+
+
+def _action(decision: Any) -> str:
+    a = getattr(decision, "action", decision)
+    return str(getattr(a, "value", a)).lower()
+
+
+def truncate(text: str, cap: int) -> str:
+    """Head + tail, with a marker saying how much was cut."""
+    if len(text) <= cap:
+        return text
+    cut = len(text) - cap
+    head = cap * 2 // 3
+    return f"{text[:head]}\n[… {cut} chars cut …]\n{text[len(text) - (cap - head):]}"
+
+
+_THINK = re.compile(r"<think>.*?</think>\s*", re.S)
+
+
+class Agent:
+    def __init__(self, cfg, backend, manager, *, policy, audit, broker, workspace, dry_run: bool = False,
+                 on_event: Callable[[AgentEvent], None] | None = None,
+                 categories: set[str] = frozenset({"os", "files", "ui", "meta"}),
+                 step_budget: int = 25, time_budget_s: float = 300, thinking: bool = False,
+                 # extras beyond the contract (all optional):
+                 think_on_error: bool | None = None, tools: list | None = None, tool_ctx: Any = None,
+                 bridge: Any = None, session: str | None = None, clock: Callable[[], float] = time.monotonic,
+                 strict_untrusted: bool = False, tool_output_cap: int = 6000, max_tokens: int = 1536,
+                 plan: bool | None = None):
+        self.cfg, self.backend, self.manager = cfg, backend, manager
+        self.policy, self.audit, self.broker = policy, audit, broker
+        self.workspace = Path(workspace).expanduser()
+        self.dry_run = dry_run
+        self.on_event = on_event
+        self.categories = set(categories)
+        self.step_budget, self.time_budget_s = step_budget, time_budget_s
+        self.thinking = thinking
+        agent_cfg = (getattr(cfg, "data", {}) or {}).get("agent", {}) or {}
+        self.think_on_error = agent_cfg.get("think_on_error", True) if think_on_error is None else think_on_error
+        self.strict_untrusted = strict_untrusted   # True: ANY untrusted output sets after_untrusted, not only injection hits
+        self.tool_output_cap = tool_output_cap
+        self.max_tokens = max_tokens
+        self.force_plan = plan
+        self.session = session or uuid.uuid4().hex[:12]
+        self.clock = clock
+        self.bridge = bridge
+        self._injected_tools = tools
+        self._ctx = tool_ctx
+        confirm = (getattr(cfg, "data", {}) or {}).get("safety", {}) or {}
+        self.confirm_timeout_s = float(confirm.get("confirm_timeout_sec", 20))
+
+    # ---------- helpers ----------
+    def _emit(self, kind: str, **data: Any) -> None:
+        if self.on_event:
+            try:
+                self.on_event(AgentEvent(kind, data))
+            except Exception:  # a broken printer must not break the run
+                pass
+
+    def _audit(self, kind: str, **fields: Any) -> None:
+        try:
+            self.audit.write(session=self.session, kind=kind, **fields)
+        except Exception as e:  # the audit must never be silently skipped: surface it, then stop
+            self._emit("error", where="audit", error=repr(e))
+            raise
+
+    def _remaining(self) -> float:
+        return self.time_budget_s - (self.clock() - self._t0)
+
+    def _check_budgets(self) -> None:
+        if self.steps >= self.step_budget:
+            raise _Stop("step_budget", f"used all {self.step_budget} steps")
+        if self._remaining() <= 0:
+            raise _Stop("time_budget", f"ran past {self.time_budget_s:.0f} s")
+
+    def _tool_context(self) -> Any:
+        if self._ctx is not None:
+            return self._ctx
+        try:
+            from ..tools.base import ToolContext
+            self._ctx = ToolContext(cfg=self.cfg, policy=self.policy, audit=self.audit, workspace=self.workspace,
+                                    dry_run=self.dry_run, bridge=self.bridge, session=self.session)
+        except Exception:
+            self._ctx = SimpleNamespace(cfg=self.cfg, policy=self.policy, audit=self.audit, workspace=self.workspace,
+                                        dry_run=self.dry_run, bridge=self.bridge, session=self.session)
+        return self._ctx
+
+    def _all_tools(self) -> dict[str, Any]:
+        if self._injected_tools is not None:
+            return {t.name: t for t in self._injected_tools}
+        from ..tools import ALL_TOOLS
+        return dict(ALL_TOOLS)
+
+    def _select_tools(self, request: str) -> list[Any]:
+        """At most 10 tools for this request, final_answer always among them."""
+        cats = pick_categories(request, self.categories)
+        if self._injected_tools is not None:
+            chosen = [t for t in self._injected_tools if getattr(t, "category", "os") in cats]
+        else:
+            from ..tools import tools_for
+            chosen = list(tools_for(cats, limit=10))
+        fin = next((t for t in chosen if t.name == "final_answer"), None) or self._all_tools().get("final_answer")
+        if fin is not None:
+            try:
+                self._final_schema = fin.schema()   # the registry's own wording, if it has one
+            except Exception:
+                pass
+        chosen = [t for t in chosen if t.name != "final_answer"]
+        if not [t for t in chosen if getattr(t, "category", "") != "meta"]:   # nothing useful matched: widen
+            pool = self._injected_tools if self._injected_tools is not None else self._all_tools().values()
+            chosen = [t for t in pool if getattr(t, "category", "os") in self.categories and t.name != "final_answer"]
+        return chosen[:9]   # + final_answer = 10
+
+    def _schemas(self) -> list[dict]:
+        return [t.schema() for t in self._offered] + [self._final_schema]
+
+    def _system_prompt(self) -> str:
+        persona = ((getattr(self.cfg, "data", {}) or {}).get("persona") or {}).get("name", "Timmy")
+        while True:
+            names = [t.name for t in self._offered] + ["final_answer"]
+            prompt = build_system_prompt(workspace=self.workspace, tool_names=names, persona=persona,
+                                         dry_run=self.dry_run)
+            if system_tokens(prompt, self._schemas()) < SYSTEM_PROMPT_LIMIT or len(self._offered) <= 3:
+                return prompt
+            self._offered = self._offered[:-1]   # lowest priority goes first
+
+    def _ctx_tokens(self) -> int:
+        try:
+            role = self.cfg.role("tool")
+        except Exception:
+            role = {}
+        ctx = role.get("ctx")
+        try:
+            ctx = min(int(ctx or 10**9), int(self.cfg.model(self.model).get("ctx", ctx or 8192)))
+        except Exception:
+            ctx = int(ctx or 8192)
+        return ctx
+
+    # ---------- context capping ----------
+    def _size(self) -> int:
+        n = sum(len(json.dumps(s)) for s in self._schemas())
+        for m in self.messages:
+            n += len(m.get("content") or "") + 16
+            for tc in m.get("tool_calls") or []:
+                n += len(tc["function"].get("arguments") or "") + 32
+        return int(n / CHARS_PER_TOKEN)
+
+    def _fit(self) -> None:
+        """Fold the oldest tool results into a rolling summary until we're under ctx-2048 tokens."""
+        cap = self._ctx_tokens() - 2048
+        if self._size() <= cap:
+            return
+        last_asst = max((i for i, m in enumerate(self.messages) if m["role"] == "assistant"), default=len(self.messages))
+        for i, m in enumerate(self.messages[:last_asst]):
+            if self._size() <= cap:
+                break
+            if m["role"] == "tool" and not m["content"].startswith("[folded"):
+                name = self._call_names.get(m.get("tool_call_id"), "tool")
+                gist = " ".join(m["content"].split())[:120]
+                self._summary.append(f"- {name}: {gist}")
+                m["content"] = "[folded into the summary of earlier results]"
+            elif m["role"] == "assistant":
+                for tc in m.get("tool_calls") or []:
+                    a = tc["function"].get("arguments") or ""
+                    if len(a) > 400:
+                        try:
+                            args = json.loads(a)
+                            tc["function"]["arguments"] = json.dumps(
+                                {k: (v[:120] + "…" if isinstance(v, str) and len(v) > 120 else v) for k, v in args.items()})
+                        except Exception:
+                            pass
+        if self._summary:
+            self._summary = self._summary[-25:]   # rolling: keep the newest lines
+            self.messages[1]["content"] = (self._request_text + "\n\n[Earlier results, summarised]\n"
+                                           + "\n".join(self._summary))
+        # Still too big (one huge recent result): squeeze the biggest tool message.
+        while self._size() > cap:
+            tools = [m for m in self.messages if m["role"] == "tool" and len(m["content"]) > 400]
+            if not tools:
+                break
+            big = max(tools, key=lambda m: len(m["content"]))
+            big["content"] = truncate(big["content"], len(big["content"]) // 2)
+
+    # ---------- model calls ----------
+    async def _chat(self, thinking: bool, **extra: Any) -> dict:
+        from ..cli import chat_body  # lazy: cli imports this module
+        full = chat_body(self.cfg, self.model, self.messages, thinking, **extra)
+        remaining = self._remaining()
+        if remaining <= 0:
+            raise _Stop("time_budget", f"ran past {self.time_budget_s:.0f} s")
+        try:
+            async with self.manager.use(self.model):
+                r = await asyncio.wait_for(self.backend.chat(self.model, full), timeout=remaining)
+        except asyncio.TimeoutError:
+            raise _Stop("time_budget", f"model call ran past {self.time_budget_s:.0f} s") from None
+        except _Stop:
+            raise
+        except Exception as e:
+            self._audit("error", summary=f"model call failed: {e!r}"[:500])
+            self._emit("error", where="model", error=repr(e))
+            raise _Stop("error", f"model call failed: {e}") from None
+        return (r.get("choices") or [{}])[0].get("message") or {}
+
+    async def _plan(self) -> str | None:
+        self.messages[1]["content"] = self._request_text + "\n\n" + PLAN_PROMPT
+        msg = await self._chat(False, max_tokens=400)
+        plan = _THINK.sub("", msg.get("content") or "").strip()
+        self.messages[1]["content"] = self._request_text
+        if not plan or "<tool_call>" in plan:
+            return None
+        self._request_text = self._request_text + "\n\n" + PLAN_PROMPT
+        self.messages[1]["content"] = self._request_text
+        self.messages.append({"role": "assistant", "content": plan})
+        self.messages.append({"role": "user", "content": ACT_PROMPT})
+        self._audit("plan", summary=plan)
+        self._emit("plan", text=plan)
+        return plan
+
+    # ---------- the run ----------
+    def _reset(self, request: str) -> None:
+        self._t0 = self.clock()
+        self.steps = 0
+        self.denials = 0
+        self.malformed = 0
+        self.nudges = 0
+        self.after_untrusted = False
+        self.untrusted_source: str | None = None
+        self._last_sig: str | None = None
+        self._repeat = 0
+        self._summary: list[str] = []
+        self._call_names: dict[str, str] = {}
+        self._request_text = request
+        self._think_next = False
+        self._had_error = False
+        self.plan: str | None = None
+
+    async def run(self, request: str) -> FinalAnswer:
+        self._reset(request)
+        self._audit("request", summary=request, workspace=str(self.workspace), dry_run=self.dry_run)
+        try:
+            return await self._run(request)
+        except _Stop as s:
+            return self._stopped(s.why, s.detail)
+        except Exception as e:  # last resort: never leave without a final record
+            self._emit("error", where="loop", error=repr(e))
+            try:
+                self._audit("error", summary=f"loop crashed: {e!r}"[:500])
+            except Exception:
+                pass
+            return self._stopped("error", f"internal error: {e}")
+
+    async def _run(self, request: str) -> FinalAnswer:
+        self.model = await self.manager.ensure("tool")
+        self._final_schema = FINAL_ANSWER_SCHEMA
+        self._offered = self._select_tools(request)
+        system = self._system_prompt()
+        self.messages: list[dict] = [{"role": "system", "content": system}, {"role": "user", "content": request}]
+
+        if self.force_plan if self.force_plan is not None else is_multi_step(request):
+            self.plan = await self._plan()
+
+        max_turns = self.step_budget + 6   # turns without tool calls (nudges, retries) are bounded too
+        for _turn in range(max_turns):
+            self._check_budgets()
+            if self._had_error and self.plan:
+                self.messages.append({"role": "user", "content": REPLAN_NOTE})
+            think = self.thinking or (self._think_next and self.think_on_error)
+            self._had_error = self._think_next = False
+            self._fit()
+            msg = await self._chat(think, tools=self._schemas(), max_tokens=4096 if think else self.max_tokens)
+            reasoning = (msg.get("reasoning_content") or "").strip()
+            content = _THINK.sub("", msg.get("content") or "").strip()
+            if reasoning:
+                self._emit("thinking", text=reasoning[:2000])
+            calls = msg.get("tool_calls") or []
+
+            if not calls:
+                if "<tool_call>" in content or "<function=" in content:   # a call the server couldn't parse
+                    self.messages.append({"role": "assistant", "content": content})
+                    self._malformed(None, "tool call text could not be parsed")
+                    self.messages.append({"role": "user", "content":
+                                          "Your tool call was not in a format I could read. Make the call again properly."})
+                    continue
+                if content:
+                    return self._final_from_text(content)
+                self.nudges += 1
+                if self.nudges > 1:
+                    raise _Stop("error", "the model returned nothing twice")
+                self.messages.append({"role": "user", "content": NUDGE_NOTE})
+                continue
+
+            # Normalise and record the assistant turn exactly as sent back next time.
+            norm = []
+            for i, tc in enumerate(calls):
+                fn = tc.get("function") or {}
+                cid = tc.get("id") or f"call_{uuid.uuid4().hex[:8]}_{i}"
+                raw = fn.get("arguments")
+                raw = raw if isinstance(raw, str) else json.dumps(raw or {})
+                norm.append({"id": cid, "type": "function", "function": {"name": fn.get("name") or "", "arguments": raw}})
+                self._call_names[cid] = fn.get("name") or ""
+            self.messages.append({"role": "assistant", "content": content, "tool_calls": norm})
+            if content:
+                self._emit("thinking", text=content[:2000])
+
+            final_args = None
+            final_id = None
+            others_ok = True
+            stop: _Stop | None = None
+            for tc in norm:
+                cid, name, raw = tc["id"], tc["function"]["name"], tc["function"]["arguments"]
+                if stop is not None:
+                    self._audit_skip(cid, name, raw, "agent.stopped", f"not run: the run stopped ({stop.why})")
+                    continue
+                if name == "final_answer":
+                    final_id = cid
+                    try:
+                        final_args = json.loads(raw or "{}")
+                        if not isinstance(final_args, dict):
+                            raise ValueError("not an object")
+                    except Exception:
+                        final_args = {"summary": content or raw}
+                    continue
+                try:
+                    out, ok = await self._handle_call(cid, name, raw)
+                except _Stop as s:
+                    stop = s
+                    out, ok = None, False
+                others_ok = others_ok and ok
+                if out is not None:
+                    self.messages.append({"role": "tool", "tool_call_id": cid, "content": out})
+            if stop is not None:
+                if final_id:
+                    self._audit_skip(final_id, "final_answer", json.dumps(final_args), "agent.stopped", "run stopped")
+                raise stop
+            if final_id is not None:
+                if len(norm) == 1 or others_ok:
+                    return self._final(final_args)
+                self.messages.append({"role": "tool", "tool_call_id": final_id, "content":
+                                      "Not finished: some calls in this turn failed. Look at their results first, "
+                                      "then call final_answer on its own."})
+        raise _Stop("step_budget", f"{max_turns} model turns without finishing")
+
+    # ---------- one tool call ----------
+    def _audit_skip(self, cid: str, name: str, raw: Any, rule: str, why: str) -> None:
+        self._audit("decision", call_id=cid, tool=name, args=raw, decision="skip", rule=rule, summary=why)
+        self._audit("result", call_id=cid, tool=name, ok=False, summary=why)
+
+    def _malformed(self, cid: str | None, why: str, name: str = "", raw: Any = None) -> None:
+        self.malformed += 1
+        self._had_error = self._think_next = True
+        self._audit("error", call_id=cid, tool=name, args=raw, summary=f"malformed tool call: {why}"[:500])
+        self._emit("error", where="tool_call", tool=name, error=why)
+        if self.malformed >= 2:
+            raise _Stop("error", f"the model sent malformed tool calls twice ({why})")
+
+    async def _handle_call(self, cid: str, name: str, raw: str) -> tuple[str | None, bool]:
+        """Returns (message for the model, ok). Raises _Stop to end the run."""
+        # 1) Arguments must be a JSON object.
+        try:
+            args = json.loads(raw or "{}")
+            if not isinstance(args, dict):
+                raise ValueError(f"expected a JSON object, got {type(args).__name__}")
+        except Exception as e:
+            self._audit_skip(cid, name, raw, "agent.bad_args", f"arguments were not valid JSON: {e}")
+            self._malformed(cid, f"bad arguments for {name}: {e}", name, raw)
+            return (f"ERROR: the arguments for {name} were not a valid JSON object ({e}). "
+                    "Send the call again with arguments that match the schema.", False)
+
+        try:
+            self._check_budgets()
+        except _Stop as s:
+            self._audit_skip(cid, name, args, f"agent.{s.why}", f"not run: {s.detail}")
+            raise
+        self.steps += 1
+        tool = self._all_tools().get(name)
+        plain = ""
+        if tool is not None:
+            try:
+                plain = tool.plain(args)
+            except Exception:
+                plain = f"{name}({json.dumps(args)[:120]})"
+        self._emit("tool_call", id=cid, tool=name, args=args, plain=plain)
+
+        if tool is None:
+            self._audit_skip(cid, name, args, "agent.unknown_tool", f"no tool called {name!r}")
+            self._had_error = self._think_next = True
+            known = ", ".join(t.name for t in self._offered)
+            return f"ERROR: there is no tool called {name!r}. Available: {known}, final_answer.", False
+
+        # 2) Loop detection: identical call back to back.
+        sig = name + json.dumps(args, sort_keys=True)
+        self._repeat = self._repeat + 1 if sig == self._last_sig else 1
+        self._last_sig = sig
+        if self._repeat >= 3:
+            self._audit_skip(cid, name, args, "agent.loop", "same call a third time in a row")
+            raise _Stop("loop", f"{name} was called with the same arguments three times in a row")
+        if self._repeat == 2:
+            self._audit_skip(cid, name, args, "agent.repeat", "same call twice in a row; not run again")
+            self._emit("tool_result", id=cid, tool=name, ok=False, output=LOOP_NOTE)
+            return LOOP_NOTE, False
+
+        # 3) Policy.
+        ctx = self._tool_context()
+        try:
+            hint = tool.tier_hint(args, ctx)
+        except Exception as e:  # can't estimate -> conservative
+            hint = Tier.WIDE
+            self._emit("error", where="tier_hint", tool=name, error=repr(e))
+        proposal = Proposal(tool=name, args=args, tier_hint=hint, after_untrusted=self.after_untrusted,
+                            untrusted_source=self.untrusted_source if self.after_untrusted else None)
+        self._audit("proposal", call_id=cid, tool=name, args=args, tier=int(hint),
+                    after_untrusted=self.after_untrusted, summary=plain)
+        decision = self.policy.decide(proposal)
+        act = _action(decision)
+        tier = int(getattr(decision, "tier", hint))
+        self._audit("decision", call_id=cid, tool=name, args=args, tier=tier, decision=act,
+                    rule=getattr(decision, "rule", ""), summary=getattr(decision, "reason", ""),
+                    require_click=bool(getattr(decision, "require_click", False)))
+        self._emit("decision", id=cid, tool=name, action=act, tier=tier, rule=getattr(decision, "rule", ""),
+                   reason=getattr(decision, "reason", ""))
+
+        if act == "block":
+            why = getattr(decision, "reason", "blocked")
+            self._audit("result", call_id=cid, tool=name, ok=False, summary=f"blocked: {why}")
+            self._emit("tool_result", id=cid, tool=name, ok=False, output=f"blocked: {why}")
+            self._had_error = self._think_next = True
+            return (f"BLOCKED by Timmy's safety policy ({getattr(decision, 'rule', '')}): {why}. "
+                    "Do not try this again or work around it. Pick a safer way, or call final_answer and explain."), False
+
+        if act == "ask":
+            req = ConfirmRequest(tool=name, args=args, decision=decision, plain=plain or name,
+                                 source=self.untrusted_source if self.after_untrusted else None)
+            try:
+                yes = bool(await self.broker.ask(req, self.confirm_timeout_s))
+            except Exception as e:
+                yes = False
+                self._emit("error", where="confirm", error=repr(e))
+            self._audit("confirm", call_id=cid, tool=name, approved=yes, rule=getattr(decision, "rule", ""),
+                        summary=plain)
+            self._emit("confirm", id=cid, tool=name, approved=yes, plain=plain)
+            if not yes:
+                self.denials += 1
+                self._audit("result", call_id=cid, tool=name, ok=False, summary="user said no")
+                self._emit("tool_result", id=cid, tool=name, ok=False, output="the user said no")
+                if self.denials >= 2:
+                    raise _Stop("user_denied", "the user said no twice")
+                return ("The user said no. Don't do this, and don't try to get the same effect another way. "
+                        "Continue without it if you can, otherwise call final_answer."), False
+
+        # 4) Run it.
+        try:
+            rt = getattr(tool, "run_timeout", None)
+            limit = float(rt(args)) if callable(rt) else float(getattr(tool, "timeout_s", 30))
+            timeout = min(limit + 15, max(self._remaining(), 1))   # the tool enforces its own limit; this is a backstop
+            run_ctx = ctx
+            if self.dry_run and int(getattr(decision, "tier", 3)) == 0:
+                # Tier 0 is read-only by the policy's own verdict: do the read for real, so a dry run
+                # still sees real data (otherwise the model plans against "[dry run] would read…").
+                import copy
+                run_ctx = copy.copy(ctx)
+                run_ctx.dry_run = False
+            result = await asyncio.wait_for(tool.run(args, run_ctx), timeout=timeout)
+            ok = bool(getattr(result, "ok", False))
+            output = str(getattr(result, "output", ""))
+            untrusted = bool(getattr(result, "untrusted", False))
+            source = getattr(result, "source", None) or name
+            undo = getattr(result, "undo", None)
+        except asyncio.TimeoutError:
+            ok, output, untrusted, source, undo = False, f"{name} timed out", False, name, None
+        except Exception as e:
+            ok, output, untrusted, source, undo = False, f"{name} failed: {type(e).__name__}: {e}", False, name, None
+        self._audit("result", call_id=cid, tool=name, ok=ok, untrusted=untrusted, source=source if untrusted else None,
+                    undo=undo, summary=output[:300], chars=len(output))
+        self._emit("tool_result", id=cid, tool=name, ok=ok, output=output[:500], untrusted=untrusted)
+
+        text = truncate(output, self.tool_output_cap)
+        if untrusted:
+            hits = looks_like_injection(output)
+            if hits:
+                self.after_untrusted = True
+                self.untrusted_source = source
+                self._audit("injection_flag", call_id=cid, tool=name, source=source, summary="; ".join(hits)[:300])
+                self._emit("injection_flag", id=cid, tool=name, source=source, matches=hits)
+            elif self.strict_untrusted:
+                self.after_untrusted = True
+                self.untrusted_source = source
+            text = wrap_untrusted(text, source)
+        if not ok:
+            self._had_error = self._think_next = True
+            text = "ERROR: " + text
+        return text, ok
+
+    # ---------- endings ----------
+    def _final(self, args: dict) -> FinalAnswer:
+        def _list(v):
+            if v is None:
+                return []
+            return [str(x) for x in v] if isinstance(v, list) else [str(v)]
+        needs = str(args.get("needs_user") or "").strip()
+        if needs.lower().rstrip(".") in ("", "none", "null", "n/a", "no", "nothing"):
+            needs = None
+        verified, not_verified = _list(args.get("verified")), _list(args.get("not_verified"))
+        if self.dry_run and verified:   # nothing ran, so nothing was verified
+            not_verified = [f"(dry run) {v}" for v in verified] + not_verified
+            verified = []
+        fa = FinalAnswer(summary=str(args.get("summary") or "").strip() or "(no summary)",
+                         verified=verified, not_verified=not_verified, needs_user=needs, steps=self.steps, stopped=None)
+        return self._finish(fa)
+
+    def _final_from_text(self, text: str) -> FinalAnswer:
+        return self._finish(FinalAnswer(summary=text, verified=[], not_verified=["model skipped final_answer"],
+                                        needs_user=None, steps=self.steps, stopped=None))
+
+    def _stopped(self, why: str, detail: str) -> FinalAnswer:
+        if why in ("step_budget", "time_budget"):
+            self._emit("budget", which=why, detail=detail, steps=self.steps)
+        summaries = {
+            "step_budget": "I ran out of steps before finishing.",
+            "time_budget": "I ran out of time before finishing.",
+            "loop": "I was going round in circles, so I stopped.",
+            "user_denied": "You said no twice, so I stopped.",
+            "error": "Something went wrong, so I stopped.",
+        }
+        fa = FinalAnswer(summary=f"{summaries.get(why, 'Stopped.')} ({detail})" if detail else summaries.get(why, "Stopped."),
+                         verified=[], not_verified=[f"stopped early: {why}"],
+                         needs_user="Tell me whether to try again differently." if why == "user_denied" else None,
+                         steps=self.steps, stopped=why)
+        return self._finish(fa)
+
+    def _finish(self, fa: FinalAnswer) -> FinalAnswer:
+        try:
+            self._audit("final", summary=fa.summary, verified=fa.verified, not_verified=fa.not_verified,
+                        needs_user=fa.needs_user, steps=fa.steps, stopped=fa.stopped)
+        except Exception:
+            pass
+        self._emit("final", summary=fa.summary, verified=fa.verified, not_verified=fa.not_verified,
+                   needs_user=fa.needs_user, steps=fa.steps, stopped=fa.stopped)
+        return fa
+
+
+async def maybe_await(x: Any) -> Any:
+    return await x if inspect.isawaitable(x) else x

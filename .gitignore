@@ -4,3 +4,4 @@ __pycache__/
 *.gguf
 build/
 .pytest_cache/
+app/Bridge/build/

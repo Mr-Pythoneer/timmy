@@ -1,6 +1,7 @@
 #!/bin/bash
-# Build "Timmy Bridge.app" (release, arm64) into app/Bridge/build/ and sign it
+# Build "Timmy.app" (release, arm64) into app/Bridge/build/ and sign it
 # with the Apple Development identity and the hardened runtime (DECISIONS D-15).
+# app/Bridge/install.sh copies it to ~/Applications/Timmy.app.
 #
 #   app/Bridge/build.sh            # build + sign + verify
 #   TIMMY_SIGN_IDENTITY=<sha1|name> app/Bridge/build.sh   # pick another identity
@@ -12,9 +13,9 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 BUILD="$HERE/build"
-APP="$BUILD/Timmy Bridge.app"
+APP="$BUILD/Timmy.app"
 SCRATCH="$BUILD/.swiftpm"
-EXE=TimmyBridge
+EXE=Timmy
 
 cd "$HERE"
 echo "==> swift build (release, arm64)"
@@ -22,7 +23,7 @@ swift build -c release --arch arm64 --scratch-path "$SCRATCH" --product "$EXE"
 BIN_DIR="$(swift build -c release --arch arm64 --scratch-path "$SCRATCH" --show-bin-path)"
 
 if pgrep -x "$EXE" >/dev/null 2>&1; then
-    echo "note: a Timmy Bridge is running (pid $(pgrep -x "$EXE" | tr '\n' ' ')); it keeps the old binary until it quits."
+    echo "note: Timmy is running (pid $(pgrep -x "$EXE" | tr '\n' ' ')); it keeps the old binary until it quits."
 fi
 
 echo "==> assembling $APP"

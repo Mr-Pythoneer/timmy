@@ -32,7 +32,7 @@ Phase 4 (docs/phase4-contracts.md §4, skills and MCP drawers):
 - When on, ``activate_skill`` and ``find_tools`` are always offered: they take two
   of the 10 slots (7 core tools + 2 meta + final_answer), and the skill catalog goes
   in the system prompt. The catalog and the two meta schemas get their own token
-  allowance on top of SYSTEM_PROMPT_LIMIT (``skills.prompt_allowance``, default 450,
+  allowance on top of SYSTEM_PROMPT_LIMIT (``skills.prompt_allowance``, default 500,
   0 = strict), so core tools keep the budget they had; when trimming is needed,
   core tools go lowest-priority first and the meta tools never do.
 - A skill's tools come in through ``data["suggest_tools"]`` → ``_offer_more``. A call
@@ -417,7 +417,7 @@ class Agent:
     def _skills_allowance(self, skills_text: str, ess: list[Any]) -> int:
         """Extra system-turn tokens for the skill catalog and the two meta tools, so turning skills on doesn't
         squeeze core tools out (measured: inside a flat 1,500 a web request lost web_search and a UI request
-        lost ui_act). Capped by ``skills.prompt_allowance`` (default 450; 0 = the strict Phase 2 limit)."""
+        lost ui_act). Capped by ``skills.prompt_allowance`` (default 500; 0 = the strict Phase 2 limit)."""
         if self.skills is None:
             return 0
         sc = ((getattr(self.cfg, "data", {}) or {}).get("skills") or {})

@@ -11,11 +11,10 @@ roles:
   tool:   {model: qwen3.5-4b-text, ctx: 12288, thinking: false, idle_unload_min: 5}   # text only; the eyes see for it
   vision: {model: lfm3-vl-2b,    ctx: 4096,  idle_unload_min: 5}   # D-19, approved 2026-12-20
   chat:   {model: lfm3-1.7b,     ctx: 4096,  idle_unload_min: 15}   # Phase 1: funniest coherent persona
-  stt:    {engine: apple, fallback: whisper.cpp, whisper_model: small.en-q5_1, vad: apple}   # D-29
-  tts:    {engine: kokoro, voice: am_puck, speed: 1.05, fallback: avspeech}                  # D-30
+  stt:    {engine: apple, whisper_model: small.en-q5_1, vad: apple}   # D-29
+  tts:    {engine: kokoro, voice: am_puck, speed: 1.05}   # D-30; if Kokoro is missing: the macOS `say` voice
 
 runtime:
-  backend: llama.cpp          # or mlx (benchmark only in Phase 1)
   llama_server: llama-server  # from Homebrew
   host: 127.0.0.1
   port: 18801                 # router port; picks a free one if busy
@@ -37,7 +36,7 @@ hotkeys:
   stop: ctrl+opt+escape
 
 modality:
-  speak_only_when_spoken_to: true
+  # voice requests are answered aloud, typed ones never (core/src/timmy_core/voice/modality.py)
   always_silent: false
 
 voice:

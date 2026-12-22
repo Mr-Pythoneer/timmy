@@ -10,7 +10,7 @@ Run every command from the repo folder, `~/timmy`, unless a step says otherwise.
 
 - **A Mac with an Apple chip.** The build scripts only build for arm64.
 - **macOS 26.** The app uses Apple's `SpeechAnalyzer`, which starts there. Stay on macOS 26 for now: see D-16 in [DECISIONS.md](DECISIONS.md).
-- **About 6 GB of disk for the models Timmy uses**, or about 10 GB if you download everything the script lists. The browser adds about 0.6 GB (379 MB for Chromium and 210 MB for its headless twin on the test Mac).
+- **About 6 GB of disk for the models.** The browser adds about 0.6 GB (379 MB for Chromium and 210 MB for its headless twin on the test Mac).
 - **An Apple ID**, to get a free signing certificate.
 
 Memory: Timmy lets its models use up to 8 GB and keeps 1.5 GB free for everything else (`resources` in `config/timmy.example.yaml`). All three models together measured 6.7 GB ([PHASE1-REPORT](docs/measurements/2026-12-20-PHASE1-REPORT.md)). Macs with less than 24 GB were not tested.
@@ -41,18 +41,13 @@ This copy of the repo has no download address set (no git remote), so there is n
 ## 4. The core
 
 ```sh
-uv sync --project core --group voice
-uv pip install --python core/.venv/bin/python sounddevice==0.5.6
+uv sync --project core
 uv run --project core timmy-core --help
 ```
 
-The last line should print a list of commands.
+The last line should print a list of commands. The voice packages come along, because the app needs them at start.
 
-> **Why the extra lines?** The app starts the core with a plain `uv run --project core timmy-core serve`. That installs only the main packages. But the core loads its voice code at start, and the voice code needs `numpy`, which is in the `voice` group. In a fresh environment without that group, the core stopped with `ModuleNotFoundError: No module named 'numpy'`. `sounddevice` plays the audio. No Timmy package list names it, so you add it by hand.
-
-**Not tested:** the first two lines on a fresh environment. The test Mac also has the `mlx` group, which happens to bring `sounddevice` along.
-
-**Watch out:** a later plain `uv sync` removes packages that aren't in the groups you name, so Timmy would lose its voice. Run both lines again if that happens. `uv run` doesn't remove extras unless you add `--exact`.
+**Not tested:** these lines on a Mac that never had Timmy. On the test Mac, `uv` found that everything they need was already there.
 
 ## 5. The browser
 
@@ -88,7 +83,7 @@ These are the files Timmy uses with the default settings. Sizes are from that lo
 
 Together that is 5.29 GB.
 
-The script has no option to choose files, so it also fetches these:
+`python3 scripts/fetch_models.py --all` also gets the backups and the models that lost a comparison. You don't need them unless you want to run the benchmarks:
 
 | File in `~/.timmy/models` | Size | Why it's on the list |
 |---|---|---|
@@ -101,9 +96,7 @@ The script has no option to choose files, so it also fetches these:
 | `tts/kokoro/kokoro-v1.0.fp16.onnx` | 0.16 GB | a larger version of the voice |
 | `tts/phonon-31m-en/` | 0.12 GB | another voice, tried and not used |
 
-To skip a file, open `config/models.manifest.json` and add `"retired": "not needed"` to its entry before you run the script. The script passes over retired entries.
-
-Two more entries, `lfm3-omni-2b`, are copied from an external disk that only the test Mac has. On your Mac the script prints `SKIP local copy, source missing`. That is fine; Timmy doesn't use them.
+With `--all` you will also see `SKIP local copy, source missing` for `lfm3-omni-2b`. Those files come from an external disk that only the test Mac has. Timmy doesn't use them.
 
 Check the result with `uv run --project core timmy-core models list`. A tick means the file is there.
 
@@ -202,14 +195,14 @@ If something fails, right-click the dot and choose **Open Logs**. The files are 
 | File | Look here when |
 |---|---|
 | `app.log` | hotkeys, microphone or permissions fail |
-| `core.log` | the core doesn't start. `No module named 'numpy'` means step 4 was skipped |
+| `core.log` | the core doesn't start. `No module named …` means step 4 was skipped |
 | `llama-server.log` | a model doesn't load |
 
 ## 12. Settings
 
 Defaults are in `config/timmy.example.yaml`, with comments. Your own file is `~/.timmy/config.yaml`; it is laid over the defaults, so keep it short. Restart the core after a change: quit Timmy and open it again.
 
-Two settings in the example file do nothing today: `modality.speak_only_when_spoken_to` and `runtime.backend`. Voice requests get a spoken answer and typed ones don't, whatever the first one says.
+Voice requests get a spoken answer and typed ones don't. That is a rule, not a setting. `modality.always_silent: true` turns speech off completely.
 
 ## 13. How web search works
 
@@ -259,7 +252,7 @@ Everything is gone after you empty the Trash. The models and the browser logins 
 ## What was not tested
 
 - The whole page, on a clean Mac.
-- Step 4 in a fresh environment. A plain install was tried and failed, as described there. The fix was not run.
+- Step 4 in a fresh environment.
 - Steps 5 and 6 from zero. The files are there on the test Mac and match the lock file.
 - A free Apple ID, and the Xcode menu names in step 7.
 - Macs with less than 24 GB of memory, or another chip than the M4.

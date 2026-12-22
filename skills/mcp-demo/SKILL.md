@@ -2,7 +2,7 @@
 name: mcp-demo
 description: "Demo MCP server: word count, reverse. Use to count the words in a text or reverse a string, or to test that MCP drawers work."
 license: MIT
-compatibility: Needs the mcp Python package (uv group "tools"). Starts a local stdio server, no network.
+compatibility: Needs the mcp Python package (part of the core). Starts a local stdio server, no network.
 metadata:
   timmy:
     mcp:

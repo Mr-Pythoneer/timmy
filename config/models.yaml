@@ -1,7 +1,7 @@
 # Model catalog: every model Timmy knows how to run.
 # Paths are relative to models_root (~/.timmy/models). Sampling values come from
-# each model's card (sources in DECISIONS.md D-03..D-05). `ctx` is the DEFAULT
-# context; roles in timmy config can override it.
+# each model's card (sources in DECISIONS.md D-03..D-05). `ctx` is the
+# context size llama-server gets; keep a role's `ctx` in the timmy config equal to it.
 #
 # Why pin ctx? llama-server's --fit would otherwise size the context to what
 # Metal reports as free (~18 GB on this Mac), blowing the 8 GB budget.

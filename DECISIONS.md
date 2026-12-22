@@ -59,7 +59,7 @@ Status values:
 
 **Launch at login: on** (your decision, 2026-12-20). The login item is only the Swift shell, so the hotkeys work right after boot.
 
-## D-02 Model runtime: llama.cpp router mode, budget and idle owned by Timmy *(approved 2026-12-20)*
+## D-02 Model runtime: llama.cpp router mode, budget and idle owned by Timmy *(approved 2026-12-20; details changed, see D-52)*
 
 **Chosen**
 - Run one `llama-server --models-preset config/models.ini --host 127.0.0.1 --models-max 2`, started by core on demand.
@@ -214,7 +214,7 @@ Status values:
 - https://github.com/snakers4/silero-vad
 - `~/prowl/prowl/voice/stt.py`
 
-## D-07 TTS: Kokoro-82M via kokoro-onnx, AVSpeechSynthesizer fallback *(pending-measurement)*
+## D-07 TTS: Kokoro-82M via kokoro-onnx, AVSpeechSynthesizer fallback *(settled in D-30; the fallback became `say`, see D-52)*
 
 **Default:** Kokoro-82M via kokoro-onnx.
 - Kokoro-82M is Apache-2.0 and has 54 voices. kokoro-onnx is MIT and supports Python < 3.14.
@@ -280,7 +280,7 @@ Status values:
 - https://developer.apple.com/forums/thread/826308
 - Forum threads 818901, 810314, 811718
 
-## D-10 Hotkeys: listen-only CGEventTap *(approved 2026-12-20)*
+## D-10 Hotkeys: listen-only CGEventTap *(approved 2026-12-20; the voice key is ⌘F4 since 2026-12-21)*
 
 **Mechanism**
 - A listen-only `CGEventTap` handles both ⌘F5 and double-tap ⌘. It needs **Input Monitoring** (`CGRequestListenEventAccess`).
@@ -350,7 +350,7 @@ Status values:
 - https://pypi.org/pypi/mcp/json
 - https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool.md
 
-## D-13 Browser: Playwright in-process, own profile, screencast live view *(approved 2026-12-20)*
+## D-13 Browser: Playwright in-process, own profile, screencast live view *(approved 2026-12-20; takeover uses the real window, D-36)*
 
 **Launch:** Playwright 1.66.1 (Apache-2.0), `launch_persistent_context("~/.timmy/browser", channel="chromium")`. Chromium is about 281 MB, stored via `PLAYWRIGHT_BROWSERS_PATH=~/.timmy/ms-playwright`.
 
@@ -424,7 +424,7 @@ Source: `docs/measurements/2026-12-20-PHASE1-REPORT.md`.
 
 On 50 grounding targets: LFM3-VL-2B 100% at 3.9 s; Holo2-4B 96% at 2.1 s; Qwen3.5-4B's own vision 86% at 11 s, with 0/6 on the spreadsheet screen. Qwen text plus LFM3-VL uses 5.3 GB, against 4.3 GB for Qwen with vision. The test pages are clean renders, so this is re-checked on real screenshots in Phase 4.
 
-## D-20 Router off until one reaches 90% *(measured 2026-12-20)*
+## D-20 Router off until one reaches 90% *(measured 2026-12-20; bar met and router switched on 2026-12-21)*
 
 All three small classifiers scored 70–72%. The best still sent 8 "do something" requests to chat. Until a router passes 90% with at most 3 tool→chat errors, every request goes to the tool model, which answered every no-tool case correctly without calling tools. Phase 2 retries with a few-shot prompt.
 
@@ -503,7 +503,7 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - **The app:** Timmy.app will use Apple's SpeechDetector next to SpeechTranscriber (D-06).
 - **Biggest latency cost:** the 700 ms silence wait outweighs everything else on the voice path; it's configurable.
 
-## D-32 Liquid Glass spike: SwiftUI `.glassEffect` in a non-activating panel is fine *(measured 2026-12-21)*
+## D-32 Liquid Glass spike: SwiftUI `.glassEffect` in a non-activating panel is fine *(measured 2026-12-21; shipped with AppKit's version, D-44)*
 - **APIs, from the MacOSX 26.5 SDK swiftinterface / headers (not memory):**
   - SwiftUICore: `glassEffect(_ glass: Glass = .regular, in shape: some Shape)`; `Glass.regular / .clear / .identity`, `.tint(_:)`, `.interactive(_:)`; `GlassEffectContainer`; `glassEffectID(_:in:)`; `glassEffectUnion(id:namespace:)`; `glassEffectTransition(.matchedGeometry / .materialize / .identity)`. All macOS 26.0+.
   - AppKit: `NSGlassEffectView` (contentView, cornerRadius, tintColor, style) and `NSGlassEffectContainerView`, macOS 26.0+.
@@ -612,3 +612,34 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 
 ## D-46 UI tests run beside the user's Timmy *(Phase 8)*
 - `tools/ui_test.sh` starts isolated copies: own socket and log, no hotkeys, bridge, login item or dot, never the keyboard focus. Glass is captured and filmed in windows behind the wallpaper, so nothing appears on screen.
+
+## D-47 Crash recovery *(Phase 9)*
+- A new core picks up the last few turns (up to 30 minutes old) from `~/.timmy/state/session.json`, mode 0600.
+- **It never repeats the request that was running.** Some of its steps may already have happened. It only tells the model what was going on.
+- Model servers left behind by a dead core are stopped by the next one. Before, a killed core left gigabytes in memory.
+- The app says what happened instead of waiting forever. "Clear" in the Chat tab deletes this file too.
+
+## D-48 Commands run in macOS's sandbox *(Phase 9 security review)*
+- **Why:** the review found many commands that did more than the policy thought. Each one is fixed and has a test, but reading shell will never be perfect. So `sandbox-exec` now enforces what the policy believed: read, contained or guard (SECURITY.md).
+- Cost: about 10 ms per command.
+- **Not covered, measured:** AppleScript (Finder answers a sandboxed `osascript` with error -10004), and tools that start a sandbox themselves (`brew`, `swift`, `xcodebuild`).
+- Apple marks `sandbox-exec` as deprecated. No replacement exists for command-line programs.
+
+## D-49 Only Timmy.app may approve Tier 3 *(Phase 9 security review)*
+- Before, any program of the same user could connect to the core and answer "yes". Now the core checks the caller's code signature against the installed app (8 ms). Everyone may still say no.
+- The Allow button also requires that macOS put no sending program's number on the click. Setting that number to 0 doesn't help: macOS stamps it again on delivery (measured).
+- **Cost:** VoiceOver can't press Allow. Kept, because nothing tells its press apart from a program's.
+
+## D-50 Timmy can't change Timmy *(Phase 9 security review)*
+- Its code, app, settings, skills and state are blocked for its own tools, not just asked about. Installing a skill it wrote is now your step, in Finder.
+- App drawers hold instructions only. Code inside them is ignored.
+- The app reads its test switches from the command line only, never from saved settings.
+
+## D-51 JavaScript for Automation is at least Tier 2 *(Phase 9 security review)*
+- An unknown JXA call used to count as read-only. The language can build any call from pieces while it runs. A script that does so is Tier 3.
+
+## D-52 Settings that did nothing are gone *(Phase 9)*
+- Removed from the example config: `runtime.backend`, `modality.speak_only_when_spoken_to`, and the `fallback` keys of speech and voice.
+- What the code does: llama.cpp only; the voice falls back to macOS `say` when Kokoro is missing; up to 3 models at once; the preset file is written to `~/.timmy/run/models.ini`; D-31's SpeechDetector was not needed, the app uses the same energy detector as the command line.
+- `fetch_models.py` gets only the files Timmy uses (5.29 GB). `--all` adds the ones that lost a comparison.
+- `kokoro-onnx`, `soundfile`, `numpy` and `sounddevice` are main dependencies. The app starts the core without groups, so a clean install used to crash.

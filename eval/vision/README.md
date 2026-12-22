@@ -55,7 +55,7 @@ tags, fractions like 0.42 and plain pixels, and it ignores `<think>` blocks.
 ## Running it
 
 ```bash
-cd /Users/skyler/timmy/core
+cd ~/timmy/core
 # 1. redraw the screens (only after editing pages/)
 PLAYWRIGHT_BROWSERS_PATH=$HOME/.timmy/ms-playwright uv run --no-sync python ../eval/vision/render.py
 # 2. prove the parser and scoring work, with fake answers (no model needed)
@@ -67,7 +67,7 @@ uv run --no-sync python ../eval/vision/bench_vision.py --live http://127.0.0.1:8
 From Python, pass your own `chat_fn(model, messages) -> (text, seconds)`:
 
 ```python
-import asyncio, sys; sys.path.insert(0, "/Users/skyler/timmy/eval/vision")
+import asyncio, os, sys; sys.path.insert(0, os.path.expanduser("~/timmy/eval/vision"))
 import bench_vision as bv
 report = asyncio.run(bv.run(my_chat_fn, ["holo2-4b", "lfm3-vl-2b"], "results/run1.json"))
 ```

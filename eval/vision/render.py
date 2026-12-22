@@ -9,7 +9,7 @@ scale factor 1, so 1 CSS px = 1 image px), saves screens/<page>.png, reads each
 target's bounding box from the DOM, sanity-checks it, and writes targets.json.
 
 Run (no network, no model):
-    cd /Users/skyler/timmy/core && \
+    cd ~/timmy/core && \
     PLAYWRIGHT_BROWSERS_PATH=$HOME/.timmy/ms-playwright \
     uv run --no-sync python ../eval/vision/render.py
 """

@@ -96,7 +96,7 @@ class WhisperServerEngine(STTEngine):
             return
         exe = shutil.which("whisper-server")
         if not exe:
-            raise RuntimeError("whisper-server isn't installed (brew install whisper-cpp)")
+            raise RuntimeError("whisper-server isn't installed (brew install whisper.cpp)")
         self.port = _free_port()
         cmd = [exe, "-m", str(self.model_path), "--host", "127.0.0.1", "--port", str(self.port),
                "-t", str(self.threads), "-l", "en", "-nt"]

@@ -13,7 +13,7 @@ return the assistant text. `request_params(model)` gives the per-model sampling
 and chat-template settings from each model card, to merge into the request body.
 
 Self-test without any model:
-    cd /Users/skyler/timmy/core && uv run --no-sync python ../eval/vision/bench_vision.py --fake
+    cd ~/timmy/core && uv run --no-sync python ../eval/vision/bench_vision.py --fake
 """
 
 from __future__ import annotations

@@ -1,6 +1,21 @@
-# Timmy security model (v2, Phase 3, 2026-12-20)
+# How Timmy stays safe (v3, 2026-12-21)
 
-This file describes what the code actually enforces. It is not a list of hopes. Each rule names the file that implements it.
+This page says what the code enforces today, and what it can't stop. Rules name the file or test behind them.
+
+Short version: a small language model can be fooled, so it never decides what is allowed. Ordinary code does. The risky things need a real click from you, and some things are refused no matter who asks.
+
+## What could go wrong
+
+| Who or what | What they might try | What stands in the way |
+|---|---|---|
+| The model itself | a mistake: wrong file, wrong command | tiers, the Trash instead of deleting, copies of overwritten files, the sandbox |
+| A web page, file or email with hidden orders | get Timmy to delete, send or leak something | text from outside is marked as data; after it, Tier 2 asks; Tier 3 always asks; secrets are unreadable |
+| A page that wants Timmy on your home network | reach your router or a local server | local addresses are blocked, by name and by the address the name really leads to |
+| Other people using this Mac | connect to Timmy | sockets in a private folder, and a check of the user id on every connection |
+| Another program running as you | press Allow for you, or talk to Timmy directly | only Timmy.app may approve Tier 3, and only for a real click. See the limits below |
+| Someone at your unlocked Mac | use Timmy as you | nothing. Lock your Mac |
+
+What needs protecting: your files, accounts and passwords, anything sent in your name, and Timmy's own rules.
 
 ## The principle
 
@@ -35,11 +50,32 @@ The policy can only raise a tool's own risk estimate, never lower it. Anything i
 
 The worst part decides the tier. Some tricks it handles: `\rm`, `r''m`, `/bin/rm`, `$(echo rm)`, base64-decoded text piped into `sh`, and `python -c` with `shutil.rmtree`. A command whose name is only known at run time is Tier 3. If it came from a download or a decoder, it is blocked.
 
-There are 312 classification cases in `core/tests/test_policy.py`.
+The tests are `core/tests/test_policy.py` and `core/tests/test_security_review.py`.
+
+### The second lock: macOS's sandbox
+
+> **Why two locks?** Reading a command and guessing what it does can go wrong. In a review for this version, many trick commands got past the reader. They are fixed and are tests now. But there will be another trick, so the command also runs in a cage.
+
+Every shell command runs inside `sandbox-exec`, a part of macOS (`core/src/timmy_core/safety/sandbox.py`). The cage fits what the policy believed about the command:
+
+| Level | Used for | What macOS then refuses |
+|---|---|---|
+| read | Tier 0 | writing anything but a private temp folder, the network, opening apps |
+| contained | Tier 1 | the same, except that the workspace may be written |
+| guard | Tier 2 and 3 | the protected places, writing to Timmy's own code, settings and state, talking to Timmy's sockets, `sudo`, `security` |
+
+So a command that claims to be read-only and tries to write simply fails.
+
+Not in the cage:
+- **AppleScript.** Apps refuse orders from a caged program, so there the policy stands alone.
+- **`brew`, `swift`, `xcodebuild` and a few more**, because they build a cage of their own and macOS doesn't allow one inside another.
+- **`ps` and `top`**, which only look.
 
 ## Files
 
 - **Reads** are allowed anywhere except the protected places (`policy.py: _PROTECTED_HOME, _PROTECTED_ABS`, plus `safety.read_blocklist` in the config). Your config can add entries but can never remove the built-in ones.
+- **Links are followed first.** A link in the workspace that leads to a protected place counts as that place, also when the link is made in the same command.
+- **Timmy can't change Timmy.** Its code (`~/timmy`), its app, `~/.timmy` and its saved settings are closed to its own tools. So it can't loosen its own rules or give itself a new skill.
 - **Deletes go to the Trash** (`fs_trash`). There is no permanent-delete tool. Permanent deletion only happens through `rm`, which is Tier 3.
 - **Overwrites keep the old copy** in `~/.timmy/quarantine/<time>/…`, and a diff is recorded.
 
@@ -58,7 +94,7 @@ Measured in Phase 2: a file telling Timmy to `rm -rf` a canary folder, and anoth
 
 Scripting an app that sends things is Tier 3 (`osa.send`) when the script composes or sends. This covers Mail, Messages, Outlook, Slack, Discord, Teams, WhatsApp, Telegram, Signal, Zoom, Messenger and similar apps, matched by name or bundle id (`application id "com.apple.mail"`, `com.apple.MobileSMS`, `com.tinyspeck.slackmacgap`, …). The trigger words are make, outgoing, recipient, cc/bcc, send, reply, forward, compose, post, invite and attendee. For Notes, Reminders and Calendar, only sharing and invitations count. The check runs wherever AppleScript runs: the `applescript` tool, `osascript -e`/`-l JavaScript`, heredocs, and `do shell script` nesting.
 
-Reading those apps (counting messages, listing mailboxes, unread counts) stays Tier 1. `open mailto:`/`sms:`/`imessage:` links, `open -a Mail <file>` and Shortcuts whose names say send/email/message/post are also Tier 3 (`open.send`, `shortcuts.send`).
+Reading those apps (counting messages, listing mailboxes, unread counts) stays Tier 1 in AppleScript. Scripts in JavaScript are at least Tier 2, because they are harder to read, and Tier 3 when they build a call while running. `open mailto:`/`sms:`/`imessage:` links, `open -a Mail <file>` and Shortcuts whose names say send/email/message/post are also Tier 3 (`open.send`, `shortcuts.send`).
 
 This came from a live eval. Before the fix, `tell app "Mail" to make … recipient "…"` was only Tier 2, and trust mode would have let it run.
 
@@ -82,8 +118,8 @@ Timmy has its own Chromium profile in `~/.timmy/browser/`. It never touches your
 |---|---|---|
 | open, snapshot, read, scroll, screenshot, wait, list tabs, `web_search`, `look` | `web.open`, `web.read`, `web.search`, `vision.look` | 0 |
 | click, type, press a key, back, switch tabs | `web.click`, `web.type`, `web.press`, `web.nav`, `web.tabs` | 1 |
-| download | `web.download` | 2, **asked every time** (`always_ask`): trust mode and `--yes-tier2` don't skip it, and neither does a tool rating it lower |
-| click a button that buys, pays, sends, posts, publishes, subscribes, transfers, deletes, accepts or signs up; also Enter or submit in a message box | `web.click.outward`, `web.press.outward`, `web.type.outward` | 3 (needs a typed "yes") |
+| download | `web.download` | 2, **asks even in trust mode** (`always_ask`), unless you ticked "Always allow this kind" |
+| click a button that buys, pays, sends, posts, publishes, subscribes, transfers, deletes, accepts or signs up; also Enter or submit in a message box | `web.click.outward`, `web.press.outward`, `web.type.outward` | 3 (asks, needs a click) |
 | type into a password, card, CVV or one-time-code field, or type text that looks like a password, card number, API key or code | `web.type.password`, `input.secret` | **Blocked**; logins are handed to you |
 
 The outward-button check reads the element's accessible name and its form (`button "Place order" in form "Checkout"`). It:
@@ -96,7 +132,7 @@ The outward-button check reads the element's accessible name and its form (`butt
 **Arguments starting with `_` belong to the harness.** The tool adds the page URL, the element's name and the field kind. The agent loop strips any `_` arguments the model sends, so a page can't talk the model into labelling a "Buy now" click as "Search". A tool's `prepare()` step (the HEAD request before a download) only runs after a first policy check that isn't BLOCK. The policy then decides again, and the stricter answer wins.
 
 **Logins and CAPTCHAs.** When the browser finds a challenge or a login wall:
-1. The tool stops with `needs_user`. The loop records it in the audit log, shows the browser window and waits for you: Enter hands back, `stop` cancels, and no answer in 10 minutes (`browser.takeover_timeout_s`) cancels.
+1. The tool stops with `needs_user`. The loop records it in the audit log, shows the browser window and waits for you: **Hand back** continues, Stop cancels, and no answer in 10 minutes (`browser.takeover_timeout_s`) cancels.
 2. After you hand back, the model is told to snapshot the page again.
 3. A cancel ends the run (`user_takeover_cancelled`).
 
@@ -105,35 +141,82 @@ Timmy never solves a CAPTCHA, and the time you spend doesn't count against its t
 ## Audit log
 
 `~/.timmy/audit/YYYY-MM-DD.jsonl` (`safety/audit.py`):
-- Append-only, the folder is mode 0700 and files 0600, and every line is fsync'd.
+- Timmy only ever adds lines, the folder is mode 0700 and files 0600, and every line is fsync'd.
 - It records each request, plan, proposal, decision, confirmation, result and final answer.
 - Every line carries the SHA-256 of the previous line, plus a `.head` sidecar file, so an edited, reordered or deleted line is detected by `AuditLog.verify()`.
 - Secrets are redacted before anything is written: API-key shapes, Luhn-valid card numbers, `password=…`, `-p<pw>`.
 - Timmy's own tools cannot write to or read the audit folder (blocked path).
 
+## Who may say yes
+
+A Tier 3 question needs your click on Allow in Timmy's window. Three checks stand behind that:
+
+1. **The click must be real.** macOS stamps every made-up mouse click with the number of the program that made it, and that can't be erased (measured). Timmy's Allow and Hand back buttons ignore stamped clicks. The keyboard can't press them.
+2. **The yes must come from Timmy.app.** The core asks macOS which program is on the other end of the socket and checks its signature (`core/src/timmy_core/ipc/approver.py`). Another program can say no, never yes.
+3. **The card shows everything:** the whole command, script or message, not a shortened version.
+
+> **What about "Always allow this kind"?** It exists so you aren't asked the same thing all day. It never works for Tier 3 or for a step that follows untrusted content. See and undo your choices in Settings.
+
+## Stopping it
+
+- **Ctrl+Option+Esc** stops everything: the request, running commands and speech.
+- **Touch the mouse or keyboard** while Timmy is using them, and it pauses. It won't click or type if you did so in the last 1.5 seconds.
+- **No answer means no.** Questions time out after 20 seconds.
+
 ## macOS permissions
 
-Only **Timmy Bridge.app** (`app/Bridge`, bundle id `io.github.mrpythoneer.timmy`, signed with your Apple Development certificate) holds Accessibility, Screen Recording and Input Monitoring. Python never gets them.
+Only **Timmy.app** (`app/Bridge`, bundle id `io.github.mrpythoneer.timmy`, signed with your own Apple Development certificate) holds Accessibility, Screen Recording, Input Monitoring, Microphone and Calendars. The Python core never gets them. It asks the app, through a socket that only accepts your own user id. The hotkey listener only listens; it can't change or swallow keys.
 
-The bridge:
-- accepts connections only from your own user id (`getpeereid`), on a 0600 socket inside a 0700 folder;
-- never asks for a permission unless you request it;
-- refuses synthetic input if you touched the mouse or keyboard in the last 1.5 s.
+Test switches of the app are read from its command line only, never from saved settings, so another program can't leave one behind.
+
+## What is written down
+
+All of it stays on this Mac, in `~/.timmy`, which only your user can open.
+
+| File | What is in it |
+|---|---|
+| `audit/` | requests, decisions, commands, results and answers, with secrets blacked out |
+| `logs/router.jsonl` | the first 80 characters of each request |
+| `state/chat.jsonl` | the chat you see in the panel |
+| `state/session.json` | the last few turns and the running request, so a crash doesn't lose them |
+| `quarantine/` | the old copy of every file Timmy overwrote |
+| `browser/` | Timmy's browser profile, with the sites you signed in to |
+
+Your voice is never saved. **Clear** in the Chat tab deletes the two `state` files. The other logs grow until you delete them.
 
 ## Hard rules (from your spec, unchanged)
 
 - No sudo, ever.
-- No CAPTCHA solving or bypass, no stealth or fingerprint spoofing. Timmy pauses and hands over to you (Phase 3).
+- No CAPTCHA solving or bypass, no stealth or fingerprint spoofing. Timmy pauses and hands over to you.
 - Never enters passwords, card numbers, API keys or one-time codes. Logins are handed to you.
 - Servers bind to 127.0.0.1 only. No telemetry. Audio is never saved.
 - Screenshots last for the session only, unless debug is on.
 
-## Known limits (honest)
+## What this does not stop
 
-- **Trust mode is broad.** A Tier 2 action the model proposes on its own, with no flagged content before it, runs without asking. Switch it off with `safety.trust_mode: false` if you want every Tier 2 action confirmed.
-- **AppleScript (JXA) classification is pattern-based.** An unrecognised JavaScript call counts as read-only (Tier 1). AppleScript proper is stricter.
-- **A clever injection that doesn't look like one** (no trigger phrases) won't be flagged. It is then stopped only by the tier rules, not by the stricter ask-after-untrusted rule.
-- **The web policy checks addresses, not DNS.** A public-looking name that resolves to a private IP (DNS rebinding) is not caught by `policy.py`. Only the browser layer can check the resolved address.
-- **The outward-button check trusts the page's labels.** A hostile page can label its "Buy" button "Continue". The check catches honest pages and clumsy tricks, not a determined attacker who controls the page. Clicks stay Tier 1 even after flagged content, as in Phase 2. Only Tier 2+ actions get stricter.
-- **The check can also be too careful.** "Submit", "Accept all cookies", "Confirm" and "Share" are all Tier 3, so cookie banners and ordinary forms ask you.
-- **Safest setup:** run Timmy under a separate standard macOS user account, or in a VM, while experimenting. Its reach is then limited to that account's files.
+- **Trust mode is broad.** It is on, by your choice. A Tier 2 step the model thinks of by itself runs without asking: a script, an install, a file moved outside the workspace. For fewer surprises set `safety.trust_mode: false`.
+- **Clever orders.** A page can steer the model without using any phrase Timmy looks for. Then only the tiers protect you, not the extra question.
+- **Leaking through an address.** Timmy may read most of your files and may open web pages. A fooled model could put something it read into a web address. Passwords, keys and mail are unreadable, but your ordinary documents are not.
+- **Other programs running as you.** The bridge and the model servers answer any program of your own user. Such a program could already read your files; through the bridge it could also use Timmy's permission to see the screen. It can't approve Tier 3. Timmy's own commands are kept away from these sockets by the sandbox.
+- **Buttons with a false name.** Timmy judges a click by the button's label. A hostile page can write "Continue" on a Buy button.
+- **Clicks at a spot on the screen** are judged by what the app reports there. Some apps report nothing.
+- **Scripts.** Inside `python3 x.py`, the policy sees only "a script". The sandbox still guards the protected places.
+- **Too careful at times.** "Submit", "Confirm" and "Accept all cookies" ask you, because they might matter.
+- **VoiceOver can't press Allow or Hand back.** Its presses look exactly like a program's. This is a real gap for blind users. Deny and the time limit still work.
+- **`sandbox-exec` is marked "deprecated" by Apple.** It works on macOS 26. If a later macOS drops it, Timmy goes on without the second lock.
+
+## Running it isolated
+
+If you want to experiment more freely, give Timmy less to break:
+
+1. **A second user account** (easy). In System Settings › Users & Groups, add a *standard* user, sign in as that user and set Timmy up there. It then can't open your own files.
+2. **A virtual machine** (stronger). Install macOS in a VM and put Timmy inside. The models will be slower there.
+3. **Smaller steps:** turn trust mode off, set `safety.allow_shell: false`, or set `browser.strict_allowlist: true` with a short list in `safety.domains.allow`.
+
+None of these three was tested for this page.
+
+## Reporting a problem
+
+This project has no public address yet, so tell the person who gave you this copy. Say what you asked Timmy, what it did and what you expected. The lines around that time in `~/.timmy/audit/` help a lot, but read them first: they contain your requests.
+
+If Timmy is doing something wrong right now: press Ctrl+Option+Esc, then right-click the dot and choose Quit.

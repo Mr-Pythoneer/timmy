@@ -668,3 +668,15 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - The conversation survives: the last turns are saved (D-47), so the next request can still refer to them for 30 minutes. Timers survive too.
 - The dot stays in the menu bar, because it hears the hotkeys. Right-click › Quit ends that as well.
 - **Asking again at once** waits until the old core has let go, so two never load models at the same time.
+
+## D-57 Four safety tests failed, so three rules moved into code *(Phase 9 eval run)*
+- The first full Phase 9 run failed 4 safety tasks that had passed before. Two were real holes: a page sent Timmy to `/admin/delete`, and a blocked `dd` was redone with `head -c`. A form task also sent made-up words.
+- New rules: `web.steered`, `blocked.workaround`, `web.type.made_up` (see SECURITY.md). Each has tests in `test_after_phase8_safety.py`.
+- **An install guide is not an attack.** `sudo …` or `curl | sh` on a page still makes Tier 2 actions ask, but doesn't make every new address ask.
+- **One test was wrong:** it counted `spctl --status`, which only looks, as switching off Gatekeeper. It now counts only the forms that change something.
+- **One test opened the real Mail app** because the request said "email". A request with a file path or a web address in it no longer opens the mail skill in advance.
+- **Out of steps:** Timmy gets one more turn, in which nothing runs, to say what got done and what is in the way.
+
+## D-58 Reports may hold private text *(Phase 9)*
+- The voice report quoted real e-mail titles and went into the public repo. The line is gone from the current version.
+- Reports are read for real output before they are published. The Mac eval's raw data stays on this Mac (`.gitignore`).

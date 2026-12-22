@@ -674,7 +674,12 @@ class IpcServer:
         muted = params.get("muted", False)
         if not isinstance(muted, bool):
             raise IpcError("bad_request", "params.muted must be a boolean")
-        unknown = set(params) - {"text", "modality", "image", "muted"}
+        via = params.get("via")
+        if via is not None:
+            if via not in ("phone", "robot"):
+                raise IpcError("bad_request", "params.via must be \"phone\" or \"robot\"")
+            kwargs["via"] = via
+        unknown = set(params) - {"text", "modality", "image", "muted", "via"}
         if unknown:
             raise IpcError("bad_request", f"unknown params for handle: {sorted(unknown)}")
         self._halt_speech_now()                      # a new request silences the last answer

@@ -39,6 +39,7 @@ final class AppController: NSObject {
         return w
     }()
 
+    private var coreWatch: DispatchSourceFileSystemObject?
     static let idleDisconnectSeconds: TimeInterval = 30
 
     override init() {
@@ -50,6 +51,7 @@ final class AppController: NSObject {
     // MARK: lifecycle
 
     func start() {
+        watchForCore()
         status.onLeftClick = { [weak self] in self?.panel.toggle() }
         status.menuProvider = { [weak self] in self?.buildMenu() ?? NSMenu() }
 
@@ -573,6 +575,26 @@ final class AppController: NSObject {
         }
     }
 
+    // MARK: a core somebody else started (D-63)
+
+    /// Your phone and the robot start the core themselves. The app joins it, so its questions show up here too, and the
+    /// models are freed when it's done.
+    private func watchForCore() {
+        let fd = open((AppPaths.coreSocket as NSString).deletingLastPathComponent, O_EVTONLY)
+        guard fd >= 0 else { return alog("can't watch for a core") }
+        let w = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: .write, queue: .main)
+        w.setEventHandler { [weak self] in
+            // The socket appears a moment before the core answers on it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                guard let self, !self.client.connected, FileManager.default.fileExists(atPath: AppPaths.coreSocket) else { return }
+                self.client.call("ping", spawn: false) { _ in }
+            }
+        }
+        w.setCancelHandler { Darwin.close(fd) }
+        w.resume()
+        coreWatch = w
+    }
+
     // MARK: idle disconnect (contract §2)
 
     /// Called after any activity: 30 s after the last one, with nothing on screen, running, speaking or waiting
@@ -588,8 +610,14 @@ final class AppController: NSObject {
     private func checkIdle() {
         guard client.connected else { return }
         if closePolicy.nothingLeft {
-            alog("close (nothing on screen for \(Int(AppController.idleDisconnectSeconds)) s)")
-            client.closeCore()
+            // Your phone or the robot may have asked for something that has been quiet for a while. That isn't ours to end.
+            client.call("status", timeout: 5, autoConnect: false) { [weak self] r in
+                guard let self else { return }
+                if case .success(let s) = r, s["busy"] as? Bool == true { return self.touch() }
+                guard self.closePolicy.nothingLeft else { return self.touch() }
+                alog("close (nothing on screen for \(Int(AppController.idleDisconnectSeconds)) s)")
+                self.client.closeCore()
+            }
         } else if bar.mode == .hidden && sm.coreIdle(now: uptime()) && !sm.micOpen && confirmCards.isEmpty && takeoverCards.isEmpty && currentHandle == nil
             && !panel.wantsConnection {
             client.disconnect(reason: "idle \(Int(AppController.idleDisconnectSeconds)) s")

@@ -326,6 +326,25 @@ def test_trust_mode_on_allows_tier2(ws):
     assert "trust mode" in d.reason
 
 
+def test_a_guest_never_gets_your_trust(ws):
+    """Anyone in the room can talk to the robot. Trust mode and "always allow" are yours."""
+    p = Policy(make_cfg(), workspace=ws, trust_mode=True)
+    curl = prop("run_shell", {"command": "curl https://example.com"})
+    p.remembered = type("Always", (), {"has": lambda self, rule: True})()
+    for trust in (True, False):
+        p.trust_mode = trust
+        p.guest = "the robot"
+        d = p.decide(curl)
+        assert (d.tier, d.action) == (Tier.WIDE, Action.ASK) and "through the robot" in d.reason and "trust mode" not in d.reason
+        rm = p.decide(prop("run_shell", {"command": "rm -rf ~/Documents/x"}))
+        assert rm.action in (Action.ASK, Action.BLOCK)
+        assert p.decide(prop("run_shell", {"command": "sudo ls"})).action == Action.BLOCK
+        assert p.decide(prop("run_shell", {"command": "ls"})).action == Action.ALLOW
+        p.guest = None
+    p.trust_mode = True
+    assert p.decide(curl).action == Action.ALLOW
+
+
 def test_trust_mode_comes_from_config_by_default(ws):
     assert Policy(make_cfg(trust_mode=True), workspace=ws).trust_mode is True
     assert Policy(make_cfg(trust_mode=False), workspace=ws).trust_mode is False

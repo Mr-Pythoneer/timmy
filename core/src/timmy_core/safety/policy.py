@@ -1360,6 +1360,7 @@ class Policy:
         sc = data.get("safety") or {}
         self.safety = sc
         self.trust_mode = bool(sc.get("trust_mode", False)) if trust_mode is None else bool(trust_mode)
+        self.guest: str | None = None      # who passed on the running request, if it may not have come from you
         self.allow_shell = bool(sc.get("allow_shell", True))
         ws = workspace if workspace is not None else expand((data.get("paths") or {}).get("workspace", "~/timmy-workspace"))
         self.workspace = Path(os.path.normpath(str(Path(ws).expanduser().absolute())))
@@ -1590,6 +1591,12 @@ class Policy:
 
     def decide(self, p: Proposal) -> Decision:
         d = self._decide(p)
+        if self.guest and d.action == Action.ALLOW and d.tier >= Tier.WIDE:
+            # Anyone in the room can talk to the robot, so your trust mode isn't theirs. "Always allow" answers aren't either.
+            return Decision(d.tier, Action.ASK, f"{d.reason.removesuffix(' (allowed by trust mode)')}; someone asked for it "
+                            f"through {self.guest}", d.rule)
+        if self.guest and d.action == Action.ASK:
+            return dataclasses.replace(d, reason=f"{d.reason}; someone asked for it through {self.guest}")
         if d.action == Action.ALLOW:
             where = self._unasked_address(p) if p.steered else None
             if where:

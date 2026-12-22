@@ -13,7 +13,7 @@ Run every command from the repo folder, `~/timmy`, unless a step says otherwise.
 - **About 6 GB of disk for the models.** The browser adds about 0.6 GB (379 MB for Chromium and 210 MB for its headless twin on the test Mac).
 - **An Apple ID**, to get a free signing certificate.
 
-Memory: Timmy lets its models use up to 8 GB and keeps 1.5 GB free for everything else (`resources` in `config/timmy.example.yaml`). All three models together measured 6.7 GB ([PHASE1-REPORT](docs/measurements/2026-12-20-PHASE1-REPORT.md)). Macs with less than 24 GB were not tested.
+Memory: Timmy lets its models use up to 8 GB and keeps 1.5 GB free for everything else (`resources` in `config/timmy.example.yaml`). All three models and the voice together measured 5.7 GB ([soak-full](docs/measurements/2026-12-22-soak-full.json)). Macs with less than 24 GB were not tested.
 
 ## 2. Tools
 

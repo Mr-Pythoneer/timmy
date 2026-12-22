@@ -115,9 +115,24 @@ def _show(v: Decimal) -> tuple[str, bool]:
     return (s.rstrip("0").rstrip(".") if "." in s else s), r != v
 
 
+# seconds in each. Months and years are left out: they don't have one length.
+_UNITS = {"second": 1, "minute": 60, "hour": 3600, "day": 86400, "week": 604800}
+_HOW_MANY = re.compile(rf"how\s+many\s+({'|'.join(_UNITS)})s?\s+(?:are\s+)?(?:there\s+)?(?:are\s+)?in\s+(a|an|one|{_NUM})\s+"
+                       rf"({'|'.join(_UNITS)})s?\s*[?.!]*", re.I)
+
+
+def _time_units(text: str) -> str | None:
+    """"how many seconds are in a week": the chat model said 1,728,000."""
+    m = _HOW_MANY.fullmatch(re.sub(r"^(?:hey\s+)?timmy\s*,?\s+", "", text.strip(), flags=re.I))
+    if not m:
+        return None
+    small, n, big = m.group(1).lower(), m.group(2).lower(), m.group(3).lower()
+    return f"({n if n[0].isdigit() else 1}*{_UNITS[big]})/{_UNITS[small]}"
+
+
 def quick_math(text: str) -> str | None:
     """The answer to a request that is only arithmetic, else None."""
-    e = _expression(text or "")
+    e = _time_units(text or "") or _expression(text or "")
     toks = _tokens(e) if e else None
     if not toks:
         return None

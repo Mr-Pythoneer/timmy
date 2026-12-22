@@ -65,6 +65,7 @@ class ModelManager:
         self._sizes_path = cfg.state_dir / "model_sizes.json"
         self._sizes: dict[str, int] = json.loads(self._sizes_path.read_text()) if self._sizes_path.exists() else {}
         self._idle_task: asyncio.Task | None = None
+        self._roles_of: dict[str, str] = {}
         self._empty_since: float | None = None
         self.events: list[dict[str, Any]] = []   # what happened and why (shown in the panel later)
 
@@ -116,6 +117,9 @@ class ModelManager:
             self.loaded[model] = Loaded(model, {role}, self._clock())
             self._log("load", model=model, role=role, seconds=round(took, 2), estimate=self.estimate(model))
             self._empty_since = None
+            self._roles_of[model] = role
+            if self._idle_task is None or self._idle_task.done():      # nothing to watch before the first model
+                self.start_idle_loop()
             return model
 
     async def _make_room(self, model: str) -> None:
@@ -261,6 +265,8 @@ class _Use:
         self.mgr, self.model = mgr, model
 
     async def __aenter__(self):
+        if self.model not in self.mgr.loaded:       # unloaded while a task waited for the user (a login, a question)
+            await self.mgr.ensure_model(self.model, self.mgr._roles_of.get(self.model, "tool"))
         self.mgr.loaded[self.model].busy += 1
         return self.model
 

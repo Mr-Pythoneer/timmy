@@ -1,6 +1,7 @@
 """ModelManager rules, tested with a fake backend (no real models, runs in < 1 s)."""
 from __future__ import annotations
 
+import asyncio
 import pytest
 
 from timmy_core.config import load_config
@@ -174,3 +175,28 @@ async def test_waits_for_memory_to_come_back_after_an_unload(tmp_path):
     mgr._available = avail
     assert await mgr.ensure("tool") == "qwen3.5-4b"
     assert "qwen3.5-0.8b" not in mgr.loaded and state["reads"] >= 4
+
+
+async def test_the_idle_timer_really_runs(tmp_path):
+    """It was never started: reap_idle was tested, but nothing called it (found by soak-live, 2026-12-22)."""
+    mgr, be, clock = make(tmp_path, {"qwen3.5-4b": 4 * GB, "qwen3.5-0.8b": 1 * GB})
+    assert mgr._idle_task is None
+    await mgr.ensure("tool")
+    assert mgr._idle_task is not None and not mgr._idle_task.done()
+    task = mgr._idle_task
+    await mgr.ensure("chat")
+    assert mgr._idle_task is task
+    await mgr.shutdown()
+    await asyncio.sleep(0)
+    assert task.cancelled() or task.done()
+
+
+async def test_a_model_unloaded_during_a_long_wait_comes_back(tmp_path):
+    mgr, be, clock = make(tmp_path, {"qwen3.5-4b": 4 * GB, "qwen3.5-0.8b": 1 * GB})
+    m = await mgr.ensure("chat")
+    clock.t = 3600
+    await mgr.reap_idle()
+    assert m not in mgr.loaded
+    async with mgr.use(m):
+        assert mgr.loaded[m].busy == 1 and mgr.loaded[m].roles == {"chat"}
+    await mgr.shutdown()

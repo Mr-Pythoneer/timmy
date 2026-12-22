@@ -315,7 +315,7 @@ async def live(minutes: float) -> int:
         await asyncio.sleep(3)
         res["orphans_after_restart"] = [p for p in kids if psutil.pid_exists(p)]
         s = time.time()
-        r = await box["c"].handle("what's 12 times 12?")
+        r = await box["c"].handle("How many files are in my workspace?")
         res["first_answer_after_crash"] = {"s": round(time.time() - s, 1), "a": str(r.get("text"))[:120]}
         box["phase"] = "waiting for unload"
         s = time.time()

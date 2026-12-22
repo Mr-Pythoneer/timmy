@@ -3,6 +3,7 @@
 #   scripts/bench.sh quick            code tests only, no model: about 2 minutes
 #   scripts/bench.sh evals [tag]      the model suites and the gate: about 45 minutes with the GPU busy
 #   scripts/bench.sh all [tag]        both
+#   scripts/bench.sh soak             leaks, the browser, the idle app, then 15 minutes with the real models
 # Nothing opens on screen, nothing is played, and the installed Timmy keeps running.
 cd "$(dirname "$0")/.." || exit 1
 ROOT=$PWD; MODE=${1:-quick}; TAG=${2:-$(date +%H%M)}; LOG=$(mktemp -d /tmp/timmy-bench.XXXXXX); FAIL=0
@@ -49,7 +50,11 @@ case $MODE in
     quick) quick ;;
     evals) evals ;;
     all) quick; evals ;;
-    *) sed -n 2,6p "$0"; exit 2 ;;
+    soak) cd core || exit 1
+          uv run python ../eval/soak/soak.py idle || FAIL=1
+          uv run python ../eval/soak/soak.py code & c=$!; uv run --group browser python ../eval/soak/soak.py browser || FAIL=1; wait $c || FAIL=1
+          uv run python ../eval/soak/soak.py live || FAIL=1 ;;
+    *) sed -n 2,7p "$0"; exit 2 ;;
 esac
 echo "logs: $LOG"
 [ $FAIL = 0 ] && echo "ALL GREEN" || echo "NOT GREEN"

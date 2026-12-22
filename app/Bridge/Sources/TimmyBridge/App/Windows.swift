@@ -79,6 +79,9 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
     private let launchBox = NSButton(checkboxWithTitle: "Start Timmy when I log in", target: nil, action: nil)
     private let launchStatus = makeLabel("", size: 11, color: .secondaryLabelColor, wraps: false)
     private let hotkeyText = makeLabel("", size: 12)
+    private let partsText = makeLabel("", size: 12)
+    private let restart = NSButton(title: "Restart Timmy to use it", target: nil, action: nil)
+    private var before: [String: Bool]?              // the two permissions that need a restart, when the window opened
     var onDone: (() -> Void)?
 
     static let rows: [(key: String, name: String, why: String, pane: String)] = [
@@ -125,6 +128,16 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
                              + "Screen Recording and Input Monitoring take effect after Timmy restarts.", size: 11, color: .secondaryLabelColor)
         note.preferredMaxLayoutWidth = 500
         views.append(note)
+        restart.target = self
+        restart.action = #selector(restartNow)
+        restart.bezelStyle = .push
+        restart.controlSize = .small
+        restart.isHidden = true
+        views.append(restart)
+
+        views.append(sectionTitle("Parts"))
+        partsText.preferredMaxLayoutWidth = 500
+        views.append(partsText)
 
         views.append(sectionTitle("Hotkeys"))
         hotkeyText.preferredMaxLayoutWidth = 500
@@ -140,7 +153,7 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
         done.keyEquivalent = "\r"
         let spacer = NSView()
         let doneRow = hstack([spacer, done])
-        doneRow.widthAnchor.constraint(equalToConstant: 512).isActive = true
+        doneRow.widthAnchor.constraint(equalToConstant: 488).isActive = true
         views.append(doneRow)
 
         let stack = vstack(views, spacing: 10)
@@ -158,6 +171,7 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
     }
 
     func show() {
+        before = nil
         refresh()
         window.layoutIfNeeded()
         window.setContentSize(window.contentView?.fittingSize ?? NSSize(width: 560, height: 620))
@@ -188,6 +202,15 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
             l.stringValue = (ok == true ? "✓ " : ok == false ? "✕ " : "") + text
             l.textColor = ok == true ? .systemGreen : ok == false ? .systemOrange : .secondaryLabelColor
         }
+        let now = ["input": Permissions.inputMonitoring, "screen": Permissions.screenRecording]
+        if before == nil { before = now }
+        let hide = !now.contains { $0.value && before?[$0.key] == false }
+        let parts = SetupParts.text(SetupParts.check(coreDir: settings.coreDir))
+        if restart.isHidden != hide || partsText.stringValue != parts {
+            restart.isHidden = hide
+            partsText.stringValue = parts
+            if window.isVisible, let v = window.contentView { window.setContentSize(v.fittingSize) }
+        }
         let c = hotkeys()
         let text: String
         switch c.text {
@@ -209,6 +232,16 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
         settings.launchAtLogin = launchBox.state == .on
         if let err = LoginItem.set(settings.launchAtLogin) { alog("launch at login: \(err)") }
         refresh()
+    }
+
+    /// macOS gives Screen Recording and Input Monitoring only to a freshly started program.
+    @objc private func restartNow() {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "while kill -0 \(getpid()) 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open -g \"$0\"", Bundle.main.bundlePath]
+        do { try p.run() } catch { alog("restart: \(error)"); return }
+        settings.onboardingDone = true
+        NSApp.terminate(nil)
     }
 
     @objc private func finish() {

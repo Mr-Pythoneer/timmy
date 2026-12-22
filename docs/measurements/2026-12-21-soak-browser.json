@@ -1,0 +1,281 @@
+{
+ "cycles": 25,
+ "pass": true,
+ "rows": [
+  {
+   "i": 0,
+   "open_mb": 193.2,
+   "mem_mb": 53.2,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.25,
+   "by": {
+    "python3.13": 53
+   }
+  },
+  {
+   "i": 1,
+   "open_mb": 193.2,
+   "mem_mb": 53.2,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.28,
+   "by": {
+    "python3.13": 53
+   }
+  },
+  {
+   "i": 2,
+   "open_mb": 193.9,
+   "mem_mb": 53.5,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.31,
+   "by": {
+    "python3.13": 53
+   }
+  },
+  {
+   "i": 3,
+   "open_mb": 193.7,
+   "mem_mb": 53.5,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.34,
+   "by": {
+    "python3.13": 54
+   }
+  },
+  {
+   "i": 4,
+   "open_mb": 194.1,
+   "mem_mb": 53.5,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.36,
+   "by": {
+    "python3.13": 54
+   }
+  },
+  {
+   "i": 5,
+   "open_mb": 193.7,
+   "mem_mb": 53.5,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.39,
+   "by": {
+    "python3.13": 54
+   }
+  },
+  {
+   "i": 6,
+   "open_mb": 193.9,
+   "mem_mb": 53.8,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.42,
+   "by": {
+    "python3.13": 54
+   }
+  },
+  {
+   "i": 7,
+   "open_mb": 194.3,
+   "mem_mb": 54.1,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.45,
+   "by": {
+    "python3.13": 54
+   }
+  },
+  {
+   "i": 8,
+   "open_mb": 194.5,
+   "mem_mb": 54.4,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.48,
+   "by": {
+    "python3.13": 54
+   }
+  },
+  {
+   "i": 9,
+   "open_mb": 195.4,
+   "mem_mb": 54.8,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.51,
+   "by": {
+    "python3.13": 55
+   }
+  },
+  {
+   "i": 10,
+   "open_mb": 195.0,
+   "mem_mb": 55.2,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.54,
+   "by": {
+    "python3.13": 55
+   }
+  },
+  {
+   "i": 11,
+   "open_mb": 195.9,
+   "mem_mb": 55.5,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.56,
+   "by": {
+    "python3.13": 55
+   }
+  },
+  {
+   "i": 12,
+   "open_mb": 196.2,
+   "mem_mb": 55.7,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.59,
+   "by": {
+    "python3.13": 56
+   }
+  },
+  {
+   "i": 13,
+   "open_mb": 196.0,
+   "mem_mb": 55.7,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.62,
+   "by": {
+    "python3.13": 56
+   }
+  },
+  {
+   "i": 14,
+   "open_mb": 196.1,
+   "mem_mb": 55.7,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.65,
+   "by": {
+    "python3.13": 56
+   }
+  },
+  {
+   "i": 15,
+   "open_mb": 195.7,
+   "mem_mb": 55.7,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.68,
+   "by": {
+    "python3.13": 56
+   }
+  },
+  {
+   "i": 16,
+   "open_mb": 197.1,
+   "mem_mb": 55.7,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.71,
+   "by": {
+    "python3.13": 56
+   }
+  },
+  {
+   "i": 17,
+   "open_mb": 197.2,
+   "mem_mb": 55.7,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.75,
+   "by": {
+    "python3.13": 56
+   }
+  },
+  {
+   "i": 18,
+   "open_mb": 196.2,
+   "mem_mb": 55.7,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.79,
+   "by": {
+    "python3.13": 56
+   }
+  },
+  {
+   "i": 19,
+   "open_mb": 196.3,
+   "mem_mb": 55.7,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.82,
+   "by": {
+    "python3.13": 56
+   }
+  },
+  {
+   "i": 20,
+   "open_mb": 196.1,
+   "mem_mb": 55.7,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.85,
+   "by": {
+    "python3.13": 56
+   }
+  },
+  {
+   "i": 21,
+   "open_mb": 195.9,
+   "mem_mb": 55.7,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.88,
+   "by": {
+    "python3.13": 56
+   }
+  },
+  {
+   "i": 22,
+   "open_mb": 195.9,
+   "mem_mb": 55.7,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.91,
+   "by": {
+    "python3.13": 56
+   }
+  },
+  {
+   "i": 23,
+   "open_mb": 196.3,
+   "mem_mb": 55.8,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.93,
+   "by": {
+    "python3.13": 56
+   }
+  },
+  {
+   "i": 24,
+   "open_mb": 196.2,
+   "mem_mb": 56.0,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.96,
+   "by": {
+    "python3.13": 56
+   }
+  }
+ ]
+}

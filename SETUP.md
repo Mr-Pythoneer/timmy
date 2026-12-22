@@ -130,7 +130,7 @@ Useful variations:
 - `app/Bridge/install.sh --no-build` installs what you built before.
 - `app/Bridge/install.sh --no-open` installs without starting it.
 
-A welcome window opens the first time. It lists the permissions, the hotkeys and the "Start Timmy when I log in" box, which is on by default.
+A welcome window opens the first time. It lists the permissions, the parts from steps 2 to 6 (with a ✕ and the step number if one is missing), the hotkeys and the "Start Timmy when I log in" box, which is on by default.
 
 ## 9. Permissions
 
@@ -145,7 +145,7 @@ Open them from the welcome window, or in System Settings › Privacy & Security.
 | Calendars | reads your events when you ask | first calendar question | no calendar answers |
 | Automation | runs AppleScript in one app, such as Reminders | once for each app | that app can't be scripted |
 
-- Screen Recording and Input Monitoring start to work only after you quit and reopen Timmy.
+- Screen Recording and Input Monitoring start to work only in a freshly started Timmy. The welcome window shows a **Restart Timmy** button when you have turned one on.
 - macOS shows each question once. If you said no, change it in System Settings.
 - macOS may ask about Screen Recording again from time to time.
 - If a permission is on but Timmy says it isn't, remove Timmy from the list with −, then add it again.

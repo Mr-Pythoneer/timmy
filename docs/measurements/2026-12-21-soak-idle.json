@@ -1,0 +1,10 @@
+{
+ "seconds": 60.0,
+ "mem_mb": 20.5,
+ "by": {
+  "Timmy": 21
+ },
+ "cpu_percent": 0.0,
+ "running_for_min": 61,
+ "budget": "under 300 MB and 1% CPU"
+}

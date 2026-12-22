@@ -386,6 +386,9 @@ class Catalog:
         return hits[:k]
 
 
+GENERATED = "app-drawers"
+
+
 def discover(dirs: Iterable[tuple[Path, bool]], *, strict: bool = False) -> Catalog:
     """Load every ``<dir>/*/SKILL.md``. ``dirs`` is ``[(path, builtin), …]``, earlier dirs win clashes."""
     skills: list[Skill] = []
@@ -403,6 +406,10 @@ def discover(dirs: Iterable[tuple[Path, bool]], *, strict: bool = False) -> Cata
             except SkillError as e:
                 warnings.append(f"{md}: skipped: {e}")
                 continue
+            if root.name == GENERATED and (s.python_tools or s.mcp is not None):
+                # generated from app metadata: instructions only. Code here was put there by something else.
+                warnings.append(f"{md}: its code was ignored; app drawers hold instructions only")
+                s.python_tools, s.mcp = [], None
             warnings.extend(f"{md}: {w}" for w in s.warnings)
             skills.append(s)
     return Catalog(skills, warnings)

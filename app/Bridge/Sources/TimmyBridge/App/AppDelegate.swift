@@ -10,13 +10,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// own. Only an explicit `-idleQuitSeconds N` (testing) brings back the old
     /// bridge behaviour of quitting after N s with no bridge client.
     private var idleQuitSeconds: TimeInterval? {
-        let v = UserDefaults.standard.double(forKey: "idleQuitSeconds")
+        let v = LaunchArgs.double("idleQuitSeconds")
         return v > 0 ? v : nil
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if DebugFlags.isolated {
-            let path = UserDefaults.standard.string(forKey: "debugLog") ?? NSTemporaryDirectory() + "timmy-test.log"
+            let path = LaunchArgs.string("debugLog") ?? NSTemporaryDirectory() + "timmy-test.log"
             Log.shared.open(path: path)
             appLogger.open(path: path)
             alog("isolated test copy pid=\(getpid())")

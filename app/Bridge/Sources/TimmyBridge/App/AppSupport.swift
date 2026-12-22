@@ -2,20 +2,29 @@ import AppKit
 import TimmyLogic
 import ServiceManagement
 
+/// Test and debug switches (`-debugAsk …`, `-coreSocket …`). They are read from this launch's own command line only,
+/// never from saved settings: otherwise any program could `defaults write` one and Timmy would obey it from then on.
+enum LaunchArgs {
+    private static let args = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+    static func string(_ key: String) -> String? { args[key] as? String ?? (args[key] as? NSNumber)?.stringValue }
+    static func bool(_ key: String) -> Bool { (string(key) as NSString?)?.boolValue ?? false }
+    static func double(_ key: String) -> Double { (string(key) as NSString?)?.doubleValue ?? 0 }
+}
+
 /// Paths the menu-bar side uses (the bridge's own paths stay in `Paths`).
 enum AppPaths {
     static let appLog = Paths.logs + "/app.log"
     static let coreLog = Paths.logs + "/core.log"
     /// `-coreSocket <path>` (testing: a fake core) overrides ~/.timmy/run/core.sock.
     static let coreSocket: String = {
-        if let p = UserDefaults.standard.string(forKey: "coreSocket"), !p.isEmpty { return Paths.expand(p) }
+        if let p = LaunchArgs.string("coreSocket"), !p.isEmpty { return Paths.expand(p) }
         return Paths.run + "/core.sock"
     }()
     static var coreSocketOverridden: Bool { coreSocket != Paths.run + "/core.sock" }
     /// `-chatHistory <path>` overrides it; with a `-coreSocket` override (a fake core) the
     /// history goes next to that socket, so test runs never touch the real conversation.
     static let chatHistory: String = {
-        if let p = UserDefaults.standard.string(forKey: "chatHistory"), !p.isEmpty { return Paths.expand(p) }
+        if let p = LaunchArgs.string("chatHistory"), !p.isEmpty { return Paths.expand(p) }
         if coreSocketOverridden { return (coreSocket as NSString).deletingLastPathComponent + "/chat.jsonl" }
         return Paths.timmy + "/state/chat.jsonl"
     }()
@@ -60,7 +69,7 @@ final class AppSettings {
 
     /// Extra args for `timmy-core serve` (testing only, e.g. "--dry-run").
     var coreServeArgs: [String] {
-        (d.string(forKey: "coreServeArgs") ?? "").split(separator: " ").map(String.init)
+        (LaunchArgs.string("coreServeArgs") ?? "").split(separator: " ").map(String.init)
     }
 
     /// Hotkey overrides from Settings (win over ~/.timmy/config.yaml).
@@ -77,10 +86,10 @@ final class AppSettings {
     }
 
     // Debug / test switches (pass as launch arguments, e.g. `--args -voiceDryRun YES`).
-    var voiceDryRun: Bool { d.bool(forKey: "voiceDryRun") }
-    var debugDotState: String? { d.string(forKey: "debugDotState") }
-    var debugShow: String? { d.string(forKey: "debugShow") }
-    var debugMenu: Bool { d.bool(forKey: "debugMenu") }
+    var voiceDryRun: Bool { LaunchArgs.bool("voiceDryRun") }
+    var debugDotState: String? { LaunchArgs.string("debugDotState") }
+    var debugShow: String? { LaunchArgs.string("debugShow") }
+    var debugMenu: Bool { LaunchArgs.bool("debugMenu") }
 
     /// `defaults read -g com.apple.keyboard.fnState`: 1 = F1-F12 are standard function keys.
     static var fnKeysAreStandard: Bool? {
@@ -224,10 +233,12 @@ final class HumanOnlyButton: NSButton {
         onRejected?("keyboard or programmatic press")
     }
 
-    /// kCGEventSourceStateHIDSystemState == 1: the event came from real hardware.
+    /// The event came from real hardware: source state 1 (HID system state) and no sending process. A program can
+    /// claim state 1 for a click it makes up, but macOS stamps its process id on it (measured: a real mouse has 0).
     static func isHardware(_ event: NSEvent) -> Bool {
-        let state = event.cgEvent?.getIntegerValueField(.eventSourceStateID) ?? -1
-        return state == Int64(CGEventSourceStateID.hidSystemState.rawValue)
+        guard let e = event.cgEvent else { return false }
+        return e.getIntegerValueField(.eventSourceStateID) == Int64(CGEventSourceStateID.hidSystemState.rawValue)
+            && e.getIntegerValueField(.eventSourceUnixProcessID) == 0
     }
 
     override func accessibilityPerformPress() -> Bool {

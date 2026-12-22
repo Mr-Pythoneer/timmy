@@ -500,7 +500,7 @@ final class ChatTab: NSObject, NSTextFieldDelegate {
 
     /// `-debugInput YES`: log the field's length (never its text).
     func controlTextDidChange(_ obj: Notification) {
-        if UserDefaults.standard.bool(forKey: "debugInput") { alog("debug: chat field has \(field.stringValue.count) chars") }
+        if LaunchArgs.bool("debugInput") { alog("debug: chat field has \(field.stringValue.count) chars") }
     }
 }
 

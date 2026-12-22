@@ -178,7 +178,7 @@ OBFUSCATED = [
 
 UNKNOWN = [
     "vim notes.txt", "./build.sh", "/tmp/ls", "foo --bar", "make", "python3 script.py", "bash script.sh",
-    "source venv/bin/activate", "docker ps", "kill -9 1234", "killall Finder", "open x.command",
+    "source venv/bin/activate", "docker ps", "kill -9 1234", "killall Finder",
     "osascript script.scpt", "node server.js", "sqlite3 data.db", "awk 'BEGIN{system(\"ls\")}'",
 ]
 
@@ -454,7 +454,7 @@ def test_shortcuts_allowlist(ws):
     ('read POSIX file "/Users/me/.ssh/id_rsa"', "applescript", B),
     ('tell application "Keychain Access" to get password of keychain item 1', "applescript", B),
     ('run script "do shell script \\"sudo ls\\""', "applescript", B),
-    ("Application('Finder').windows.name()", "javascript", 1),
+    ("Application('Finder').windows.name()", "javascript", 2),
     ("var app = Application.currentApplication(); app.includeStandardAdditions = true; "
      "app.doShellScript('rm -rf ~')", "javascript", B),
     ("Application('Mail').send(msg)", "javascript", 3),

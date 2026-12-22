@@ -188,6 +188,9 @@ final class ConfirmCard: Card {
         scroll.widthAnchor.constraint(equalToConstant: w).isActive = true
         scroll.heightAnchor.constraint(equalToConstant: min(220, ceil(used) + 4)).isActive = true
         addRow(scroll)
+        if used > 220 {
+            addRow(makeLabel("This is long. Scroll to read all of it before you decide.", size: 11, weight: .medium, color: Look.warning))
+        }
     }
 
     private func tick() {

@@ -7,6 +7,7 @@ import re
 import signal
 from pathlib import Path
 
+from ..safety import sandbox
 from .base import Tier, Tool, ToolContext, ToolResult, params, short
 
 MAX_TIMEOUT_S = 300.0
@@ -78,14 +79,6 @@ async def run_process(argv: list[str], *, cwd: Path, env: dict[str, str], timeou
                     cut += extra
                     del tail[:extra]
 
-    if stdin_data is not None and proc.stdin is not None:
-        try:
-            proc.stdin.write(stdin_data)
-            await proc.stdin.drain()
-        except (BrokenPipeError, ConnectionResetError):
-            pass
-        proc.stdin.close()
-
     async def exited() -> None:
         # proc.wait() also waits for the pipes to close, which a background child can
         # hold open forever; returncode is set as soon as the main process exits.
@@ -95,6 +88,13 @@ async def run_process(argv: list[str], *, cwd: Path, env: dict[str, str], timeou
     read_task = asyncio.create_task(reader())
     timed_out = False
     try:
+        if stdin_data is not None and proc.stdin is not None:
+            try:
+                proc.stdin.write(stdin_data)
+                await proc.stdin.drain()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            proc.stdin.close()
         await asyncio.wait_for(exited(), timeout=timeout_s)
         # The main process is done; give leftover background children a moment to
         # close the pipe, then take the rest of the group down.
@@ -114,10 +114,18 @@ async def run_process(argv: list[str], *, cwd: Path, env: dict[str, str], timeou
             await asyncio.wait_for(exited(), timeout=2.0)
         except asyncio.TimeoutError:
             pass
+    except BaseException:           # Stop pressed (cancelled) or anything unexpected: nothing keeps running
+        _killpg(proc.pid, signal.SIGKILL)
+        read_task.cancel()
+        raise
     try:
         await asyncio.wait_for(read_task, timeout=2.0)
     except asyncio.TimeoutError:
         read_task.cancel()
+    except BaseException:
+        _killpg(proc.pid, signal.SIGKILL)
+        read_task.cancel()
+        raise
     text = head.decode("utf-8", "replace")
     if cut:
         text += f"\n[… {cut} bytes of output dropped …]\n"
@@ -165,6 +173,17 @@ class RunShell(Tool):
             return Tier.WIDE, "shell.classifier_error", f"classifier error: {e}", False
         return Tier(int(tier)), rule, reason, bool(blocked)
 
+    def sandbox_level(self, args: dict, ctx: ToolContext) -> tuple[str, frozenset[str]]:
+        """How tightly to run it: by what the policy believed about it. Unsure = "contained"."""
+        inspect = getattr(ctx.policy, "inspect_shell", None)
+        if inspect is None:
+            return "guard", frozenset()
+        try:
+            tier, _r, _w, _b, names = inspect(str(args.get("command", "")), resolve_cwd(args.get("cwd"), ctx))
+        except Exception:
+            return "contained", frozenset()
+        return ("read" if tier == 0 else "contained" if tier == 1 else "guard"), names
+
     def tier_hint(self, args: dict, ctx: ToolContext) -> Tier:
         tier, _rule, _reason, blocked = self.classify(args, ctx)
         return Tier.DANGEROUS if blocked else tier
@@ -192,14 +211,17 @@ class RunShell(Tool):
         run = SDEF_GUARD + cmd
         if fo is not None and not asked_to_open_something(fo.request):
             run = 'open() { /usr/bin/open -g "$@" }\n' + run       # apps open in the background (D-39)
-        r = await run_process(["/bin/zsh", "-f", "-c", run], cwd=cwd, env=scrubbed_env(),
-                              timeout_s=timeout)
+        level, names = self.sandbox_level(args, ctx)
+        argv, extra = sandbox.wrap(["/bin/zsh", "-f", "-c", run], level, ctx.policy, names)
+        r = await run_process(argv, cwd=cwd, env=scrubbed_env(extra), timeout_s=timeout)
         out = r["output"].rstrip("\n")
         if r["timed_out"]:
             out += f"\n[killed after {timeout:.0f} s timeout]"
         else:
             out += f"\n[exit {r['exit_code']}]"
         ok = (not r["timed_out"]) and r["exit_code"] == 0
+        if argv[0] == sandbox.SANDBOX_EXEC and (note := sandbox.hint(out, level)):
+            out += "\n" + note
         return ToolResult(ok=ok, output=out.lstrip("\n"), untrusted=True, source="shell",
                           data={"exit_code": r["exit_code"], "timed_out": r["timed_out"],
-                                "cwd": str(cwd), "cut_bytes": r["cut_bytes"]})
+                                "cwd": str(cwd), "cut_bytes": r["cut_bytes"], "sandbox": level})

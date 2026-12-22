@@ -204,6 +204,7 @@ class _Conn:
     send_task: asyncio.Task | None = None
     tasks: set = dataclasses.field(default_factory=set)
     closed: bool = False
+    trusted: bool | None = None         # is it Timmy.app itself? asked once, when it matters
 
 
 @dataclasses.dataclass
@@ -259,6 +260,7 @@ class IpcServer:
         status_extra: Callable[[], dict] | None = None,
         uid_fn: Callable[[socket.socket], int] = peer_uid,
         speaker_factory: Callable[[], Any] | None = None,
+        approver: Callable[[socket.socket], bool] | None = None,
         remembered: Any = None,
     ):
         from .brokers import IpcBroker, IpcTakeoverBroker
@@ -275,6 +277,7 @@ class IpcServer:
         self.started_at = time.monotonic()
         self.last_activity = self.started_at
         self.exit_reason: str | None = None
+        self.approver = approver               # who may say yes to Tier 3 (None: any client; tests, no app installed)
         self.rejected = 0                      # peers refused by the uid check
         self._conns: dict[int, _Conn] = {}
         self._serials = itertools.count(1)
@@ -865,6 +868,16 @@ class IpcServer:
                 out.update(jsonable(self.status_extra()))
         return out
 
+    async def _need_the_app(self, conn: _Conn, what: str) -> None:
+        """Only Timmy.app itself, where a person clicked, may do this (ipc/approver.py)."""
+        if self.approver is None:
+            return
+        if conn.trusted is None:
+            conn.trusted = await asyncio.to_thread(self.approver, conn.writer.get_extra_info("socket"))
+        if not conn.trusted:
+            log.warning("refused: a program that isn't Timmy.app tried to %s", what)
+            raise IpcError("forbidden", f"only a click in Timmy's own window can {what}")
+
     async def _m_confirm_reply(self, conn: _Conn, params: dict) -> dict:
         cid, allow = params.get("confirm_id"), params.get("allow")
         remember = params.get("remember", False)
@@ -874,6 +887,8 @@ class IpcServer:
         data = dict(p.data) if p is not None and p.kind == "confirm" else {}
         if remember and allow and not data.get("rememberable"):
             raise IpcError("bad_request", "this question can't be remembered (Tier 3, or it follows untrusted content)")
+        if allow and data.get("require_click"):
+            await self._need_the_app(conn, "say yes to this")
         if not self._answer("confirm", cid, allow):
             raise IpcError("not_found", f"no open confirmation {cid!r} (already answered, timed out, or stopped)")
         remembered = False
@@ -972,6 +987,8 @@ class IpcServer:
         tid, cancel = params.get("takeover_id"), params.get("cancel", False)
         if (tid is not None and not isinstance(tid, str)) or not isinstance(cancel, bool):
             raise IpcError("bad_request", "takeover_done takes {takeover_id?: string, cancel?: bool}")
+        if not cancel:
+            await self._need_the_app(conn, "hand the browser back")
         if not self._answer("takeover", tid, not cancel):
             # a takeover the user started from the panel has no open question: end it here
             fn = getattr(self.session, "hand_back", None)

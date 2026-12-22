@@ -1492,10 +1492,14 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
+    { name = "kokoro-onnx" },
     { name = "mcp" },
+    { name = "numpy" },
     { name = "playwright" },
     { name = "psutil" },
     { name = "pyyaml" },
+    { name = "sounddevice" },
+    { name = "soundfile" },
     { name = "trafilatura" },
 ]
 
@@ -1523,10 +1527,14 @@ voice = [
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.29.0" },
+    { name = "kokoro-onnx", specifier = ">=0.6.1" },
     { name = "mcp", specifier = ">=2.4.0" },
+    { name = "numpy", specifier = ">=2.5.5" },
     { name = "playwright", specifier = ">=1.66.1" },
     { name = "psutil", specifier = ">=7.2.2" },
     { name = "pyyaml", specifier = ">=6.0.5" },
+    { name = "sounddevice", specifier = ">=0.5.6" },
+    { name = "soundfile", specifier = ">=0.14.0" },
     { name = "trafilatura", specifier = ">=2.4.0" },
 ]
 

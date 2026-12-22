@@ -287,10 +287,16 @@ class UiAct(Tool):
     priority = 6
 
     def _app_and_line(self, args: dict, ctx: ToolContext) -> tuple[str, str]:
+        # always the app the ref really came from; an `app` the model gives can't relabel it
         last = _LAST_TREE.get(ctx.session) or {}
-        app = args.get("app") or last.get("app") or ""
+        app = last.get("app") or ""
         line = (last.get("refs") or {}).get(_norm_ref(args.get("ref", "")), "")
         return app, line
+
+    def prepare(self, args: dict, ctx: ToolContext) -> dict:
+        """Harness-only "_" args for the policy: the app and the control the ref stands for."""
+        app, line = self._app_and_line(args, ctx)
+        return {"_app": app, "_target": line}
 
     def tier_hint(self, args: dict, ctx: ToolContext) -> Tier:
         app, line = self._app_and_line(args, ctx)
@@ -301,13 +307,17 @@ class UiAct(Tool):
             return Tier.DANGEROUS
         if action == "press" and DANGER_LABEL.search(line):
             return Tier.DANGEROUS
-        return Tier.WIDE if _norm_app(app) in SENSITIVE_ACT_APPS else Tier.CONTAINED
+        return Tier.WIDE if {_norm_app(app), _norm_app(args.get("app"))} & SENSITIVE_ACT_APPS else Tier.CONTAINED
 
     def plain(self, args: dict) -> str:
         action = args.get("action") or "press"
         what = f"element [{_norm_ref(args.get('ref', ''))}]"
+        if args.get("_target"):
+            what = re.sub(r"^\s*\[[^\]]*\]\s*(?:AX)?", "", short(args["_target"], 160)).strip() or what
+        if args.get("_app"):
+            what += f" in {args['_app']}"
         if action == "set_value":
-            return f"Set {what} to \"{short(args.get('value', ''), 60)}\"."
+            return f"Set {what} to \"{short(args.get('value', ''), 400)}\"."
         return {"press": f"Press {what}.", "focus": f"Focus {what}.",
                 "show_menu": f"Open the menu of {what}."}.get(action, f"{action} {what}.")
 
@@ -429,6 +439,13 @@ class _InputTool(Tool):
     def tier_hint(self, args: dict, ctx: ToolContext) -> Tier:
         return Tier.WIDE
 
+    def prepare(self, args: dict, ctx: ToolContext) -> dict:
+        """The app that will receive the input: the one Timmy brings forward, else the one in front."""
+        from ..agent.focus import focus_of
+        from .system import front_app
+        fo = focus_of(ctx)
+        return {"_app": str(getattr(fo, "target", None) or front_app() or "")}
+
 
 class InputClick(_InputTool):
     name = "input_click"
@@ -467,7 +484,7 @@ class InputType(_InputTool):
         return Tier.DANGEROUS if looks_secret(str(args.get("text", ""))) else Tier.WIDE
 
     def plain(self, args: dict) -> str:
-        return f"Type \"{short(args.get('text', ''), 60)}\" into the focused field."
+        return f"Type \"{short(args.get('text', ''), 400)}\" into {args.get('_app') or 'the focused field'}."
 
     async def _run(self, args: dict, ctx: ToolContext) -> ToolResult:
         why = looks_secret(args["text"])
@@ -489,7 +506,7 @@ class InputKey(_InputTool):
     priority = 16
 
     def plain(self, args: dict) -> str:
-        return f"Press {args.get('keys', '')}."
+        return f"Press {args.get('keys', '')}{' in ' + args['_app'] if args.get('_app') else ''}."
 
     async def _run(self, args: dict, ctx: ToolContext) -> ToolResult:
         if (stop := await _to_front(ctx)) is not None:

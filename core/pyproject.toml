@@ -8,10 +8,14 @@ authors = [
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "httpx>=0.29.0",
+    "kokoro-onnx>=0.6.1",
     "mcp>=2.4.0",
+    "numpy>=2.5.5",
     "playwright>=1.66.1",
     "psutil>=7.2.2",
     "pyyaml>=6.0.5",
+    "sounddevice>=0.5.6",
+    "soundfile>=0.14.0",
     "trafilatura>=2.4.0",
 ]
 
@@ -37,6 +41,7 @@ mlx = [
 tools = [
     "mcp>=2.4.0",
 ]
+# kept so `uv run --group voice` still works; the app starts the core without groups, so these are main dependencies
 voice = [
     "kokoro-onnx>=0.6.1",
     "soundfile>=0.14.0",

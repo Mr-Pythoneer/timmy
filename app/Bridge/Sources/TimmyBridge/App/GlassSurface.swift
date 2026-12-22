@@ -4,10 +4,10 @@ import TimmyLogic
 /// Accessibility display settings, read live. `-debugReduceMotion YES` and `-debugReduceTransparency YES` force them in tests.
 enum Look {
     static var reduceMotion: Bool {
-        UserDefaults.standard.bool(forKey: "debugReduceMotion") || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        LaunchArgs.bool("debugReduceMotion") || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
     static var reduceTransparency: Bool {
-        UserDefaults.standard.bool(forKey: "debugReduceTransparency") || NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        LaunchArgs.bool("debugReduceTransparency") || NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
     }
     static var increaseContrast: Bool { NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast }
 

@@ -6,13 +6,13 @@ import TimmyLogic
 /// what the user is doing. (Moving them off-screen doesn't work: the window server
 /// pulls titled windows back onto a display.) Snapshots still draw the content.
 enum DebugFlags {
-    static let offscreen = UserDefaults.standard.bool(forKey: "debugOffscreen")
+    static let offscreen = LaunchArgs.bool("debugOffscreen")
     /// `-debugIsolated YES`: a hidden test copy that runs beside the installed app. It has its own log
     /// (`-debugLog`), and no hotkeys, bridge socket, login item or menu-bar dot.
-    static let isolated = offscreen && AppPaths.coreSocketOverridden && UserDefaults.standard.bool(forKey: "debugIsolated")
+    static let isolated = offscreen && AppPaths.coreSocketOverridden && LaunchArgs.bool("debugIsolated")
 
     /// `-debugRecord FILE.mp4`: pop-ups draw for real, but behind the wallpaper, and are recorded there (Stage).
-    static let staged = isolated && UserDefaults.standard.string(forKey: "debugRecord") != nil
+    static let staged = isolated && LaunchArgs.string("debugRecord") != nil
 
     static func conceal(_ w: NSWindow) {
         guard offscreen else { return }
@@ -722,7 +722,7 @@ extension TimmyPanel {
                           && (self.window?.contentView?.bounds.contains(f) ?? false))
                 check("the bar is slim (\(Int(self.takeoverBar.frame.height)) pt) and the tab keeps its room (\(Int(self.tabView.frame.height)) pt)",
                       self.takeoverBar.frame.height <= 80 && self.tabView.frame.height >= 300)
-                if t == .thinking, let dir = UserDefaults.standard.string(forKey: "debugPanelShots") {
+                if t == .thinking, let dir = LaunchArgs.string("debugPanelShots") {
                     self.snapshot(to: Paths.expand(dir) + "/selftest-handback-bar.png")
                 }
             }
@@ -744,7 +744,7 @@ extension TimmyPanel {
             check("frames still on while Browser is visible", self.framesOn)
         }
         step("snapshot after hand back", after: 0.5) {
-            if let dir = UserDefaults.standard.string(forKey: "debugPanelShots") {
+            if let dir = LaunchArgs.string("debugPanelShots") {
                 // Thinking with one tool entry expanded (full args, policy, output).
                 if let e = self.timeline.entries.first(where: { $0.kind == .tool }) { self.timeline.setCollapsed(e.id, false) }
                 self.show(tab: .thinking)
@@ -759,7 +759,7 @@ extension TimmyPanel {
         }
         step("banner shows for a user takeover") {
             check("user takeover active, Hand back visible", self.takeoverActive && !self.takeoverBar.button.isHidden)
-            if let dir = UserDefaults.standard.string(forKey: "debugPanelShots") {
+            if let dir = LaunchArgs.string("debugPanelShots") {
                 self.snapshot(to: Paths.expand(dir) + "/selftest-browser-user-takeover.png")
             }
             self.handBack()
@@ -813,7 +813,7 @@ extension TimmyPanel {
             allow.performClick(nil)
             _ = allow.accessibilityPerformPress()
             check("Allow refused keyboard and AX presses (\(rejected.count)/2)", rejected.count == 2)
-            if let dir = UserDefaults.standard.string(forKey: "debugPanelShots") {
+            if let dir = LaunchArgs.string("debugPanelShots") {
                 self.snapshot(to: Paths.expand(dir) + "/selftest-log-pending.png")
             }
             row.debugDeny()
@@ -822,7 +822,7 @@ extension TimmyPanel {
                 check("the run finished", !self.timeline.running)
                 self.show(tab: .thinking)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    if let dir = UserDefaults.standard.string(forKey: "debugPanelShots") {
+                    if let dir = LaunchArgs.string("debugPanelShots") {
                         self.snapshot(to: Paths.expand(dir) + "/selftest-thinking-after-deny.png")
                     }
                     self.hide()

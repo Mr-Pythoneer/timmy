@@ -85,8 +85,8 @@ def test_shell_classifier_seen_with_exact_command(monkeypatch):
 
 
 def test_jxa_classification():
-    assert classify_applescript("Application('Finder').windows.name()", "javascript")[0] == Tier.CONTAINED
-    assert classify_applescript("var n = Application('Notes').notes.length; n", "javascript")[0] == Tier.CONTAINED
+    assert classify_applescript("Application('Finder').windows.name()", "javascript")[0] == Tier.WIDE
+    assert classify_applescript("var n = Application('Notes').notes.length; n", "javascript")[0] == Tier.WIDE
     assert classify_applescript("Application('Notes').notes[0].body = 'x'", "javascript")[0] == Tier.WIDE
     assert classify_applescript("Application('Safari').activate()", "javascript")[0] == Tier.WIDE
     assert classify_applescript("Application('Mail').send(m)", "javascript")[0] == Tier.DANGEROUS

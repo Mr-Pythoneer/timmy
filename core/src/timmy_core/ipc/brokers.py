@@ -34,16 +34,38 @@ def _summarise_args(args: dict) -> dict:
             return s
     out = {}
     for k, v in (args or {}).items():
+        if str(k).startswith("_"):
+            continue
         s = v if isinstance(v, str) else repr(v)
         s = redact(" ".join(str(s).split()))
         out[str(k)] = s if len(s) <= 300 else s[:300] + "…"
     return out
 
 
+MAX_SHOWN = 6000
+_WHOLE = {"run_shell": "command", "applescript": "script", "input_type": "text", "ui_act": "value"}
+
+
+def exact_text(req: ConfirmRequest) -> str:
+    """What the card shows. `plain` is one short line; you approve the whole command, so the whole command is there."""
+    plain = str(req.plain or "")
+    text = str((req.args or {}).get(_WHOLE.get(req.tool, "")) or "")
+    if not text or text in plain:
+        return plain
+    if len(text) > MAX_SHOWN:
+        text = text[:MAX_SHOWN] + f"\n[… {len(text) - MAX_SHOWN} more characters not shown]"
+    try:
+        from ..safety.audit import redact
+        text = redact(text)
+    except Exception:  # pragma: no cover
+        pass
+    return f"{plain}\n\n{text}"
+
+
 def confirm_event_data(req: ConfirmRequest) -> dict[str, Any]:
     d = req.decision
     return {
-        "plain": req.plain,
+        "plain": exact_text(req),
         "tier": int(getattr(d, "tier", 2)),
         "require_click": bool(getattr(d, "require_click", False)),
         "always_ask": bool(getattr(d, "always_ask", False)),

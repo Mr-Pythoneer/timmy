@@ -14,6 +14,7 @@ import os
 
 import argparse
 import asyncio
+import contextlib
 import inspect
 import json
 import sys
@@ -236,6 +237,9 @@ async def cmd_serve(cfg, args) -> int:
             kw["store"] = SessionStore(cfg.state_dir / "session.json")
         return TimmySession(cfg, **kw)
 
+    if not args.socket:                                     # only you may even list what's in Timmy's folder
+        with contextlib.suppress(OSError):
+            cfg.home.chmod(0o700)
     await asyncio.to_thread(reap_orphans, cfg.run_dir)      # what a crashed core left running (D-47)
 
     server = IpcServer(
@@ -248,6 +252,7 @@ async def cmd_serve(cfg, args) -> int:
                               "dry_run": args.dry_run},
         speaker_factory=None if getattr(args, "no_speech", False) else _speaker_factory(cfg),
         remembered=_remembered(cfg),
+        approver=_approver(args),
     )
     try:
         reason = await server.run()
@@ -256,6 +261,13 @@ async def cmd_serve(cfg, args) -> int:
         return 2
     print(f"[timmy] core exited ({reason})", file=sys.stderr)
     return 0
+
+
+def _approver(args):
+    """The app's own core lets only Timmy.app approve Tier 3. Other sockets are test cores."""
+    from .ipc.approver import Approver
+    a = Approver() if not args.socket else None
+    return a if a is not None and a.usable else None
 
 
 def cmd_allowed(cfg, args) -> int:

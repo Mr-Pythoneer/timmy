@@ -645,6 +645,18 @@ _READ_ONLY = {"ls", "cat", "head", "tail", "wc", "grep", "egrep", "fgrep", "rg",
               "exiftool", "identify", "ffprobe", "mediainfo", "wc", "pr", "expand", "unexpand", "env",
               "numfmt", "tsort", "sum", "sha224sum", "sha384sum", "xmllint", "sqlite3_analyzer",
               } | _NONPATH
+_EXEC_OPTIONS = {
+    "man": ("-P", "-H", "-C", "-p", "--pager", "--html", "--config-file", "--preprocessor"),
+    "rg": ("--pre", "--hostname-bin"), "ag": ("--pager",), "ack": ("--pager",),
+    "bat": ("--pager", "--config-file", "--diff"), "fd": ("-x", "-X", "--exec", "--exec-batch"),
+    "less": ("-k", "--lesskey-file", "--lesskey-src", "--lesskey-content"), "exiftool": ("-config", "-if", "-if0"),
+    "sort": ("--compress-program",), "jq": ("-L",), "delta": ("--pager",),
+}
+_WRITE_OPTIONS = {
+    "less": ("-o", "-O", "--log-file", "--LOG-FILE"), "xmllint": ("--output", "--o"), "tree": ("-o",),
+    "base64": ("-o", "--output"), "iconv": ("-o", "--output"), "mediainfo": ("--LogFile",), "column": (),
+    "nm": (), "csvlook": (), "ffprobe": ("-o", "-report"), "otool": (), "strings": (),
+}
 _CONTENT_RECURSIVE = {"grep", "egrep", "fgrep", "rg", "ag", "ack", "diff"}
 _DANGEROUS_ENV = {"PATH", "LD_PRELOAD", "LD_LIBRARY_PATH", "DYLD_INSERT_LIBRARIES", "DYLD_LIBRARY_PATH",
                   "DYLD_FRAMEWORK_PATH", "IFS", "ZDOTDIR", "BASH_ENV", "ENV", "PROMPT_COMMAND", "PS4",
@@ -662,10 +674,13 @@ _MARKERS = re.compile(
     | library/keychains | login\.keychain | \.keychain-db | \bkeychain\.db\b
     | library/cookies | library/safari(?:$|[/\s'"])
     | library/containers/com\.apple\.safari
-    | library/application\ support/(?:google/chrome|chromium|bravesoftware|microsoft\ edge|arc/|
+    | library/application\ support/(?:google(?:$|[/'"])|chromium|bravesoftware|microsoft\ edge|arc/|
         firefox|zen(?:$|/)|vivaldi|com\.operasoftware|com\.apple\.tcc)
     | library/mail(?:$|[/\s'"]) | library/messages(?:$|[/\s'"])
-    | \.timmy/audit | \.timmy/config\.yaml
+    | \.timmy/(?:audit|browser|state|logs|quarantine)(?:$|[^\w-]) | \.timmy/config\.yaml
+    | \.timmy/run/(?:core|bridge)\.sock
+    | (?:^|[^\w.])\.(?:aws|gnupg|netrc|git-credentials|pypirc|npmrc|kube)(?:$|[^\w.-])
+    | \.config/(?:gh|gcloud)(?:$|[/\s'"]) | \.claude/\.credentials | library/httpstorages
     | (?:^|/)timmy/config(?:$|[/\s'"])
     | timmy_core/safety
     | /private/var/db(?:$|/) | (?:^|[\s'"=:@])/var/db(?:$|/)
@@ -695,6 +710,8 @@ class _St:
     downloaded: set
     depth: int = 0
     stdin_unknown: bool = False
+    seen: set = dataclasses.field(default_factory=set)       # every command name anywhere in the line
+    links: dict = dataclasses.field(default_factory=dict)    # links this command makes: path -> target (None = unknown)
 
     def add(self, f: _F | None) -> None:
         if f is not None:
@@ -703,9 +720,9 @@ class _St:
     def child(self, *, share: bool = False) -> "_St":
         if share:
             return _St(self.cwd, self.vars, self.aliases, self.funcs, self.findings, self.names,
-                       self.downloaded, self.depth + 1)
+                       self.downloaded, self.depth + 1, seen=self.seen, links=self.links)
         return _St(self.cwd, dict(self.vars), dict(self.aliases), set(self.funcs), self.findings, set(),
-                   self.downloaded, self.depth + 1)
+                   self.downloaded, self.depth + 1, seen=self.seen, links=self.links)
 
 
 @dataclass
@@ -789,12 +806,17 @@ def _vals(opts, *flags: str) -> list[_Arg]:
 
 _PROTECTED_HOME = [
     ".ssh", "Library/Keychains", "Library/Cookies", "Library/Safari", "Library/Containers/com.apple.Safari",
-    "Library/Application Support/Google/Chrome", "Library/Application Support/Chromium",
+    "Library/Application Support/Google", "Library/Application Support/Chromium", "Library/HTTPStorages",
     "Library/Application Support/BraveSoftware", "Library/Application Support/Microsoft Edge",
     "Library/Application Support/Arc", "Library/Application Support/Firefox",
     "Library/Application Support/zen", "Library/Application Support/Vivaldi",
     "Library/Application Support/com.operasoftware.Opera", "Library/Application Support/com.apple.TCC",
     "Library/Mail", "Library/Messages", ".timmy/audit", ".timmy/config.yaml",
+    # Timmy's own browser profile (cookies), conversation state, logs and quarantined downloads
+    ".timmy/browser", ".timmy/state", ".timmy/logs", ".timmy/quarantine",
+    # tokens and keys that command-line tools keep in files
+    ".aws", ".gnupg", ".netrc", ".config/gh", ".config/gcloud", ".azure", ".kube", ".docker/config.json",
+    ".npmrc", ".pypirc", ".git-credentials", ".config/git/credentials", ".claude/.credentials.json",
     "timmy/config", "timmy/core/src/timmy_core/safety",
 ]
 _PROTECTED_ABS = ["/Library/Keychains", "/System/Library/Keychains", "/private/var/db",
@@ -803,11 +825,32 @@ _PROTECTED_ABS = ["/Library/Keychains", "/System/Library/Keychains", "/private/v
 _WRITE_AUTOSTART = ["Library/LaunchAgents", ".zshrc", ".zshenv", ".zprofile", ".zlogin", ".zlogout",
                     ".bashrc", ".bash_profile", ".bash_login", ".profile", ".config/fish",
                     "Library/Application Support/com.apple.backgroundtaskmanagementagent",
-                    ".config/autostart", ".gitconfig", ".ssh"]
+                    ".config/autostart", ".gitconfig", ".config/git", ".ssh", ".hammerspoon", ".claude",
+                    ".oh-my-zsh", ".config/zsh", ".local/bin", "bin", "Library/Services",
+                    "Library/Application Scripts"]
+# Timmy's own code, settings and sockets: readable, but no tool may change them (that would be editing the
+# safety rules from the outside). The repo and paths.home are added in Policy.__init__.
+_SELF_HOME = ["Applications/Timmy.app", "Library/Preferences/io.github.mrpythoneer.timmy.plist"]
+_SELF_ABS = ["/Applications/Timmy.app"]
 _WRITE_SYSTEM = ["/Library/LaunchAgents", "/Library/LaunchDaemons", "/System", "/usr/bin", "/usr/sbin",
                  "/usr/lib", "/usr/libexec", "/usr/share", "/bin", "/sbin", "/private/etc",
                  "/Library/Preferences", "/Library/Security", "/Library/StartupItems",
-                 "/Library/Extensions", "/private/var/at", "/usr/lib/cron"]
+                 "/Library/Extensions", "/private/var/at", "/usr/lib/cron", "/opt/homebrew/bin",
+                 "/opt/homebrew/etc", "/usr/local/bin"]
+
+
+_APP_BUNDLE_PART = re.compile(r"\.app/", re.I)
+_OWN_CLI = re.compile(r"timmy\.app/contents/|(?:^|[/\s'\"])timmy-core(?:$|[\s'\"])|\btimmy_core\b", re.I)
+_TERMINALS = {"terminal", "iterm", "iterm2", "warp", "ghostty", "kitty", "alacritty", "wezterm", "hyper", "tabby",
+              "com.apple.terminal", "com.googlecode.iterm2", "dev.warp.warp-stable", "com.mitchellh.ghostty"}
+_SETTINGS_APPS = {"system settings", "system preferences", "com.apple.systempreferences", "com.apple.systemsettings"}
+_SELF_APPS = {"timmy", "io.github.mrpythoneer.timmy"}
+_EMPTY_TRASH = re.compile(r"\b(empty|erase)\b.{0,12}\b(trash|bin)\b", re.I)
+# documents that run code, install something or change settings when they are opened
+_CODE_DOC = re.compile(r"\.(command|sh|zsh|bash|csh|ksh|tool|terminal|term|pkg|mpkg|dmg|workflow|scpt|scptd|applescript|"
+                       r"py|pyw|rb|pl|jar|action|prefpane|mobileconfig|configprofile|shortcut|fileloc|inetloc|webloc|url|"
+                       r"app|appex|xpc|kext|saver|qlgenerator|service|itermcolors|hta|vbs|js|jse)/?$", re.I)
+_APP_DIRS = ("/applications", "/system/applications", "/system/library/coreservices")
 
 
 def _variants(p: str | Path) -> set[str]:
@@ -1204,6 +1247,29 @@ def _osa_apps(script: str) -> set[str]:
     return {" ".join(m.group(1).casefold().split()).removesuffix(".app") for m in _OSA_APP_REF.finditer(script)}
 
 
+def _zsh_evaluates(expansion: str) -> bool:
+    """${(e)x} runs command substitutions found in x; ${(%%)x} does it with promptsubst; ${(P)x} hides a name."""
+    m = re.match(r"\s*[\^=~]*\(((?:[^()]|\([^)]*\))*)\)", expansion)
+    if not m:
+        return "${(" in expansion and any(_zsh_evaluates(x) for x in expansion.split("${")[1:])
+    flags = re.sub(r"([A-Za-z])([:|/.,])(?:(?!\2).)*\2", r"\1", m.group(1))      # drop flag arguments: s:,:
+    return bool(set(flags) & set("e%")) or _zsh_evaluates(expansion[m.end():])
+
+
+_JXA_DYNAMIC = re.compile(r"\beval\b|\bFunction\b|\bObjC\b|\bconstructor\b|\bprototype\b|\bReflect\b|\bProxy\b|"
+                          r"\bLibrary\s*\(|\bimportScripts\b|\brequire\s*\(|\bglobalThis\b|\bthis\s*\[|\bPath\s*\(|"
+                          r"\$\s*[.(\[]|\brunScript\b|\bwith\s*\(|[\w)\]]\s*\[\s*(?!\s*\d+\s*\])[^\]\s]")
+
+
+def _js_blank(script: str) -> str:
+    """Strings kept as empty quotes, so x["a"] still shows as computed access and text can't trip the check."""
+    return re.sub(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"", "''", script)
+
+
+def _app_key(name: Any) -> str:
+    return " ".join(str(name or "").casefold().split()).removesuffix(".app")
+
+
 class Policy:
     """Decides what Timmy may do. Built from the config; trust_mode/workspace override it."""
 
@@ -1238,6 +1304,15 @@ class Policy:
             prot.append((self._display(p), _variants(p)))
         for a in _PROTECTED_ABS:
             prot.append((a, _variants(a)))
+        for rel in ("browser", "state", "logs", "quarantine"):
+            prot.append((self._display(timmy_home / rel), _variants(timmy_home / rel)))
+        own = [REPO_ROOT, timmy_home, *(self.home / r for r in _SELF_HOME), *map(Path, _SELF_ABS)]
+        self._self = [(self._display(p), _variants(p)) for p in own]
+        self.self_paths = own
+        self.run_dir = timmy_home / "run"
+        self.protected_paths = [self.home / r for r in _PROTECTED_HOME] + [Path(a) for a in _PROTECTED_ABS] + [
+            timmy_home / r for r in ("audit", "config.yaml", "skills", "browser", "state", "logs", "quarantine")] + [
+            expand(i) for i in (sc.get("read_blocklist") or [])]
         for item in sc.get("read_blocklist") or []:
             p = expand(item)
             prot.append((self._display(p), _variants(p)))
@@ -1267,6 +1342,20 @@ class Policy:
     def _abs(self, path: Path | str, cwd: Any = "workspace") -> Path | None:
         """Absolute, normalised path. Relative paths join `cwd` (default: the workspace;
         None means "unknown", which returns None)."""
+        s = self._joined(path, cwd)
+        if s is None:
+            return None
+        norm = os.path.normpath(s)
+        if ".." in s.split("/"):      # "link/../x" is next to the link's target, not next to the link
+            try:
+                real = os.path.realpath(s)
+                if real != os.path.realpath(norm):
+                    return Path(real)
+            except (OSError, ValueError):
+                return None
+        return Path(norm)
+
+    def _joined(self, path: Path | str, cwd: Any) -> str | None:
         s = os.path.expandvars(str(path)) if "$HOME" in str(path) or "${HOME}" in str(path) else str(path)
         s = os.path.expanduser(s)
         if not s.startswith("/"):
@@ -1274,7 +1363,31 @@ class Policy:
             if base is None:
                 return None
             s = str(base) + "/" + s
-        return Path(os.path.normpath(s))
+        return s
+
+    def _at(self, path: Path | str, st: "_St") -> Path | None:
+        """_abs() for a shell word, following the links this same command made (they don't exist yet)."""
+        if not st.links:
+            return self._abs(path, st.cwd)
+        raw = self._joined(path, st.cwd)
+        if raw is None:
+            return None
+        cur = "/"
+        for c in raw.split("/"):
+            if c in ("", "."):
+                continue
+            if c == "..":
+                cur = os.path.dirname(os.path.realpath(cur))
+                continue
+            cur = cur.rstrip("/") + "/" + c
+            for _ in range(8):
+                if cur.casefold() not in st.links:
+                    break
+                to = st.links[cur.casefold()]
+                if to is None:
+                    return None
+                cur = str(to)
+        return Path(cur)
 
     def _protected_hit(self, p: Path) -> str | None:
         vs = _variants(p)
@@ -1290,9 +1403,21 @@ class Policy:
                 return label
         return None
 
-    def _in_workspace(self, p: Path) -> bool:
+    def _self_hit(self, p: Path, *, covers: bool = False) -> str | None:
+        """Timmy's own code or data: p is inside it, or (covers) p contains it."""
         vs = _variants(p)
-        return any(_under(c, w) for c in vs for w in self._ws_variants)
+        for label, pvs in self._self:
+            if any(_under(c, q) or (covers and _under(q, c)) for c in vs for q in pvs):
+                return label
+        return None
+
+    def _in_workspace(self, p: Path) -> bool:
+        # where the path really ends up counts: a link inside the workspace can point anywhere
+        try:
+            real = str(Path(os.path.normpath(str(p))).resolve(strict=False)).casefold()
+        except (OSError, RuntimeError):
+            return False
+        return any(_under(real, w) for w in self._ws_variants)
 
     def _path_finding(self, p: Path, *, write: bool, recursive: bool = False) -> _F:
         hit = self._protected_hit(p)
@@ -1308,6 +1433,12 @@ class Policy:
         s = str(p)
         if s.startswith("/dev/") and s not in _DEV_OK and not s.startswith("/dev/fd/"):
             return _block("fs.write.device", f"it writes straight to the device {s}")
+        if not self._in_workspace(p):
+            own = self._self_hit(p, covers=recursive)
+            if own:
+                return _block("fs.self", f"it would change {own}, which is part of Timmy itself")
+        if _APP_BUNDLE_PART.search(s):
+            return _F(Tier.DANGEROUS, "fs.write.app_bundle", f"it writes inside the app {self._display(p)}")
         if self._in_workspace(p):
             return _F(Tier.CONTAINED, "fs.write.workspace", f"it changes {self._display(p)} inside the workspace")
         vs = _variants(p)
@@ -1321,6 +1452,26 @@ class Policy:
         return _F(Tier.WIDE, "fs.write.outside_workspace",
                   f"it changes {self._display(p)}, outside the workspace")
 
+    def _open_finding(self, p: Path) -> _F | None:
+        """Opening a document can run it. None = just a document."""
+        s = str(p)
+        low = s.casefold().rstrip("/")
+        if low.endswith(".app") and any(_under(low, d) for d in (*_APP_DIRS, str(self.home / "Applications").casefold())):
+            return None
+        if _CODE_DOC.search(low):
+            return _F(Tier.DANGEROUS, "open.exec", f"opening {p.name} runs code, installs something or changes settings")
+        try:
+            real = p.resolve(strict=False)
+            if real != p and _CODE_DOC.search(str(real).casefold()) and not str(real).casefold().endswith(".app"):
+                return _F(Tier.DANGEROUS, "open.exec", f"{p.name} points at {real.name}, which runs code when opened")
+            if real.is_file() and not real.suffix and os.access(real, os.X_OK):
+                return _F(Tier.DANGEROUS, "open.exec", f"{p.name} is a program; opening it runs it in Terminal")
+            if not p.suffix and not real.exists():
+                return _F(Tier.WIDE, "open.unknown", f"Timmy can't tell what {p.name} is before opening it")
+        except OSError:
+            return _F(Tier.WIDE, "open.unknown", f"Timmy can't check {p.name} before opening it")
+        return None
+
     # ------------------------------------------------------------ public helpers
 
     def path_tier(self, path: Path, *, write: bool) -> tuple[Tier, str]:
@@ -1333,6 +1484,10 @@ class Policy:
         return p is not None and self._protected_hit(p) is not None
 
     def classify_shell(self, cmd: str, cwd: Path | None = None) -> tuple[Tier, str, str, bool]:
+        return self.inspect_shell(cmd, cwd)[:4]
+
+    def inspect_shell(self, cmd: str, cwd: Path | None = None) -> tuple[Tier, str, str, bool, frozenset[str]]:
+        """classify_shell() plus every command name found in the line (safety/sandbox.py needs them)."""
         base = Path(cwd) if cwd is not None else self.workspace
         if not base.is_absolute():
             base = self.workspace / base
@@ -1346,17 +1501,17 @@ class Policy:
         self._run(cmd, st)
         w = _worst(st.findings, _F(Tier.READ, "shell.read_only", "it only reads things"))
         if w.blocked:
-            return Tier.DANGEROUS, w.rule, w.reason, True
+            return Tier.DANGEROUS, w.rule, w.reason, True, frozenset(st.seen)
         if w.tier == Tier.READ:
-            return Tier.READ, "shell.read_only", "it only reads things", False
-        return w.tier, w.rule, w.reason, False
+            return Tier.READ, "shell.read_only", "it only reads things", False, frozenset(st.seen)
+        return w.tier, w.rule, w.reason, False, frozenset(st.seen)
 
     # ------------------------------------------------------------ decide
 
     def decide(self, p: Proposal) -> Decision:
         d = self._decide(p)
         if d.action == Action.ASK and not p.after_untrusted and d.tier < Tier.DANGEROUS and not d.require_click \
-                and self.remembered.has(d.rule):
+                and d.rule != "policy.error" and self.remembered.has(d.rule):
             return Decision(d.tier, Action.ALLOW, f"{d.reason} (you said: always allow)", d.rule)
         return d
 
@@ -1368,7 +1523,7 @@ class Policy:
         try:
             fs = self._tool_findings(p)
         except Exception as e:  # a policy bug must never turn into "allow"
-            fs = [_F(Tier.WIDE, "policy.error", f"the safety check failed ({type(e).__name__}), so it asks")]
+            fs = [_F(Tier.WIDE, "policy.error", f"the safety check failed ({type(e).__name__}), so it asks", always_ask=True)]
         w = _worst(fs, _F(Tier.WIDE, "tool.unknown", "Timmy doesn't know this tool, so it asks first"))
         if w.blocked:
             return Decision(Tier.DANGEROUS, Action.BLOCK, w.reason, w.rule)
@@ -1423,6 +1578,9 @@ class Policy:
                                                 "Timmy may only open or quit it")]
             st = _St(Path("/"), {}, {}, set(), [], set(), set())
             self._osa(str(script), lang, st)
+            if lang.startswith(("javascript", "js", "jxa")):
+                st.add(_F(Tier.WIDE, "osa.jxa", "JavaScript for Automation can reach any part of macOS, and Timmy "
+                                                "can't check it as closely as AppleScript"))
             return st.findings or [_F(Tier.CONTAINED, "osa.read_only", "the script only reads app state")]
         if t in ("fs_read", "fs_list", "fs_search", "ocr"):
             key = "root" if t == "fs_search" else "path"
@@ -1430,7 +1588,7 @@ class Policy:
         if t == "fs_write":
             return [self._path_finding(self._abs(a.get("path") or ""), write=True)]
         if t == "fs_move":
-            return [self._path_finding(self._abs(a.get("src") or ""), write=True),
+            return [self._path_finding(self._abs(a.get("src") or ""), write=True, recursive=True),
                     self._path_finding(self._abs(a.get("dst") or ""), write=True)]
         if t == "fs_trash":
             paths = [x for x in (a.get("paths") or []) if isinstance(x, str)] if isinstance(a.get("paths"), list) else []
@@ -1439,8 +1597,8 @@ class Policy:
             if len(paths) > 1:
                 return [f for one in paths for f in self._tool_findings(dataclasses.replace(p, args={"path": one}))]
             a = {"path": paths[0]}
-            f = self._path_finding(self._abs(a.get("path") or ""), write=True)
-            if f.rule == "fs.write.outside_workspace":
+            f = self._path_finding(self._abs(a.get("path") or ""), write=True, recursive=True)
+            if f.rule in ("fs.write.outside_workspace", "fs.write.app_bundle"):
                 f = _F(Tier.WIDE, "fs.trash.outside_workspace", f"it moves {a.get('path')} to the Trash")
                 try:
                     under_lib = self._abs(a.get("path") or "").resolve().is_relative_to(Path.home() / "Library")
@@ -1454,7 +1612,16 @@ class Policy:
             return [f]
         if t == "open_url":
             return [self._url_finding(str(a.get("url") or ""))]
-        if t in ("open_app", "clipboard_read", "clipboard_write", "notify", "write_note"):
+        if t == "open_app":
+            name = str(a.get("name") or "").strip()
+            fs = [_F(Tier.CONTAINED, "tool.open_app", "it opens an app")]
+            if "/" in name or name.startswith("~"):
+                fs.append(self._open_finding(self._abs(name)))
+            return [f for f in fs if f]
+        if t == "write_note" and p.after_untrusted:
+            # a note is read back as Timmy's own words later, so outside text doesn't get in unasked
+            return [_F(Tier.WIDE, "note.after_untrusted", "it saves a note while working with outside content")]
+        if t in ("clipboard_read", "clipboard_write", "notify", "write_note"):
             return [_F(Tier.CONTAINED, f"tool.{t}", "a small, contained action")]
         if t in ("ui_tree", "screenshot") and a.get("app"):
             from .sensitive_apps import why_sensitive
@@ -1481,15 +1648,9 @@ class Policy:
             act = str(a.get("action") or "list")
             return [_F(Tier.READ if act == "list" else Tier.CONTAINED, "tool.window_manage", f"it {act}s windows")]
         if t == "ui_act":
-            fs = [_F(Tier.CONTAINED, "tool.ui_act", "it presses or sets one control")]
-            if a.get("value") is not None:
-                fs.extend(self._secret_findings(str(a.get("value"))))
-            return fs
-        if t in ("input_click", "input_key", "input_scroll"):
-            return [_F(Tier.WIDE, "input.blind", "it drives the mouse or keyboard directly")]
-        if t == "input_type":
-            return [_F(Tier.WIDE, "input.blind", "it types into whatever has focus")] + \
-                self._secret_findings(str(a.get("text") or ""))
+            return self._ui_act_findings(a)
+        if t in ("input_click", "input_key", "input_scroll", "input_type"):
+            return self._input_findings(t, a)
         if t == "shortcuts_run":
             name = a.get("name")
             if isinstance(name, str) and _SEND_SHORTCUT.search(name):
@@ -1504,6 +1665,56 @@ class Policy:
         for v in _walk_strings(a):
             st = _St(self.workspace, {}, {}, set(), fs, set(), set())
             self._scan_protected(_Arg(v), st)
+        return fs
+
+    def _ui_act_findings(self, a: dict) -> list[_F]:
+        """`_app` and `_target` are filled in by the tool's prepare() from the last ui_tree, never by the model."""
+        action = str(a.get("action") or "press")
+        app = _app_key(a.get("_app"))
+        line = str(a.get("_target") or "")
+        labels = re.findall(r'"((?:[^"\\]|\\.)*)"', line) or [re.sub(r"^\s*\[[^\]]*\]\s*\w*", "", line)]
+        fs = [_F(Tier.CONTAINED, "tool.ui_act", "it presses or sets one control")]
+        if app in _SELF_APPS:
+            return [_block("ui.self", "it would press Timmy's own buttons; only you can do that")]
+        if a.get("value") is not None:
+            fs.extend(self._secret_findings(str(a.get("value"))))
+        if action == "set_value" and (re.search(r"securetextfield", line, re.I)
+                                      or any(_PASSWORD_FIELD.search(_label_norm(x)) for x in labels)):
+            fs.append(_block("input.secret", "it would type into a password field; that's yours to fill in"))
+        if action == "set_value" and app in _TERMINALS:
+            fs.append(_F(Tier.DANGEROUS, "ui.terminal", "it types a command into a terminal window"))
+        if action in ("press", "show_menu"):
+            hit = next((h for x in labels if (h := outward_label(x) or
+                                              (_EMPTY_TRASH.search(x) and "empty the Trash"))), None)
+            if hit:
+                fs.append(_F(Tier.DANGEROUS, "ui.outward", f"the control says {hit!r}: it may buy, send, post or "
+                                                           "delete something"))
+        if app in _SETTINGS_APPS and action in ("press", "set_value") and \
+                not re.search(r"\bAX(Row|Cell|StaticText|Outline|SearchField|Link|Image|Group)\b", line):
+            fs.append(_F(Tier.DANGEROUS, "ui.system_settings", "it changes something in System Settings"))
+        return fs
+
+    def _input_findings(self, t: str, a: dict) -> list[_F]:
+        app = _app_key(a.get("_app"))
+        if t == "input_type":
+            fs = [_F(Tier.WIDE, "input.blind", "it types into whatever has focus")]
+            fs += self._secret_findings(str(a.get("text") or ""))
+        else:
+            fs = [_F(Tier.WIDE, "input.blind", "it drives the mouse or keyboard directly")]
+        if t == "input_scroll":
+            return fs
+        if app in _SELF_APPS:
+            return [_block("ui.self", "it would operate Timmy's own window; only you can do that")]
+        if app in _TERMINALS and t != "input_click":
+            fs.append(_F(Tier.DANGEROUS, "ui.terminal", "it types into a terminal window, which runs commands"))
+        if app in _SETTINGS_APPS:
+            fs.append(_F(Tier.DANGEROUS, "ui.system_settings", "it operates System Settings"))
+        if app in _MSG_APPS:
+            keys = re.sub(r"\s", "", str(a.get("keys") or "").casefold())
+            if (t == "input_key" and (re.search(r"(^|\+)(return|enter)$", keys)
+                                      or re.fullmatch(r"(?=.*cmd|.*command)(?=.*shift).*\+d", keys))) or \
+                    (t == "input_type" and re.search(r"[\r\n]", str(a.get("text") or ""))):
+                fs.append(_F(Tier.DANGEROUS, "input.send", "that key sends the message in this app"))
         return fs
 
     def _mcp_findings(self, p: Proposal) -> list[_F]:
@@ -1535,6 +1746,9 @@ class Policy:
     def _url_finding(self, url: str) -> _F:
         low = url.strip().casefold()
         if low.startswith(("http://", "https://")):
+            f = self.web_url_finding(url)       # same rules as Timmy's own browser: no local network, deny list
+            if f.blocked or f.tier > Tier.CONTAINED:
+                return f
             return _F(Tier.CONTAINED, "open_url.web", "it opens a web page in the browser")
         m = _MARKERS.search(low)
         if m:
@@ -1545,6 +1759,9 @@ class Policy:
             f = self._path_finding(self._abs(path), write=False)
             if f.blocked:
                 return f
+            runs = self._open_finding(self._abs(path))
+            if runs is not None:
+                return runs
             if self._in_workspace(self._abs(path)):
                 return _F(Tier.CONTAINED, "open_url.file", "it opens a file from the workspace")
             return _F(Tier.WIDE, "open_url.file_outside", "it opens a local file outside the workspace")
@@ -1842,6 +2059,8 @@ class Policy:
                     glob = True
                 pieces.append(_brace(t) if "{" in t and "}" in t else [t])
             elif p.kind == "var":
+                if _zsh_evaluates(p.text):
+                    st.add(_F(Tier.DANGEROUS, "shell.zsh_eval", "it uses a zsh expansion that runs text as code"))
                 v = self._var(p.text, st)
                 if v is None:
                     dyn = True
@@ -1867,6 +2086,9 @@ class Policy:
                 pieces.append(["\x00"])
             elif p.kind == "arith":
                 taint |= self._inner_substs(p.text, st)
+                for w in re.findall(r"[A-Za-z_]\w*", p.text):       # zsh arithmetic runs $( ) found in a value
+                    if re.search(r"\$\(|`", st.vars.get(w) or ""):
+                        st.add(_F(Tier.DANGEROUS, "shell.zsh_eval", "it uses arithmetic that runs text as code"))
                 dyn = True
                 pieces.append(["\x00"])
             elif p.kind == "qual":
@@ -2076,7 +2298,7 @@ class Policy:
                 continue
             self._path(st, tgt, write=(kind == "write"))
             if kind == "write" and final in _NETWORK and not tgt.dyn:
-                p = self._abs(t, st.cwd)
+                p = self._at(t, st)
                 if p is not None:
                     st.downloaded |= _variants(p)
 
@@ -2122,7 +2344,7 @@ class Policy:
                 st.add(_block("shell.sudo", f"it uses {name}, and Timmy never runs anything as another user or root"))
                 return name
             if "/" in raw:
-                p = self._abs(raw.lstrip("="), st.cwd)
+                p = self._at(raw.lstrip("="), st)
                 if p is not None and _variants(p) & st.downloaded:
                     st.add(_block("shell.download_exec", f"it runs {raw}, which this same command downloaded"))
                     return name
@@ -2291,7 +2513,7 @@ class Policy:
         for c in cands:
             if not c or not ("/" in c or c.startswith((".", "~"))) or len(c) > 4096:
                 continue
-            p = self._abs(c, st.cwd)
+            p = self._at(c, st)
             if p is not None:
                 hit = self._protected_hit(p)
                 if hit:
@@ -2306,7 +2528,7 @@ class Policy:
             pre = a.text.split("\x00", 1)[0]
             if "/" in pre:
                 base = pre.rsplit("/", 1)[0] or "/"
-                p = self._abs(base, st.cwd)
+                p = self._at(base, st)
                 if p is not None:
                     f = self._path_finding(p, write=write, recursive=False)
                     if f.blocked:
@@ -2318,7 +2540,7 @@ class Policy:
         if a.glob and any(ch in a.text for ch in "*?["):
             self._glob_path(st, a.text, write=write, recursive=rec)
             return
-        p = self._abs(a.text, st.cwd)
+        p = self._at(a.text, st)
         if p is None:
             st.add(_F(Tier.WIDE, "fs.write.dynamic_path" if write else "fs.read.dynamic_path",
                       "it works on a relative path in a folder that is only known at run time"))
@@ -2326,7 +2548,7 @@ class Policy:
         st.add(self._path_finding(p, write=write, recursive=rec))
 
     def _glob_path(self, st: _St, pattern: str, *, write: bool, recursive: bool) -> None:
-        p = self._abs(pattern, st.cwd)
+        p = self._at(pattern, st)
         if p is None:
             st.add(_F(Tier.WIDE, "fs.read.dynamic_path", "it uses a pattern in a folder only known at run time"))
             return
@@ -2378,13 +2600,21 @@ class Policy:
 
     def _classify(self, name: str, argv: list[_Arg], st: _St, ctx: _Ctx) -> None:
         args = argv[1:]
+        st.seen.add(name)
         for a in args:
             self._scan_protected(a, st)
         if name in _DISK_BLOCK:
             st.add(_block(_DISK_BLOCK[name], f"{name} can overwrite whole disks"))
             return
+        if name in ("timmy-core", "timmy", "timmybridge") or ((name in _PKG or name in _INTERP_CODE or name in _SHELLS) and
+                                               any(_OWN_CLI.search(a.text) for a in args)):
+            st.add(_block("shell.self", "it runs Timmy's own command line, which could answer for you or change "
+                                        "the rules; do that yourself in Terminal"))
+            return
         if name in self._blocked_names:
             st.add(_block("shell.blocked_command", f"the config forbids the command {name}"))
+            return
+        if self._risky_option(name, args, st, ctx):
             return
         h = self._handler(name)
         if h is not None:
@@ -2435,6 +2665,67 @@ class Policy:
             return
         st.add(_F(Tier.WIDE, "shell.unknown", f"Timmy doesn't know the command {name!r}, so it asks first"))
 
+    def _risky_option(self, name, args, st, ctx) -> bool:
+        """Commands that normally only read, with an option that runs a program or writes a file. True = done.
+        Anything missed here still runs inside the read-only sandbox (safety/sandbox.py)."""
+        texts = [a.text for a in args]
+
+        def execs(why: str) -> None:
+            st.add(_F(Tier.DANGEROUS, "shell.option_exec", f"{name} {why} runs another program"))
+        for t in texts:
+            if any(t == o or t.startswith(o + "=") or (len(o) == 2 and re.match(r"-[A-Za-z]*$", t) and o[1] in t)
+                   for o in _EXEC_OPTIONS.get(name, ())):
+                execs(t.split("=")[0])
+                break
+        if name in ("less", "more") and any(t.startswith("+") and not re.fullmatch(r"\+\d*[GgFf]?|\+/.*", t)
+                                            for t in texts):
+            execs("with a start command")
+        if name in ("set", "setopt", "unsetopt", "emulate", "options") and \
+                any("promptsubst" in t.casefold().replace("_", "") for t in texts):
+            execs("promptsubst")
+        if name == "emulate" and "-c" in texts and texts.index("-c") + 1 < len(texts):
+            self._run(texts[texts.index("-c") + 1], st.child())
+        if name == "hash" and any("=" in t for t in texts):
+            execs("with a new path for a command")
+        if name in ("autoload", "zle", "compinit", "functions") and any(not t.startswith(("-", "+")) for t in texts):
+            st.add(_F(Tier.WIDE, "shell.zsh_loads", f"{name} loads or defines shell code"))
+        if name == "print" and any(re.match(r"-[A-Za-z]*[Pzsl]*P", t) for t in texts):
+            st.add(_F(Tier.WIDE, "shell.prompt_expansion", "print -P expands prompt codes"))
+        writes = _WRITE_OPTIONS.get(name)
+        if writes:
+            opts, _ = _split_opts(args, takes={o for o in writes if not o.startswith("--")},
+                                  long_takes={o for o in writes if o.startswith("--")})
+            self._writes(_vals(opts, *writes), st, ctx)
+        if name == "plistbuddy":
+            opts, ops = _split_opts(args, takes={"-c"})
+            cmds = [v.text.strip().casefold() for v in _vals(opts, "-c")]
+            if not cmds or not all(re.match(r"(print|help|exit)\b", c) for c in cmds):
+                self._writes(ops[-1:], st, ctx)
+                return True
+        elif name == "yq" and any(re.fullmatch(r"-[a-zA-Z]*[is][a-zA-Z]*|--inplace.*|--split-exp.*", t) for t in texts):
+            _, ops = _split_opts(args)
+            self._writes(ops[1:] or [self._cwd_arg(st)], st, ctx)
+        elif name == "pdftotext":
+            _, ops = _split_opts(args, takes={"-f", "-l", "-r", "-x", "-y", "-W", "-H", "-enc", "-eol", "-opw", "-upw",
+                                              "-fixed", "-colspacing"})
+            out = [a for a in ops[1:2] if a.text != "-"]
+            if ops and not ops[1:]:
+                out = [dataclasses.replace(ops[0], text=re.sub(r"\.pdf$", "", ops[0].text, flags=re.I) + ".txt")]
+            self._writes(out, st, ctx)
+            self._reads(ops[:1], st, ctx)
+            return True
+        elif name == "exiftool":
+            if any(re.match(r"-[^=]*(?<![<])=|-(o|w|textOut|tagsFromFile|@|execute|restore_original|delete_original)", t)
+                   and not t.startswith("-config") for t in texts):
+                _, ops = _split_opts(args)
+                self._writes([a for a in ops if "=" not in a.text] or [self._cwd_arg(st)], st, ctx)
+                return True
+        elif name == "lipo" and not any(t in ("-info", "-archs", "-detailed_info", "-verify_arch") for t in texts):
+            st.add(_F(Tier.WIDE, "shell.build", "lipo can write a new binary"))
+        elif name == "identify":
+            st.add(_F(Tier.WIDE, "shell.option_exec", "ImageMagick can start helper programs for some files"))
+        return False
+
     def _handler(self, name: str):
         if name == ".":
             return self._c_source
@@ -2454,7 +2745,7 @@ class Policy:
             st.cwd = None
             self._path(st, a, write=False)
             return
-        p = self._abs(a.text, st.cwd)
+        p = self._at(a.text, st)
         if p is None:
             st.cwd = None
             return
@@ -2591,7 +2882,7 @@ class Policy:
         targets = ops[1:]
         for a in targets:
             if rec:
-                p = None if a.dyn else self._abs(a.text, st.cwd)
+                p = None if a.dyn else self._at(a.text, st)
                 if p is None or not self._in_workspace(p):
                     st.add(_block("shell.chmod_recursive_outside",
                                   f"{name} -R outside the workspace can break permissions on many files"))
@@ -2617,18 +2908,76 @@ class Policy:
         else:
             dest, srcs = [], ops
         if name == "mv":
-            self._writes(srcs, st, ctx, recursive=False)
+            self._writes(srcs, st, ctx, recursive=True)      # moving a folder moves everything in it
         else:
-            self._reads(srcs, st, ctx, recursive=rec and name != "ln")
-        self._writes(dest, st, ctx)
+            self._reads(srcs, st, ctx, recursive=rec)
+        self._into(srcs, dest, st, ctx, rec=rec or name == "mv")
+        for a in srcs:                                       # a copied or moved link is still a link
+            p = None if a.dyn else self._abs(a.text, st.cwd)
+            if p is not None and st.links and self._at(a.text, st) != p:
+                self._note_link(st, dest, a, self._at(a.text, st))
 
-    _c_mv = _c_ln = _c_install = _c_ditto = _c_cp
+    _c_mv = _c_install = _c_ditto = _c_cp
+
+    def _into(self, srcs, dest, st, ctx, *, rec: bool) -> None:
+        """Writes to `dest`, and to dest/<name> for each source, since dest may be a folder."""
+        self._writes(dest, st, ctx)
+        for d in dest:
+            dp = None if d.dyn else self._at(d.text, st)
+            if dp is None:
+                continue
+            for a in srcs:
+                base = a.text.rstrip("/").rsplit("/", 1)[-1]
+                if a.dyn or a.glob or base in ("", ".", "..") or (rec and a.text.endswith("/")):
+                    if rec and (self._covers_protected(dp) or self._self_hit(dp, covers=True)):
+                        st.add(_F(Tier.DANGEROUS, "fs.write.merge",
+                                  f"it merges a whole folder into {self._display(dp)}, over whatever is there"))
+                elif dp.is_dir():
+                    st.add(self._path_finding(dp / base, write=True, recursive=rec))
+
+    def _note_link(self, st, dest, src, target) -> None:
+        for d in dest:
+            dp = None if d.dyn else self._abs(d.text, st.cwd)
+            if dp is None:
+                continue
+            st.links[str(dp).casefold()] = target
+            base = src.text.rstrip("/").rsplit("/", 1)[-1]
+            if base and not src.dyn and dp.is_dir() and target != dp:
+                st.links[str(dp / base).casefold()] = target
+                st.links.pop(str(dp).casefold(), None)
+
+    def _c_ln(self, name, args, st, ctx):
+        opts, ops = _split_opts(args, takes={"-t", "-S"}, long_takes={"--target-directory", "--suffix"})
+        sym = _has(opts, "-s", "--symbolic")
+        tdir = _vals(opts, "-t", "--target-directory")
+        dest = tdir or ([ops[-1]] if len(ops) >= 2 else [self._cwd_arg(st)])
+        srcs = ops if tdir or len(ops) < 2 else ops[:-1]
+        self._writes(dest, st, ctx)
+        for a in srcs:
+            # whoever writes through the link writes the target, so making one counts as writing there
+            tgt = None
+            if not a.dyn:
+                tgt = self._at(a.text, st)
+                if sym and not a.text.startswith(("/", "~")) and dest and not dest[0].dyn:
+                    dp = self._at(dest[0].text, st)       # relative targets start at the link's own folder
+                    if dp is not None:
+                        tgt = self._links_from(dp if dp.is_dir() else dp.parent, a.text, st)
+            if tgt is None:
+                self._path(st, _Arg("\x00", dyn=True), write=True)
+            else:
+                st.add(self._path_finding(tgt, write=True, recursive=True))
+            self._note_link(st, dest, a, tgt)
+
+    def _links_from(self, folder: Path, rel: str, st) -> Path | None:
+        return self._at(str(folder) + "/" + rel, st)
 
     def _c_sort(self, name, args, st, ctx):
         opts, ops = _split_opts(args, takes={"-o", "-k", "-t", "-T", "-S", "--parallel"},
                                 long_takes={"--output", "--key", "--field-separator"})
         self._reads(ops, st, ctx)
         self._writes(_vals(opts, "-o", "--output"), st, ctx)
+        if _has(opts, "--compress-program"):
+            st.add(_F(Tier.DANGEROUS, "shell.option_exec", "sort --compress-program runs another program"))
 
     def _c_uniq(self, name, args, st, ctx):
         _, ops = _split_opts(args, takes={"-f", "-s"})
@@ -2668,7 +3017,7 @@ class Policy:
                 self._path(st, _Arg(m.group(1)), write=True)
             for m in re.finditer(r"(?:^|[;}\n])\s*[rR]\s+(\S+)", s.text):
                 self._path(st, _Arg(m.group(1)), write=False)
-            if re.search(r"(?:^|[;}\n]|/[gpIi0-9]*)\s*e(?:\s|$|;)|/[gpIi0-9]*e[gpIi0-9]*(?:$|;|\s)", s.text):
+            if re.search(r"(?:^|[;{}\n]|/[gpIi0-9]*)\s*(?:\d+|\$)?(?:,(?:\d+|\$))?!?\s*e(?:\s|$|;)|/[gpIi0-9]*e[gpIi0-9]*(?:$|;|\s)", s.text):
                 st.add(_F(Tier.WIDE, "shell.sed.exec", "the sed script can run commands"))
         files = [f for f in files if f.text != "" or f.dyn]
         if inplace:
@@ -2851,6 +3200,9 @@ class Policy:
         if verb in ("write", "delete", "import", "rename"):
             dom = ops[1].text if len(ops) > 1 else ""
             low = dom.casefold()
+            if "mrpythoneer.timmy" in low or any("mrpythoneer.timmy" in a.text.casefold() for a in ops):
+                st.add(_block("fs.self", "it would change the Timmy app's own settings"))
+                return
             if host or low in ("-g", "-globaldomain", "nsglobaldomain", "apple global domain") or \
                     low.startswith(("com.apple.", "/library", "/system")) or "com.apple." in low or ops[1].dyn:
                 st.add(_F(Tier.DANGEROUS, "shell.system_settings", f"it changes the system setting domain {dom}"))
@@ -3051,6 +3403,8 @@ class Policy:
     def _c_kill(self, name, args, st, ctx):
         if args and args[0].text in ("-l", "-L"):
             return
+        if any("timmy" in a.text.casefold() for a in args):
+            st.add(_F(Tier.DANGEROUS, "shell.kill_self", f"{name} would stop Timmy itself"))
         st.add(_F(Tier.WIDE, "shell.kill", f"{name} stops running programs"))
 
     _c_killall = _c_pkill = _c_renice = _c_kill
@@ -3221,29 +3575,39 @@ class Policy:
             st.add(_F(Tier.CONTAINED, "shell.umask", "it changes the default file permissions for this shell"))
 
     def _c_open(self, name, args, st, ctx):
-        opts, ops = _split_opts(args, takes={"-a", "-b", "-e", "-t", "-f", "-F", "-W", "-R", "-n", "-g", "-j",
-                                             "-h", "-s", "-u", "-i", "-o", "--stdin", "--stdout", "--stderr",
-                                             "--env", "--args", "--arch"})
+        opts, ops = _split_opts(args, takes={"-a", "-b", "-s", "-u", "-i", "-o", "--stdin", "--stdout", "--stderr",
+                                             "--env", "--arch"},
+                                long_takes={"--stdin", "--stdout", "--stderr", "--env", "--arch"})
         st.add(_F(Tier.CONTAINED, "shell.open", "it opens an app, file or web page"))
-        apps = [v.text.casefold() for v in _vals(opts, "-a")]
+        self._writes(_vals(opts, "-o", "--stdout", "--stderr"), st, ctx)
+        apps = [_app_key(v.text) for v in _vals(opts, "-a", "-b")]
+        for v in _vals(opts, "-a"):
+            if "/" in v.text and not v.dyn:
+                p = self._at(v.text, st)
+                st.add(self._open_finding(p if p is None or p.suffix else p.with_suffix(".app")) if p is not None
+                       else _F(Tier.WIDE, "shell.open.exec", "it opens an app only known at run time"))
+        ops = ops + _vals(opts, "-u")
         files = [a for a in ops if not re.match(r"^[a-z][a-z0-9+.-]+:(?!$)", a.text, re.I) or a.text.startswith("/")]
         urls = [a for a in ops if a not in files]
-        bundles = [v.text.casefold() for v in _vals(opts, "-b")]
-        if any(" ".join(x.split()).removesuffix(".app").rsplit("/", 1)[-1] in _MSG_APPS for x in apps + bundles) \
-                and (files or urls):
+        names = {x.rsplit("/", 1)[-1] for x in apps}
+        if names & _MSG_APPS and (files or urls):
             st.add(_F(Tier.DANGEROUS, "open.send", "it hands files to a mail or chat app, which starts a message"))
+        own = any(re.search(r"(?:^|/)timmy\.app/?$", a.text, re.I) for a in ops)
+        if (names & _SELF_APPS and (_has(opts, "--args", "--env", "-n") or ops)) or \
+                (own and _has(opts, "--args", "--env", "-n")):
+            st.add(_block("fs.self", "it starts Timmy with other settings"))
         for u in urls:
-            if u.text.split(":", 1)[0].casefold() in _SEND_SCHEMES:
-                st.add(_F(Tier.DANGEROUS, "open.send",
-                          f"it opens a {u.text.split(':', 1)[0]}: link, which starts a message or call"))
-        if any(re.search(r"\.(command|sh|zsh|bash|tool|terminal|pkg|mpkg|dmg|workflow|scpt|scptd|applescript|"
-                         r"py|rb|pl|jar|action|prefpane|mobileconfig)/?$", a.text, re.I) or a.dyn for a in files) or \
-                (any(x in ("terminal", "iterm", "iterm2", "script editor", "automator", "warp", "ghostty")
-                     for x in apps) and ops) or _has(opts, "--args"):
-            st.add(_F(Tier.WIDE, "shell.open.exec", "it opens something that runs code or installs software"))
-        for u in urls:
-            if not u.text.casefold().startswith(("http://", "https://", "file://")):
-                st.add(_F(Tier.WIDE, "open_url.scheme", "it opens a link that can start app actions"))
+            st.add(self._url_finding(u.text) if not u.dyn else
+                   _F(Tier.WIDE, "open_url.scheme", "it opens a link that is only known at run time"))
+        for a in files:
+            if a.dyn or a.glob:
+                st.add(_F(Tier.WIDE, "shell.open.exec", "it opens something that is only known at run time"))
+            elif (p := self._at(a.text, st)) is not None:
+                st.add(self._open_finding(p))
+        if names & (_TERMINALS | {"script editor", "automator", "com.apple.scripteditor2", "com.apple.automator"}) and ops:
+            st.add(_F(Tier.DANGEROUS, "open.exec", "it opens a file in an app that runs it"))
+        if _has(opts, "--args", "--env"):
+            st.add(_F(Tier.WIDE, "shell.open.exec", "it starts an app with special options"))
         self._reads([a for a in files if not a.dyn], st, ctx)
 
     def _c_osascript(self, name, args, st, ctx):
@@ -3300,7 +3664,7 @@ class Policy:
         self._writes(outs, st, ctx)
         for v in outs:
             if not v.dyn:
-                p = self._abs(v.text, st.cwd)
+                p = self._at(v.text, st)
                 if p is not None:
                     st.downloaded |= _variants(p)
         ups = _vals(opts, "-T", "--upload-file", "-K", "--config", "--cert", "--key")
@@ -3322,7 +3686,7 @@ class Policy:
         self._writes(outs, st, ctx)
         for v in outs:
             if not v.dyn:
-                p = self._abs(v.text, st.cwd)
+                p = self._at(v.text, st)
                 if p is not None:
                     st.downloaded |= _variants(p)
         self._reads(_vals(opts, "--post-file", "-i", "--input-file", "--body-file"), st, ctx)
@@ -3359,9 +3723,13 @@ class Policy:
             srcs = [a for a in local if a is not dest]
             self._reads(srcs, st, ctx, recursive=rec)
             if dest in local:
-                self._writes([dest], st, ctx)
+                self._into(srcs, [dest], st, ctx, rec=rec)
         else:
             self._reads(local, st, ctx, recursive=rec)
+        self._writes(_vals(opts, "--log-file", "--backup-dir", "--temp-dir"), st, ctx)
+        if _has(opts, "--rsync-path") or any(v.dyn or v.text not in ("ssh", "/usr/bin/ssh")
+                                             for v in _vals(opts, "-e", "--rsh")):
+            st.add(_F(Tier.DANGEROUS, "shell.rsync.exec", "it tells rsync which program to run"))
 
     def _c_scp(self, name, args, st, ctx):
         st.add(_F(Tier.WIDE, "shell.network", "scp copies files over the network"))
@@ -3438,6 +3806,15 @@ class Policy:
 
         def destructive(why):
             st.add(_F(Tier.DANGEROUS, "shell.git.destructive", why))
+
+        for j, x in enumerate(rt):
+            if x.startswith("--output=") or (x == "--output" and j + 1 < len(rt)):
+                out = x.split("=", 1)[1] if "=" in x else rt[j + 1]
+                self._path(st, _Arg(out, rest[j].dyn), write=True)
+            elif x in ("--ext-diff", "--textconv") or x.startswith(("--open-files-in-pager", "--upload-pack",
+                                                                    "--receive-pack", "--exec")) or \
+                    (sub == "grep" and x.startswith("-O")):
+                st.add(_F(Tier.DANGEROUS, "shell.git.config_exec", f"git {sub} {x.split('=')[0]} can run programs"))
 
         if sub in ("", "status", "log", "diff", "show", "rev-parse", "ls-files", "ls-tree", "blame", "describe",
                    "shortlog", "grep", "cat-file", "show-ref", "whatchanged", "help", "version", "--version",
@@ -3610,7 +3987,7 @@ class Policy:
         if a.dyn:
             self._dynamic_cmd(a, st, f"runs a {name} script")
             return
-        p = self._abs(a.text, st.cwd)
+        p = self._at(a.text, st)
         if p is not None and _variants(p) & st.downloaded:
             st.add(_block("shell.download_exec", f"it runs {a.text}, which this same command downloaded"))
             return
@@ -3800,7 +4177,13 @@ class Policy:
             st.add(_block("osa.admin", "the script asks for administrator rights"))
         if re.search(r"\bkeychain\b", low):
             st.add(_block("osa.keychain", "the script reaches into the Keychain"))
-        js = lang.startswith(("javascript", "js"))
+        js = lang.startswith(("javascript", "js", "jxa"))
+        if js:
+            st.add(_F(Tier.WIDE, "osa.jxa", "JavaScript for Automation can reach any part of macOS, and Timmy can't "
+                                            "check it as closely as AppleScript"))
+            if _JXA_DYNAMIC.search(_js_blank(script)):
+                st.add(_F(Tier.DANGEROUS, "osa.dynamic_script", "the script builds names or code at run time, or calls "
+                                                                "macOS directly"))
         # shell commands embedded in the script
         for sh in (_jxa_shell_calls(script) if js else _osa_shell_calls(script)):
             if sh is None:
@@ -3816,11 +4199,32 @@ class Policy:
                 self._osa(_osa_unquote(m.group(1)), lang, st.child())
             else:
                 st.add(_F(Tier.DANGEROUS, "osa.dynamic_script", "the script runs another script built at run time"))
-        if js and re.search(r"\beval\s*\(|\bFunction\s*\(", script):
-            st.add(_F(Tier.DANGEROUS, "osa.dynamic_script", "the script evaluates code built at run time"))
+        if re.search(r"\b(load|store)\s+script\b", bare):
+            st.add(_F(Tier.DANGEROUS, "osa.dynamic_script", "the script loads code from a file"))
+        if re.search(r"\bdo\s+javascript\b|\bexecute\b[^\n]*\bjavascript\b|\.dojavascript\s*\(", bare):
+            st.add(_F(Tier.DANGEROUS, "osa.browser_js", "the script runs JavaScript in your own browser, where you're "
+                                                        "signed in"))
+        for m in re.finditer(r"\bopen\s+location\b\s*(\"(?:[^\"\\]|\\.)*\")?", script, re.I):
+            st.add(self._url_finding(_osa_unquote(m.group(1))) if m.group(1) else
+                   _F(Tier.WIDE, "open_url.scheme", "it opens a link built at run time"))
         if re.search(r"\bsend\b", bare):
             st.add(_F(Tier.DANGEROUS, "osa.send", "the script sends a message or mail"))
         apps = _osa_apps(script)
+        procs = {_app_key(m.group(1)) for m in re.finditer(r'\bprocess\s+(?:id\s+)?"([^"]+)"', script, re.I)}
+        typing = re.search(r"\bkeystroke\b|\bkey\s+code\b|\.key(stroke|code)\s*\(", bare)
+        if (apps | procs) & _TERMINALS and (typing or re.search(r"\bdo\s+script\b|\bwrite\b|\.doscript\s*\(", bare)):
+            st.add(_F(Tier.DANGEROUS, "osa.terminal", "the script types a command into a terminal window"))
+        if (apps | procs) & _MSG_APPS and typing:
+            st.add(_F(Tier.DANGEROUS, "osa.send", "the script presses keys in a mail or chat app, which can send"))
+        if (apps | procs) & _SELF_APPS and (typing or re.search(r"\bclick\b|\bperform\b|\bset\b", bare)):
+            st.add(_block("ui.self", "the script would operate Timmy's own window"))
+        if procs & _SETTINGS_APPS and (typing or re.search(r"\bclick\b|\bperform\b|\bset\s+value\b", bare)):
+            st.add(_F(Tier.DANGEROUS, "osa.system_settings", "the script changes System Settings"))
+        if re.search(r"\bclick\b|\bperform\s+action\b", bare):
+            hit = next((h for x in _osa_strings(script) if (h := outward_label(x) or
+                                                            (_EMPTY_TRASH.search(x) and "empty the Trash"))), None)
+            if hit:
+                st.add(_F(Tier.DANGEROUS, "ui.outward", f"the script clicks {hit!r}: it may buy, send, post or delete"))
         msg_apps = sorted(apps & _MSG_APPS)
         share_apps = sorted(apps & _SHARE_APPS)
         if msg_apps and _MSG_VERBS.search(bare):

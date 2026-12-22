@@ -110,7 +110,7 @@ final class AppController: NSObject {
             }
         }
 
-        if let path = UserDefaults.standard.string(forKey: "debugRenderDots") {
+        if let path = LaunchArgs.string("debugRenderDots") {
             DebugRender.renderDots(to: Paths.expand(path))
         }
         if let show = settings.debugShow {
@@ -118,29 +118,29 @@ final class AppController: NSObject {
         } else if !settings.onboardingDone {
             onboarding.show()
         }
-        if DebugFlags.staged, let path = UserDefaults.standard.string(forKey: "debugRecord") {
+        if DebugFlags.staged, let path = LaunchArgs.string("debugRecord") {
             let st = Stage()
             stage = st
-            Task { @MainActor in await st.record(to: Paths.expand(path), seconds: max(3, UserDefaults.standard.double(forKey: "debugRecordSeconds"))) }
+            Task { @MainActor in await st.record(to: Paths.expand(path), seconds: max(3, LaunchArgs.double("debugRecordSeconds"))) }
         }
-        if UserDefaults.standard.bool(forKey: "debugStageInput") {      // type a request into the bar, as double-tap ⌘ would
+        if LaunchArgs.bool("debugStageInput") {      // type a request into the bar, as double-tap ⌘ would
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.bar.showInput(); self.bar.debugType("what is on today") }
         }
-        if UserDefaults.standard.bool(forKey: "debugStageVoice") {      // the dry-run voice: partial words, then send
+        if LaunchArgs.bool("debugStageVoice") {      // the dry-run voice: partial words, then send
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.startListening() }
         }
-        if let ask = UserDefaults.standard.string(forKey: "debugAsk"), !ask.isEmpty {
+        if let ask = LaunchArgs.string("debugAsk"), !ask.isEmpty {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 alog("debug: sending a text request (-debugAsk)")
-                self.send(ask, modality: UserDefaults.standard.string(forKey: "debugAskModality") == "voice" ? "voice" : "text")
-                if UserDefaults.standard.string(forKey: "debugSelfTest") == "bar" { self.barSelfTest() }
-                if UserDefaults.standard.string(forKey: "debugSelfTest") == "crash" { self.crashSelfTest() }
+                self.send(ask, modality: LaunchArgs.string("debugAskModality") == "voice" ? "voice" : "text")
+                if LaunchArgs.string("debugSelfTest") == "bar" { self.barSelfTest() }
+                if LaunchArgs.string("debugSelfTest") == "crash" { self.crashSelfTest() }
             }
         }
-        if let dir = UserDefaults.standard.string(forKey: "debugPanelShots") {
+        if let dir = LaunchArgs.string("debugPanelShots") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 self.debugPanelShots(into: Paths.expand(dir)) {
-                    switch UserDefaults.standard.string(forKey: "debugSelfTest") {
+                    switch LaunchArgs.string("debugSelfTest") {
                     case "panel": self.panel.runSelfTest {}
                     case "confirm": self.panel.runConfirmSelfTest {}
                     default: break
@@ -321,7 +321,7 @@ final class AppController: NSObject {
             alog("handle id=\(id) ok route=\(ReplyRoute.name(r["route"])) spoken=\(r["spoken"] as? Bool ?? false) chars=\(answer.count)")
             if currentHandle == id {
                 bar.showAnswer(answer.isEmpty ? "Done." : answer, announce: !(r["spoken"] as? Bool ?? false))
-                if UserDefaults.standard.bool(forKey: "debugBarStats") { alog("bar stats: \(bar.stats.line)") }
+                if LaunchArgs.bool("debugBarStats") { alog("bar stats: \(bar.stats.line)") }
                 panel.requestFinished(answer: answer, error: nil)
             }
         case .failure(let e):
@@ -633,7 +633,7 @@ final class AppController: NSObject {
             }
             panel.show(tab: tabs[i])
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-                let prefix = UserDefaults.standard.string(forKey: "debugPanelShotsPrefix") ?? "panel-"
+                let prefix = LaunchArgs.string("debugPanelShotsPrefix") ?? "panel-"
                 self.panel.snapshot(to: dir + "/\(prefix)\(tabs[i].title.lowercased()).png")
                 shoot(i + 1)
             }
@@ -648,10 +648,10 @@ final class AppController: NSObject {
         switch what {
         case "onboarding":
             onboarding.show()
-            if let p = UserDefaults.standard.string(forKey: "debugSnapshot") { onboarding.snapshot(to: Paths.expand(p)) }
+            if let p = LaunchArgs.string("debugSnapshot") { onboarding.snapshot(to: Paths.expand(p)) }
         case "settings":
             settingsWindow.show()
-            if let p = UserDefaults.standard.string(forKey: "debugSnapshot") { settingsWindow.snapshot(to: Paths.expand(p)) }
+            if let p = LaunchArgs.string("debugSnapshot") { settingsWindow.snapshot(to: Paths.expand(p)) }
         case "bar-input": bar.showInput()
         case "bar-listening": bar.showListening("what's my battery")
         case "bar-status": bar.showStatus("Checking your Mac…", heard: "“what's my battery at”")
@@ -764,7 +764,7 @@ final class AppController: NSObject {
 
     /// `-debugShow bar-shots -debugSnapshot DIR`: draw every state of the bar and the cards into DIR.
     private func barShots() {
-        guard DebugFlags.offscreen, let dir = UserDefaults.standard.string(forKey: "debugSnapshot").map(Paths.expand) else { return }
+        guard DebugFlags.offscreen, let dir = LaunchArgs.string("debugSnapshot").map(Paths.expand) else { return }
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         let long = "**Today** you have 3 events:\n- *9:30* Standup with the `core` team\n- 1:00 Lunch, see [the menu](https://example.com/menu)\n"
             + "- 7:00 PM Gym\n\nThe rest of the day is free, so that is a good time to finish the write-up you mentioned."
@@ -794,7 +794,7 @@ final class AppController: NSObject {
     }
 
     private func glassShots() {
-        guard DebugFlags.offscreen, let dir = UserDefaults.standard.string(forKey: "debugSnapshot").map(Paths.expand) else { return }
+        guard DebugFlags.offscreen, let dir = LaunchArgs.string("debugSnapshot").map(Paths.expand) else { return }
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         Task { @MainActor in
             let t = GlassTest(dir: dir)

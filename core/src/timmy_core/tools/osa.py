@@ -160,6 +160,8 @@ def _as_unknown_statement(code: str) -> str | None:
 
 
 _JS_T3 = [
+    (re.compile(r"\beval\b|\bFunction\b|\bObjC\b|\bconstructor\b|\$\s*[.(\[]|[\w)\]]\s*\[\s*(?!\d+\s*\])[^\]\s]"),
+     "osa.dynamic_script", "builds names or code at run time"),
     (re.compile(r"\.send\s*\("), "osa.send", "sends a message or mail"),
     (re.compile(r"emptyTrash|\.empty\s*\("), "osa.empty_trash", "empties the Trash (permanent delete)"),
     (re.compile(r"administratorPrivileges"), "osa.admin", "asks for administrator privileges"),
@@ -192,6 +194,8 @@ def classify_applescript(script: str, language: str = "applescript",
     js = language.lower() in ("javascript", "jxa", "js")
     code = _strip_js(script) if js else _strip_as(script)
     best: tuple[Tier, str, str] = (Tier.CONTAINED, "osa.read", "reads from apps (get/count/exists)")
+    if js:
+        best = (Tier.WIDE, "osa.jxa", "uses JavaScript for Automation, which can reach any part of macOS")
 
     def bump(t: Tier, rule: str, reason: str) -> None:
         nonlocal best

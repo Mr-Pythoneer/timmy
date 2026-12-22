@@ -132,6 +132,8 @@ class FakeLlama:
         msg, p, c = self._reply(body)
         for i in range(0, len(msg["content"]), 8):
             yield {"choices": [{"delta": {"content": msg["content"][i:i + 8]}}]}
+        for i, tc in enumerate(msg.get("tool_calls") or []):
+            yield {"choices": [{"delta": {"tool_calls": [{"index": i, **tc}]}}]}
         yield {"choices": [], "usage": {"prompt_tokens": p, "completion_tokens": c},
                "timings": {"prompt_n": p, "predicted_n": c}}
 

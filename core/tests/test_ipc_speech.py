@@ -66,6 +66,40 @@ async def test_voice_reply_then_speech_events(make_server, sock_path):
     w.close()
 
 
+async def test_each_sentence_is_announced_when_it_plays(make_server, sock_path):
+    made, heard = [], []
+
+    def make():
+        sp = factory(0.2, made)()
+        sp.on_event = lambda k, d: heard.append(k)
+        return sp
+    srv, _ = await make_server(speaker_factory=make)
+    send, recv, w = await _open(sock_path)
+    srv._start_speech("One. Two two. Three.", 7, 3)
+    t0, at, msgs = asyncio.get_running_loop().time(), [], []
+    while not msgs or msgs[-1]["event"] != "speech_end":
+        msgs.append(await recv())
+        at.append(asyncio.get_running_loop().time() - t0)
+    assert [m["event"] for m in msgs] == ["speech_start"] + ["speech_sentence"] * 3 + ["speech_end"]
+    assert [m["data"] for m in msgs[1:-1]] == [{"text": t, "index": i, "audio_s": 0.2, "req": 7}
+                                              for i, t in enumerate(["One.", "Two two.", "Three."])]
+    assert all((m["req"], m["origin"]) == (7, 3) for m in msgs)
+    assert at[2] - at[1] > 0.15 and at[3] - at[2] > 0.15          # as each one starts, not all up front
+    assert heard[0] == "speak_start" and made[0].on_event("x", {}) is None and heard[-1] == "x"     # its own listener stays
+    w.close()
+
+
+async def test_a_sentence_that_never_plays_is_not_announced(make_server, sock_path):
+    srv, _ = await make_server(speaker_factory=factory(5.0))
+    send, recv, w = await _open(sock_path)
+    srv._start_speech("One. Two.", 7, 3)
+    await _collect_until(recv, lambda m: m.get("event") == "speech_sentence")
+    await send({"v": 1, "id": 1, "method": "stop_speech"})
+    msgs = await _collect_until(recv, lambda m: m.get("event") == "speech_end")
+    assert msgs[-1]["data"]["stopped"] is True and not [m for m in msgs if m.get("event") == "speech_sentence"]
+    w.close()
+
+
 async def test_text_and_muted_never_speak(make_server, sock_path):
     made = []
     await make_server(speaker_factory=factory(0.2, made))

@@ -153,9 +153,11 @@ After a `handle` with `modality:"voice"` whose result has `spoken:true` (and `mu
 
 ```json
 ← {"v":1,"event":"speech_start","data":{"text":"You've got 212 GB free.","req":7},"req":7,"origin":3}
+← {"v":1,"event":"speech_sentence","data":{"text":"You've got 212 GB free.","index":0,"audio_s":1.71,"req":7},"req":7,"origin":3}
 ← {"v":1,"event":"speech_end","data":{"req":7,"stopped":false,"stop_latency_s":null,"first_audio_s":0.28},"req":7,"origin":3}
 ```
 
+- `speech_sentence` (Phase 8) comes as each sentence starts to play: `index` counts from 0, `audio_s` is how long it lasts. A sentence that never plays (barge-in) has none. The `text`s are pieces of `speech_start`'s text.
 - One utterance at a time; a new `handle` silences the previous one (its `speech_end` has `stopped:true`).
 - `serve --no-speech` never speaks. `status.result.speaking` says whether it is speaking now.
 - The idle timer doesn't run while it speaks.
@@ -241,8 +243,26 @@ Replies `{"shutting_down":true}`, then runs the clean exit described above. The 
 | `budget` | `which`, `detail` |
 | `error` | `where`, `error` |
 | `chat_token` | `text` (streamed persona reply) |
+| `answer_token` | `text`: the next piece of the tool route's final answer (see "Streamed answers") |
+| `answer_reset` | `why`: the answer text streamed so far doesn't count. Clear it. |
 | `escalation` | what was escalated, and why |
 | `final` | the final answer |
+
+### Streamed answers (Phase 8, `docs/phase8-contracts.md` §1)
+
+On the tool route the answer is sent as `answer_token` events while the model writes it: the decoded `summary` of its `final_answer` call, or its plain text when it answers without one.
+
+```json
+← {"v":1,"event":"answer_token","data":{"text":"You've got"},"req":7,"origin":3}
+← {"v":1,"event":"answer_token","data":{"text":" 212 GB free."},"req":7,"origin":3}
+← {"v":1,"event":"final","data":{"summary":"You've got 212 GB free.", …},"req":7,"origin":3}
+```
+
+- Append each `text`. On `answer_reset`, clear what you have: the text came before a tool call, another call in the same turn failed, a tool call was malformed, the run stopped, or a bigger model tries again.
+- The texts since the last reset, joined and trimmed, equal the final `summary`. The reply to `handle` is still the authority: show it when it arrives.
+- `verified`, `not_verified`, `needs_user`, other tools' arguments and `<think>` text are never streamed.
+- The tokens are the model's own, as they arrive. A backend that can't stream sends no `answer_token`, only `final` and the reply.
+- They are not written to the audit log or any log. Clients shouldn't log them either.
 
 The server adds these events itself:
 

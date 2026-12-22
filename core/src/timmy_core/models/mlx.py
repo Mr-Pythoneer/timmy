@@ -105,6 +105,8 @@ class MLXBackend:
 
     async def chat_stream(self, model: str, body: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
         async with self._client.stream("POST", "/v1/chat/completions", json=self._body(model, body, True)) as r:
+            if r.status_code >= 400:
+                raise BackendError(f"mlx stream: HTTP {r.status_code} {(await r.aread())[:300]!r}")
             async for line in r.aiter_lines():
                 if line.startswith("data: ") and line.strip() != "data: [DONE]":
                     yield json.loads(line[6:])

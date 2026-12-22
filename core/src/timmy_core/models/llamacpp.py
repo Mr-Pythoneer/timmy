@@ -28,6 +28,10 @@ from ..config import Config
 from .memory import tree_footprint
 
 
+class StreamBroken(RuntimeError):
+    """A streamed reply failed after it had started (chat() reports the same failure as an HTTP 500)."""
+
+
 class BackendError(RuntimeError):
     pass
 
@@ -268,13 +272,24 @@ class LlamaRouterBackend:
 
     async def chat_stream(self, model: str, body: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
         payload = {**body, "model": model, "stream": True}
-        async with self._client.stream("POST", "/v1/chat/completions", json=payload) as r:
-            if r.status_code >= 400:
-                raise BackendError(f"stream {model}: HTTP {r.status_code} {(await r.aread())[:300]!r}")
-            async for line in r.aiter_lines():
-                if not line.startswith("data: "):
+        timings: dict[str, Any] = {}
+        for attempt in range(2):  # the same retry as chat(): nothing has been streamed yet
+            async with self._client.stream("POST", "/v1/chat/completions", json=payload) as r:
+                if r.status_code == 500 and attempt == 0:
+                    await asyncio.sleep(0.5)
                     continue
-                data = line[6:]
-                if data.strip() == "[DONE]":
-                    return
-                yield json.loads(data)
+                if r.status_code >= 400:
+                    raise BackendError(f"stream {model}: HTTP {r.status_code} {(await r.aread())[:300]!r}")
+                async for line in r.aiter_lines():
+                    if not line.startswith("data: "):
+                        continue
+                    data = line[6:]
+                    if data.strip() == "[DONE]":
+                        self._account(model, timings)
+                        return
+                    chunk = json.loads(data)
+                    if chunk.get("error"):
+                        raise StreamBroken(f"stream {model}: {str(chunk['error'])[:300]}")
+                    timings = chunk.get("timings") or timings
+                    yield chunk
+            raise StreamBroken(f"stream {model}: ended early")

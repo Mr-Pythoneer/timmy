@@ -20,6 +20,7 @@ from typing import Any, AsyncIterator
 import httpx
 
 from ..config import Config
+from .backend import sse_lines
 from .llamacpp import BackendError, _free_port
 from .memory import tree_footprint
 
@@ -111,6 +112,6 @@ class MLXBackend:
         async with self._client.stream("POST", "/v1/chat/completions", json=self._body(model, body, True)) as r:
             if r.status_code >= 400:
                 raise BackendError(f"mlx stream: HTTP {r.status_code} {(await r.aread())[:300]!r}")
-            async for line in r.aiter_lines():
+            async for line in sse_lines(r):
                 if line.startswith("data: ") and line.strip() != "data: [DONE]":
                     yield json.loads(line[6:])

@@ -17,7 +17,9 @@ import re
 TRIGGERS: dict[str, str] = {
     "system-info": r"\b(battery|charging|wi-?fi|ip address|disk space|free space|storage left|uptime|"
                    r"output volume|volume (level|at|set to|right now)|(what'?s|what is) (the|my) volume|how loud|"
-                   r"(front(most)?|active) app|app (is |that'?s )?in front|computer name|macos version|dark mode on|memory pressure)\b",
+                   r"(front(most)?|active) app|app (is |that'?s )?in front|computer name|macos version|dark mode on|memory pressure)\b|"
+                   r"\b(most|my|all) (of )?(my |the )?(memory|ram|cpu)\b(?! (of|card|stick|foam|lane|match))|"
+                   r"\bmy (mac|macbook|computer|laptop) (so |being |running |getting )?(slow|hot|loud|lagg\w+)\b",
     "mail-read": r"\b(e-?mails?(?!\s+(address|fields?|notifications?|settings?|template|\S+@))|inbox|"
                  r"unread (mail|messages?)|mail app)\b",
     "claude": r"\b(tell|ask|message|send|give)\s+(the\s+)?claude\b(?!\.ai)|\b(send|give|write)\b[^.?!]{0,80}\bto\s+claude\b(?!\.ai)",
@@ -25,7 +27,8 @@ TRIGGERS: dict[str, str] = {
                 r"document|only|version|of|in|from|that|this|the|a|an)\b)\w+\s+(on|that|to|saying|and|i'?m|i'll|ill|"
                 r"i will|about|back)\b|\bmessage\s+(my\s+)?(mom|mum|dad|\w+)\s+(that|to|saying)\b|"
                 r"\btell (my\s+)?(mom|mum|dad|\w+) (i'?m|i'll|ill|i will|that)\b",
-    "calendar": r"\b(calendar|schedule (a|an|the|my)|meeting at|appointment|what'?s on (today|tomorrow|my day)|"
+    "calendar": r"\bwhat('?s| is| (\w+ )?(do i have|have i got|am i doing))( coming up| up)? next\b(?! to\b)|\bwhat('?s| is| do i have) coming up\b|"
+                r"\b(calendar|schedule (a|an|the|my)|meeting at|appointment|what'?s on (today|tomorrow|my day)|"
                 r"(my|the) (next|first|last) (meeting|class|event)|am i (free|busy)|my (schedule|agenda|meetings|appointments)|do i have (any |a |an )?(meetings?|appointments?|events?|anything (on|scheduled|planned)))\b",
     "reminders": r"\b(remind me|reminders?|to-?do list)\b",
     "timers": r"\b(timers?|countdown)\b",

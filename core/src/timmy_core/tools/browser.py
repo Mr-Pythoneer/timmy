@@ -61,6 +61,19 @@ def _existing(ctx: ToolContext) -> BrowserSession | None:
     return s if isinstance(s, BrowserSession) else None
 
 
+# The button that Enter really presses: a form's first submit button, wherever the cursor is (D-67).
+SUBMITS_JS = r"""(e) => {
+  const f = e && (e.form || (e.closest && e.closest('form')));
+  const label = b => (b.innerText || b.value || b.getAttribute('aria-label') || b.title || b.alt || '').trim().replace(/\s+/g, ' ').slice(0, 100);
+  if (f) {
+    const b = [...document.querySelectorAll('button,input')].find(x => x.form === f && ['submit', 'image'].includes(x.type));
+    return b ? label(b) : null;
+  }
+  const d = e && e.closest && e.closest('[role=dialog],dialog');
+  return d ? [...d.querySelectorAll('button,[role=button]')].map(label).filter(Boolean).slice(0, 6).join(' / ') || null : null;
+}"""
+
+
 FOCUSED_JS = r"""() => {
   const e = document.activeElement;
   if (!e || e === document.body || e === document.documentElement) return null;
@@ -391,6 +404,13 @@ class BrowserType(_WebTool):
                     extra["_field"] = kind
             except Exception:
                 pass
+        if s is not None and args.get("submit") and s.ref_info(args.get("ref")) is not None:
+            try:
+                label = await s.page.get_by_ref(s.norm_ref(args["ref"])).evaluate(SUBMITS_JS, timeout=1500)
+                if label:
+                    extra["_submits"] = label
+            except Exception:
+                pass
         args.update(extra)
         return extra
 
@@ -435,6 +455,12 @@ class BrowserPress(_WebTool):
                 extra["_target"] = desc
                 if f.get("field"):
                     extra["_field"] = f["field"]
+                try:
+                    label = await s.page.evaluate(f"() => ({SUBMITS_JS})(document.activeElement)")
+                    if label:
+                        extra["_submits"] = label
+                except Exception:
+                    pass
         args.update(extra)
         return extra
 

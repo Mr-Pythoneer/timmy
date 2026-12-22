@@ -639,3 +639,21 @@ async def test_the_socket_file_goes_last_and_only_ours(make_server, sock_path):
     session.shutdown = replaced
     await srv.shutdown("test")
     assert sock_path.exists()
+
+
+async def test_warm_answers_at_once_and_stops_with_the_core(make_server, sock_path):
+    srv, session = await make_server()
+    started, ended = asyncio.Event(), []
+
+    async def warm():
+        started.set()
+        try:
+            await asyncio.sleep(30)
+        finally:
+            ended.append(True)
+    session.warm = warm
+    async with CoreClient(sock_path) as c:
+        assert await c.call("warm") == {"warming": True} and await c.call("warm") == {"warming": True}
+        await asyncio.wait_for(started.wait(), 1)
+    await srv.shutdown("test")
+    assert ended == [True]          # no model loads after "closed"

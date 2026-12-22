@@ -14,6 +14,7 @@ from urllib.parse import unquote, urlparse
 import psutil
 
 from ..defaults import Defaults, is_link
+from ..models.memory import biggest_apps
 from .base import Tier, Tool, ToolContext, ToolResult, cfg_home, params, short
 from .fs import in_workspace, is_blocked
 from .shell import run_process, scrubbed_env
@@ -180,7 +181,31 @@ def _memory() -> list[str]:
     vm = psutil.virtual_memory()
     sw = psutil.swap_memory()
     return [f"memory: {_gb(vm.total)} total, {_gb(vm.available)} available ({vm.percent:.0f}% used)",
-            f"swap: {_gb(sw.used)} used of {_gb(sw.total)}"]
+            f"swap: {_gb(sw.used)} used of {_gb(sw.total)}",
+            "using the most memory: " + ", ".join(f"{n} {_gb(b)}" for n, b in biggest_apps(6))]
+
+
+def _cpu() -> list[str]:
+    """The apps working hardest right now (helpers count with their app), measured over half a second."""
+    procs = []
+    for p in psutil.process_iter(["exe", "name"]):
+        try:
+            p.cpu_percent()
+            procs.append(p)
+        except psutil.Error:
+            pass
+    time.sleep(0.5)
+    totals: dict[str, float] = {}
+    for p in procs:
+        try:
+            m = re.search(r"/([^/]+)\.app/", p.info.get("exe") or "")
+            name = m.group(1) if m else p.info.get("name") or "?"
+            totals[name] = totals.get(name, 0) + p.cpu_percent()
+        except psutil.Error:
+            pass
+    top = sorted(totals.items(), key=lambda kv: -kv[1])[:6]
+    return [f"cpu: {psutil.cpu_count()} cores, 100% = one core. Working hardest: "
+            + ", ".join(f"{n} {c:.0f}%" for n, c in top)]
 
 
 def _disk() -> list[str]:
@@ -283,14 +308,14 @@ def _appearance() -> str:
     return "dark mode" if r.stdout.strip().lower() == "dark" else "light mode"
 
 
-_SECTIONS = {"os": _os, "battery": _battery, "memory": _memory, "disk": _disk, "apps": _apps, "sound": _sound}
+_SECTIONS = {"os": _os, "battery": _battery, "memory": _memory, "disk": _disk, "apps": _apps, "sound": _sound, "cpu": _cpu}
 
 
 class SystemInfo(Tool):
     name = "system_info"
-    description = "Facts about this Mac: os, battery, memory, disk, running apps (including which app is in front), appearance (dark/light mode), computer name, sound volume, or all."
+    description = "Facts about this Mac: os, battery, memory (and which apps use the most), cpu (which apps work hardest), disk, running apps (including which app is in front), appearance (dark/light mode), computer name, sound volume, or all."
     parameters = params({
-        "what": {"type": "string", "enum": ["all", "battery", "memory", "disk", "apps", "os", "sound"], "default": "all"},
+        "what": {"type": "string", "enum": ["all", "battery", "memory", "disk", "apps", "os", "sound", "cpu"], "default": "all"},
     }, [])
     category = "os"
     timeout_s = 15

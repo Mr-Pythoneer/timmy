@@ -76,6 +76,7 @@ _LOCAL = _rx(r"\b(battery|charge)\b.*\b(have|left|at|level|percent|%)\b|\bhow mu
              r"\bhow much (free )?(disk|storage|space|room)\b|\bhow much (storage|space|room) (is|are|does)\b|"
              r"\b(eating|using|hogging|taking up) (all )?(my )?(ram|memory|cpu|space|storage)\b|"
              r"\bwhat('s| is) (eating|using|hogging)\b|"
+             r"\b(what|which) (apps?|programs?|process(es)?) (is|are|uses?) (using |eating |hogging |taking )?(up )?(the )?(most|all)\b|"
              r"\b(what|which) (macos|os|mac ?os) (version )?(am i|is this|do i)\b|\bmacos version\b.*\b(i|my)\b|"
              r"\bam i (on|connected to) (wifi|wi-fi|the internet|ethernet|vpn|a vpn)\b|"
              r"\bis my (vpn|wifi|wi-fi|bluetooth|mic|camera|internet)\b|\bwifi password\b|"

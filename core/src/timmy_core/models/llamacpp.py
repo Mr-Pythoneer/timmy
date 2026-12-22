@@ -26,7 +26,9 @@ import psutil
 
 from ..config import Config
 from ..recovery import drop_child, note_child, reap_orphans
+from .backend import sse_lines
 from .memory import tree_footprint
+from .template import write_late_template
 
 
 # It has nothing to save, but on SIGTERM it finishes the batch it is on first (2.4 s measured in the middle of a task).
@@ -53,8 +55,9 @@ def _free_port(preferred: int) -> int:
     raise BackendError("no free port")
 
 
-def write_presets(cfg: Config, path: Path, ctx_overrides: dict[str, int] | None = None) -> Path:
-    """Generate the llama-server presets INI from config/models.yaml."""
+def write_presets(cfg: Config, path: Path, ctx_overrides: dict[str, int] | None = None,
+                  late: set[str] | None = None) -> Path:
+    """Generate the llama-server presets INI from config/models.yaml. Models that can take tools late go into `late`."""
     root = cfg.models_root
     lines = ["version = 1", "", "[*]"]
     for k, v in cfg.catalog["llama_defaults"].items():
@@ -70,6 +73,10 @@ def write_presets(cfg: Config, path: Path, ctx_overrides: dict[str, int] | None 
             lines.append(f"mmproj = {root / m['mmproj']}")
         else:
             lines.append("no-mmproj = true")
+        if m.get("late_tools") and (tpl := write_late_template(name, model_file, path.parent / "templates")):
+            lines.append(f"chat-template-file = {tpl}")
+            if late is not None:
+                late.add(name)
         think = m.get("thinking", {})
         if think.get("supported"):
             # Default off; requests can still turn it on per call.
@@ -90,6 +97,7 @@ class LlamaRouterBackend:
         self.log_path = log_path or (cfg.home / "logs" / "llama-server.log")
         self._client: httpx.AsyncClient | None = None
         self._workers: dict[str, int] = {}
+        self._late: set[str] = set()
 
     # ---------- process lifecycle ----------
     @property
@@ -106,7 +114,8 @@ class LlamaRouterBackend:
         await asyncio.to_thread(reap_orphans, self.cfg.run_dir)     # a killed core's model server still holds its RAM
         rt = self.cfg.data["runtime"]
         exe = shutil.which(rt["llama_server"]) or rt["llama_server"]
-        ini = write_presets(self.cfg, self.cfg.run_dir / "models.ini", self.ctx_overrides)
+        self._late = set()
+        ini = write_presets(self.cfg, self.cfg.run_dir / "models.ini", self.ctx_overrides, self._late)
         self.port = _free_port(int(rt["port"]))
         args = [exe, "--models-preset", str(ini), "--host", "127.0.0.1", "--port", str(self.port),
                 "--models-max", str(rt["models_max"]), "--no-models-autoload", "--metrics"]
@@ -252,6 +261,10 @@ class LlamaRouterBackend:
         return fp.current if fp else 0
 
     # ---------- inference ----------
+    def late_tools(self, model: str) -> bool:
+        """Can this model get tools in the middle of a task (models/template.py)?"""
+        return model in self._late
+
     async def chat(self, model: str, body: dict[str, Any]) -> dict[str, Any]:
         payload = {**body, "model": model, "stream": False}
         for attempt in range(2):  # issue #35274: router proxy can 500 on large bodies
@@ -290,7 +303,7 @@ class LlamaRouterBackend:
                     continue
                 if r.status_code >= 400:
                     raise BackendError(f"stream {model}: HTTP {r.status_code} {(await r.aread())[:300]!r}")
-                async for line in r.aiter_lines():
+                async for line in sse_lines(r):
                     if not line.startswith("data: "):
                         continue
                     data = line[6:]

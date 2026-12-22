@@ -61,7 +61,7 @@ ERROR_CODES = frozenset({
 })
 
 # Methods answered in their own task, never queued behind a running `handle`.
-METHODS = ("ping", "status", "handle", "stop", "stop_speech", "confirm_reply", "takeover_done", "shutdown",
+METHODS = ("ping", "status", "warm", "handle", "stop", "stop_speech", "confirm_reply", "takeover_done", "shutdown",
            "frames", "browser_status", "take_over", "audit_tail", "forget")
 
 
@@ -282,6 +282,7 @@ class IpcServer:
         self._conns: dict[int, _Conn] = {}
         self._serials = itertools.count(1)
         self._running: _Running | None = None
+        self._warming: asyncio.Task | None = None
         self.pending: dict[str, Pending] = {}
         self._server: asyncio.base_events.Server | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -381,6 +382,10 @@ class IpcServer:
             self._server.close()
         with contextlib.suppress(Exception):
             await self._stop_running(reason="shutdown")
+        if self._warming is not None and not self._warming.done():      # no model may load after "closed"
+            self._warming.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await self._warming
         with contextlib.suppress(Exception):
             await self._stop_speech()
         self._broadcast({"v": PROTOCOL_VERSION, "event": "shutdown", "data": {"reason": reason}, "req": None,
@@ -830,6 +835,13 @@ class IpcServer:
         return {"pong": True, "protocol": PROTOCOL_VERSION, "version": core_version, "pid": os.getpid(),
                 "conn": conn.serial, "uptime_s": round(time.monotonic() - self.started_at, 1),
                 "clients": self.clients, "busy": self.busy}
+
+    async def _m_warm(self, conn: _Conn, params: dict) -> dict:
+        """The user opened Timmy or started talking: load the tool model meanwhile, if memory is free. Answers at once."""
+        warm = getattr(self.session, "warm", None)
+        if self._running is None and callable(warm) and (self._warming is None or self._warming.done()):
+            self._warming = asyncio.create_task(warm())
+        return {"warming": self._warming is not None and not self._warming.done()}
 
     async def _m_forget(self, conn: _Conn, params: dict) -> dict:
         """The user cleared the conversation: the session drops its memory of it, on disk too."""

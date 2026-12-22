@@ -428,7 +428,9 @@ async def test_plan_then_act_for_multi_step_request():
     agent, be, events = make([reply(content="1. Write the file\n2. Read it back\n3. Check"),
                               reply(tc("fs_write", {"path": "/h"})), final()], plan=None)
     await agent.run("create a file hello.txt containing hi, then read it back")
-    assert "tools" not in be.bodies[0] and "tools" in be.bodies[1]
+    # the same tools in both (so the model server keeps what it read), but none may be used while planning
+    assert be.bodies[0]["tools"] == be.bodies[1]["tools"] and be.bodies[0]["tool_choice"] == "none"
+    assert "tool_choice" not in be.bodies[1]
     assert ev(events, "plan")[0].data["text"].startswith("1. Write")
     assert "plan" in agent.audit.kinds()
     roles = [m["role"] for m in be.bodies[1]["messages"]]

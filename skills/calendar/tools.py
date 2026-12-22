@@ -150,9 +150,8 @@ def as_ledger(feed: list[dict], apple: list[dict], chosen: set[str] | None) -> t
     return feed + shown, [e for e in apple if e not in shown and e.get("writable")]
 
 
-def format_events(events: list[dict], first: dt.date, days: int, now: dt.datetime) -> str:
-    """One line per event, grouped by day, in order. Says which are over, on now, and next."""
-    today, last = now.date(), first + dt.timedelta(days=days - 1)
+def in_order(events: list[dict], first: dt.date) -> list[tuple[dt.datetime, dt.datetime, bool, dict]]:
+    """(start, end, all day, event), each event once, in the order of the day."""
     rows, seen = [], set()
     for e in events:
         try:
@@ -165,6 +164,20 @@ def format_events(events: list[dict], first: dt.date, days: int, now: dt.datetim
         seen.add(key)
         rows.append((s, f, bool(e.get("all_day")), e))
     rows.sort(key=lambda r: (max(r[0].date(), first), not r[2], r[0]))
+    return rows
+
+
+def plain_events(events: list[dict], first: dt.date) -> list[dict]:
+    """The same, for quickanswer.py to put into a sentence."""
+    return [{"title": short(e.get("title") or "", 80), "location": short(e.get("location") or "", 80), "start": s, "end": f,
+             "all_day": all_day, "due": bool(e.get("due")),
+             "class": e.get("due") is False} for s, f, all_day, e in in_order(events, first)]
+
+
+def format_events(events: list[dict], first: dt.date, days: int, now: dt.datetime) -> str:
+    """One line per event, grouped by day, in order. Says which are over, on now, and next."""
+    today, last = now.date(), first + dt.timedelta(days=days - 1)
+    rows = in_order(events, first)
     span = _day(first, today) + ("" if days == 1 else f" to {_day(last, today)}")
     head = f"Calendar for {span}. It is now {_time(now)} on {_day(now.date(), today)}."
     if not rows:
@@ -231,14 +244,16 @@ class CalendarEvents(Tool):
                 here = [e for e in feed if midnight.timestamp() <= e["start"] < end.timestamp()]
                 return ToolResult(ok=True, output=format_events(here, first, days, now) + "\nOnly Ledger's classes and "
                                   "assignments; the user's other events are missing: " + err.output,
-                                  untrusted=True, source="calendar", data={"count": len(here), "first": first.isoformat(), "days": days})
+                                  untrusted=True, source="calendar", data={"count": len(here), "first": first.isoformat(), "days": days,
+                                        "events": plain_events(here, first), "partial": "Only Ledger's part. I can't read your other calendars."})
             err.output += " Don't try AppleScript or another way."
             return err
         events = [e for e in res.get("events") or [] if isinstance(e, dict)]
-        more = ""
+        more = partial = ""
         if ledger:
             feed = await ledger_feed()
             if feed is None:
+                partial = "Ledger didn't answer, so classes and homework are missing."
                 more = ("\nLedger didn't answer, so classes and assignments are missing; this is Apple Calendar only. Tell the "
                         "user (in Ledger's Settings, the Ledger calendar under For Other Apps must be on).")
             else:
@@ -259,4 +274,5 @@ class CalendarEvents(Tool):
         if res.get("truncated"):
             text += "\n(There are more; ask for fewer days.)"
         return ToolResult(ok=True, output=text, untrusted=True, source="calendar",
-                          data={"count": len(events), "first": first.isoformat(), "days": days})
+                          data={"count": len(events), "first": first.isoformat(), "days": days,
+                                "events": plain_events(events, first), "partial": partial})

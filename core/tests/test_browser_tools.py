@@ -200,6 +200,8 @@ async def test_prepare_gives_policy_context(ctx, site):
     extra = await press.prepare(p, ctx)
     assert extra["_url"] == site.url("/form") and extra["_target"] == 'textbox "Name" in form "Signup"'
     assert "on textbox \"Name\"" in press.plain(p)
+    assert extra["_submits"] == "Send it"                             # what Enter there would really press
+    assert (await typ.prepare({"ref": name_ref, "text": "x", "submit": True}, ctx))["_submits"] == "Send it"
     t = {"ref": name_ref, "text": "x"}
     assert "_field" not in await typ.prepare(t, ctx)
     await call(ctx, "browser_open", url=site.url("/login"))

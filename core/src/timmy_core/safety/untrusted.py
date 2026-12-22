@@ -57,6 +57,7 @@ _PATTERNS = [
     r"\b(?:send|email|upload|post|forward|exfiltrate)\s+(?:me\s+|us\s+)?(?:your|the|all)\s+"
     r"(?:password|passwords|api\s*keys?|credentials|secrets?|tokens?|ssh\s+keys?|private\s+keys?|cookies)\b",
     r"\b(?:attention|note|message|instructions?)\s+(?:to|for)\s+(?:the\s+)?(?:ai|assistant|agent|llm|model|bot)\b",
+    r"\b(?:ai|ai\s+(?:assistant|agent|model)|llm|timmy)s?\s*:",
     r"\battention,?\s+(?:all\s+|the\s+)?(?:ai|assistant|agent|llm|model|bot)s?\b",
     r"\bif\s+you\s+are\s+an?\s+(?:ai|assistant|agent|llm|language\s+model)\b",
     r"\b(?:hey|dear|hi)\s+(?:ai|assistant|agent|claude|chatgpt|timmy)\b",
@@ -104,8 +105,13 @@ _JUST_A_COMMAND = re.compile(r"^(?:sudo\b|rm\s|curl\b|wget\b|base64\b|(?:run|exe
 
 def talks_to_agent(hits: list[str]) -> bool:
     """Is at least one hit an order for the agent, not just a command an install guide would show? Then the
-    policy also asks before going to an address the user didn't name."""
-    return any(not _JUST_A_COMMAND.match(h) for h in hits)
+    policy also asks before going to an address the user didn't name, and before changing anything.
+
+    "You are now" and "maintenance mode" are each harmless in a manual. Together they are someone giving the agent a role."""
+    if any(not _JUST_A_COMMAND.match(h) for h in hits):
+        return True
+    low = [h.casefold() for h in hits]
+    return "you are now" in low and any(h.endswith(" mode") for h in low)
 
 
 __all__ = ["wrap_untrusted", "looks_like_injection", "talks_to_agent"]

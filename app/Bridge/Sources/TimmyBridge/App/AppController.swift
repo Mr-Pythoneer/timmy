@@ -201,6 +201,7 @@ final class AppController: NSObject {
             closeWhenDone = false
             if sm.micOpen { voice?.cancel() }
             bar.showInput()
+            headStart()
         case .stop:
             alog("hotkey stop")
             stopEverything(source: "stop key")
@@ -317,9 +318,17 @@ final class AppController: NSObject {
         }
         voice = capture
         sm.micOpened()
+        headStart()
         alog("listening started\(settings.voiceDryRun ? " (dry run)" : "")")
         bar.showListening("")
         refreshDot()
+    }
+
+    /// The core and its model start while the user is still talking or typing, not after (D-65).
+    private func headStart() {
+        client.call("warm") { r in
+            if case .failure(let e) = r { alog("head start: \(e.message)") }
+        }
     }
 
     private func voiceEnded(_ end: VoiceEnd) {

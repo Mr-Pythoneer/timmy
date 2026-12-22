@@ -169,6 +169,25 @@ def _timmy_app_up() -> bool:
         return False
 
 
+def _quick_tool(name: str) -> Any:
+    """The tool a quick answer needs. calendar_events lives with its skill."""
+    if name == "system_info":
+        from .tools.system import SystemInfo
+        return SystemInfo()
+    if name == "applescript":
+        from .tools.osa import AppleScript
+        return AppleScript()
+    try:
+        from .skills.activate import _load_python_tool
+        from .skills.catalog import load_catalog
+        skill = load_catalog().get("calendar")
+        if not skill.builtin:
+            return None
+        return next((t for t in (_load_python_tool(skill, d)() for d in skill.python_tools) if t.name == name), None)
+    except Exception:           # a broken skill must not break the run: the agent says what's wrong
+        return None
+
+
 class TimmySession:
     def __init__(self, cfg: Any, *, broker: Any, takeover_broker: Any, on_event: Callable[[Any], None] | None = None,
                  workspace: Path | str | None = None, dry_run: bool = False,
@@ -284,6 +303,18 @@ class TimmySession:
         except Exception as e:   # UI tools then say "bridge not running" themselves
             self._emit("error", where="bridge", error=repr(e)[:200])
         return self._bridge
+
+    async def warm(self) -> bool:
+        """Load the tool model early: 49 of 61 real requests needed it, and it takes about 3 s (D-65)."""
+        try:
+            if not await self.manager.warm("tool"):
+                return False
+            if self._task is None:      # nothing asked yet: let it read the part of the prompt that never changes
+                await self._make_agent(self.manager, ALL_CATEGORIES, None, None).prime()
+            return True
+        except Exception as e:          # only a head start: the request itself will say what's wrong
+            self._emit("error", where="warm", error=repr(e)[:200])
+            return False
 
     def _tool_ctx(self, bridge: Any) -> Any:
         from .tools.base import ToolContext
@@ -525,23 +556,41 @@ class TimmySession:
         return Reply(out, fa.summary, route, fa, self._spoken(modality), extra)
 
     async def _quick_action(self, text: str, modality: str, t0: float, first_call: int) -> Reply | None:
-        """"Tell Claude to …" and "open <a name from Settings>" need no model: the user's own words say it all (D-61).
+        """"Tell Claude to …", "open <a name from Settings>" (D-61) and everyday questions like "what do I have next?"
+        (quickanswer.py, D-65) need no model: the user's own words say it all.
         Same policy, same log as any other step. If the policy wants to ask, or it fails, the agent does it."""
+        from . import quickanswer
         from .defaults import Defaults, for_claude
         from .safety.policy import Action, Proposal
         from .tools.claude import TellClaude
         from .tools.system import OpenApp
         if "os" not in self.allow_categories:
             return None
-        msg = for_claude(text)
-        if msg:
+        msg, answer, bridge = for_claude(text), None, self._bridge
+        mine = Defaults.load(getattr(self.cfg, "home", None))
+        if not msg:
+            answer = quickanswer.understand(text, homework=mine.calendar == "ledger")
+        if answer is not None and not answer.tool:         # the clock is enough
+            said = quickanswer.say(answer)
+            self.last_route = route = Route("chat", set(), False, False, 1.0, "rules", "one clear question, no model needed", 0.0)
+            self._emit("route", **route.as_dict())
+            self._remember(text, said)
+            self._emit("final", summary=said, verified=[], not_verified=[], needs_user=None, steps=0, stopped=None, chat=True)
+            return Reply(said, said, route, None, self._spoken(modality),
+                         {"handoff": False, "escalated": False, "metrics": self._metrics(first_call, t0)})
+        if answer is not None:
+            tool, args = _quick_tool(answer.tool), dict(answer.args)
+            if tool is None:
+                return None
+            bridge = await self._get_bridge({"os"})
+        elif msg:
             tool, args = TellClaude(), {"text": msg[0], **({"where": msg[1]} if msg[1] else {})}
         else:
-            name = Defaults.load(getattr(self.cfg, "home", None)).opens(text)
+            name = mine.opens(text)
             if name is None:
                 return None
             tool, args = OpenApp(), {"name": name}
-        ctx = self._tool_ctx(self._bridge)
+        ctx = self._tool_ctx(bridge)
         try:
             hint = tool.tier_hint(args, ctx)
             d = self.policy.decide(Proposal(tool=tool.name, args=args, tier_hint=hint, user_text=text))
@@ -559,13 +608,14 @@ class TimmySession:
         self.audit.write(kind="result", call_id=cid, tool=tool.name, ok=res.ok, summary=res.output[:300],
                          session=self.session_id)
         self._emit("tool_result", id=cid, tool=tool.name, ok=res.ok, output=res.output[:500], untrusted=False)
-        if not res.ok:
+        said = (quickanswer.say(answer, res.output, res.data) if answer is not None else res.output) if res.ok else None
+        if said is None:
             return None
         route = self.last_route = Route("tool", {"os"}, False, False, 1.0, "rules", "one clear action, no model needed", 0.0)
         self._emit("route", **route.as_dict())
-        self._remember(text, res.output)
-        self._emit("final", summary=res.output, verified=[], not_verified=[], needs_user=None, steps=1, stopped=None)
-        return Reply(res.output, res.output, route, None, self._spoken(modality),
+        self._remember(text, said)
+        self._emit("final", summary=said, verified=[], not_verified=[], needs_user=None, steps=1, stopped=None)
+        return Reply(said, said, route, None, self._spoken(modality),
                      {"handoff": False, "escalated": False, "metrics": self._metrics(first_call, t0)})
 
     @staticmethod
@@ -580,8 +630,10 @@ class TimmySession:
 
     async def _run_agent(self, request: str, categories: set[str], model: str | None = None) -> FinalAnswer:
         bridge = await self._get_bridge(categories)
-        ctx = self._tool_ctx(bridge)
         manager = self.manager if model is None else _ModelOverride(self.manager, "tool", model)
+        return await self._make_agent(manager, categories, self._tool_ctx(bridge), bridge).run(request)
+
+    def _make_agent(self, manager: Any, categories: set[str], ctx: Any, bridge: Any) -> Any:
         kw = dict(policy=self.policy, audit=self.audit, broker=self.broker, workspace=self.workspace,
                   dry_run=self.dry_run, on_event=self._forward, categories=set(categories),
                   step_budget=self.step_budget, time_budget_s=self.time_budget_s, thinking=self.thinking,
@@ -593,7 +645,7 @@ class TimmySession:
             agent = Agent(self.cfg, self.backend, manager, **kw)
         if self.via:
             agent.confirm_timeout_s = max(agent.confirm_timeout_s, ASK_AWAY_S)
-        return await agent.run(request)
+        return agent
 
     def _metrics(self, first_call: int, t0: float) -> dict:
         m = summarize_calls(self.backend.calls[first_call:])

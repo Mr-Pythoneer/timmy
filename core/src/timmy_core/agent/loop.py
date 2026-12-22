@@ -65,7 +65,7 @@ from typing import Any, Callable
 
 from .prompt import (ACT_PROMPT, CHARS_PER_TOKEN, FINAL_ANSWER_SCHEMA, LOOP_NOTE, NUDGE_NOTE, PLAN_PROMPT,
                      REPLAN_NOTE, SYSTEM_PROMPT_LIMIT, build_system_prompt, estimate_tokens, is_multi_step,
-                     pick_categories, system_tokens)
+                     for_this_request, pick_categories, system_tokens, with_time)
 from .stream import TurnStream
 
 # ---------- contract imports (with stand-ins) ----------
@@ -127,6 +127,10 @@ except Exception as _e:  # noqa: BLE001 - any failure means "not ready yet"
 
 
 # ---------- public types ----------
+
+MAX_LATE = 6        # tools added below the prompt before the list at the top is made anew
+LATE_NOTE = "\n\nNew functions you can call from now on, in the same format as the others:\n<tools>\n"
+
 
 def _app_title(skill: Any) -> str:
     """An app drawer's app name: its body starts with "# <App name>"."""
@@ -380,18 +384,28 @@ class Agent:
         ess = self._essential()
         return chosen[:9 - len(ess)] + ess   # + final_answer = 10
 
-    def _offer_more(self, names: list[str]) -> None:
+    def _offer_more(self, names: list[str]) -> str:
         """A tool result asked for tools that aren't offered (e.g. look on a canvas page, or an activated skill's
         tools): swap them in for the lowest-priority offered tools, keep the 10-tool cap and the meta tools,
-        and refresh the system prompt."""
+        and refresh the system prompt.
+
+        Once the model has read the prompt, that swap makes it read everything again. So if the model server can take
+        tools late (models/template.py), nothing at the top changes: the return value is the text that shows the new
+        tools, for the end of the tool result."""
         pool = self._all_tools()
         ess = self._essential()
         offered = {t.name for t in self._offered}
         want = [pool[n] for n in dict.fromkeys(names) if n in pool and n not in offered and n not in _META]
         if not want:
-            return
+            return ""
+        if self._can_be_late() and len(self._late) + len(want) <= self._room:
+            self._offered = [t for t in self._offered if t not in ess] + want + ess
+            self._late += [t.name for t in want]
+            self._emit("tools_changed", added=[t.name for t in want], offered=[t.name for t in self._offered], late=True)
+            return LATE_NOTE + "\n".join(json.dumps(t.schema(), ensure_ascii=False) for t in want) + "\n</tools>"
         room = 9 - len(ess)
         want = want[:room]
+        self._settle_late()
         # Order matters for speed: the model server reuses its KV cache only up to the first changed token, so
         # existing tools keep their places and new ones go at the end (measured: putting new tools first made
         # every step after a skill opened recompute ~1,000 prompt tokens). Make room by dropping from the end,
@@ -410,18 +424,83 @@ class Agent:
         except Exception:
             pass
         self._emit("tools_changed", added=[t.name for t in want], offered=[t.name for t in self._offered])
+        return ""
+
+    def _can_be_late(self) -> bool:
+        return getattr(self, "_has_read", False) and self._takes_late_tools()
+
+    def _takes_late_tools(self) -> bool:
+        try:
+            can = getattr(self.backend, "late_tools", None)
+            return bool(callable(can) and can(self.model) is True)
+        except Exception:
+            return False
+
+    def _fixed_prompt(self) -> str:
+        return build_system_prompt(workspace=self.workspace, tool_names=[], persona=self._persona(), dry_run=self.dry_run,
+                                   skills_text=self._skills_text(), fixed=True)
+
+    def _fix_the_top(self) -> None:
+        """Make the top of the prompt the same for every request: the rules, the skill list and the meta tools. This
+        request's own tools go in front of its words. The model server then has the top ready from the last request, or
+        from `prime()` while the user was still talking (measured: 4 to 6 s less before the first word)."""
+        ess = self._essential()
+        mine = [t for t in self._offered if t not in ess]
+        if not mine or not ess or not self._takes_late_tools():
+            return
+        self._with_request = for_this_request([t.schema() for t in mine], self._defaults().prompt_line(self._user_text))
+        self._late = [t.name for t in mine]
+        self._room = len(self._late) + MAX_LATE
+        self._request_text = self._with_request + self._request_text
+        self.messages[0] = {"role": "system", "content": self._fixed_prompt()}
+        self.messages[1]["content"] = self._request_text
+
+    async def prime(self) -> bool:
+        """Let the model read the fixed top before there is a request. False if this model can't use that."""
+        self.model = await self.manager.ensure("tool")
+        ess = self._essential()
+        if not ess or not self._takes_late_tools():
+            return False
+        from ..cli import chat_body
+        body = chat_body(self.cfg, self.model, [{"role": "system", "content": self._fixed_prompt()},
+                                                {"role": "user", "content": "Hi"}], False, max_tokens=1,
+                         tools=[t.schema() for t in ess] + [self._final_tool()], tool_choice="none")
+        async with self.manager.use(self.model):
+            await self.backend.chat(self.model, body)
+        return True
+
+    def _final_tool(self) -> dict:
+        t = self._all_tools().get("final_answer")
+        return t.schema() if t is not None else FINAL_ANSWER_SCHEMA
+
+    def _settle_late(self) -> None:
+        """The conversation was shortened, so it is read again anyway, and the text that showed late tools may be gone:
+        put them in the normal list."""
+        if getattr(self, "_late", None):
+            self._late = []
+            self._request_text = self._request_text.replace(self._with_request, "", 1)
+            self.messages[1]["content"] = self._request_text
+            try:
+                self.messages[0] = {"role": "system", "content": self._system_prompt()}
+            except Exception:
+                pass
 
     def _schemas(self) -> list[dict]:
         return [t.schema() for t in self._offered] + [self._final_schema]
 
-    def _system_prompt(self) -> str:
-        persona = ((getattr(self.cfg, "data", {}) or {}).get("persona") or {}).get("name", "Timmy")
-        skills_text = ""
+    def _persona(self) -> str:
+        return ((getattr(self.cfg, "data", {}) or {}).get("persona") or {}).get("name", "Timmy")
+
+    def _skills_text(self) -> str:
         if self.skills is not None:
             try:
-                skills_text = self.skills.catalog_text()
+                return self.skills.catalog_text()
             except Exception as e:
                 self._emit("error", where="skills_catalog", error=repr(e))
+        return ""
+
+    def _system_prompt(self) -> str:
+        persona, skills_text = self._persona(), self._skills_text()
         ess = self._essential()
         limit = SYSTEM_PROMPT_LIMIT + self._skills_allowance(skills_text, ess)
         while True:
@@ -495,6 +574,7 @@ class Agent:
                                 {k: (v[:120] + "…" if isinstance(v, str) and len(v) > 120 else v) for k, v in args.items()})
                         except Exception:
                             pass
+        self._settle_late()
         if self._summary:
             self._summary = self._summary[-25:]   # rolling: keep the newest lines
             self.messages[1]["content"] = (self._request_text + "\n\n[Earlier results, summarised]\n"
@@ -537,6 +617,9 @@ class Agent:
         """`answer`: this turn may write the user's answer, so stream it if the backend can."""
         from ..cli import chat_body  # lazy: cli imports this module
         full = chat_body(self.cfg, self.model, self.messages, thinking, **extra)
+        if self._late:
+            full["chat_template_kwargs"] = {**(full.get("chat_template_kwargs") or {}), "late_tools": list(self._late)}
+        self._has_read = True
         remaining = self._remaining()
         if remaining <= 0:
             raise _Stop("time_budget", f"ran past {self.time_budget_s:.0f} s")
@@ -557,7 +640,9 @@ class Agent:
 
     async def _plan(self) -> str | None:
         self.messages[1]["content"] = self._request_text + "\n\n" + PLAN_PROMPT
-        msg = await self._chat(False, max_tokens=400)
+        # The same tools as every other turn, though it may not use them yet: without them the prompt starts differently
+        # and the model reads all of it again, twice (measured: 7 s).
+        msg = await self._chat(False, max_tokens=400, tools=self._schemas(), tool_choice="none")
         plan = _THINK.sub("", msg.get("content") or "").strip()
         self.messages[1]["content"] = self._request_text
         if not plan or "<tool_call>" in plan:
@@ -583,17 +668,23 @@ class Agent:
         self.untrusted_source: str | None = None
         self.steered = False
         self._blocked_paths: tuple = ()
+        self._refused_pages: tuple = ()
         self._user_text = request
         self._typed: dict[str, tuple] = {}     # field -> what was typed or tried there
         self._last_sig: str | None = None
         self._repeat = 0
         self._summary: list[str] = []
         self._call_names: dict[str, str] = {}
-        self._request_text = request
+        self._request_text = with_time(request)
         self._think_next = False
         self._had_error = False
         self._shown = ""             # the answer text streamed since the last reset
         self.plan: str | None = None
+        self._late: list[str] = []   # tools shown at the end of a tool result instead of at the top
+        self._late_text = ""
+        self._room = MAX_LATE
+        self._with_request = ""      # this request's own tools, when the top of the prompt is the fixed one
+        self._has_read = False       # has the model read this run's prompt yet?
 
     async def run(self, request: str) -> FinalAnswer:
         self._reset(request)
@@ -639,9 +730,10 @@ class Agent:
         self._final_schema = FINAL_ANSWER_SCHEMA
         self._offered = self._select_tools(request)
         system = self._system_prompt()
-        self.messages: list[dict] = [{"role": "system", "content": system}, {"role": "user", "content": request}]
+        self.messages: list[dict] = [{"role": "system", "content": system}, {"role": "user", "content": self._request_text}]
 
         await self._preopen(request)
+        self._fix_the_top()
 
         if self.force_plan if self.force_plan is not None else is_multi_step(request):
             self.plan = await self._plan()
@@ -716,7 +808,8 @@ class Agent:
                     out, ok = None, False
                 others_ok = others_ok and ok
                 if out is not None:
-                    self.messages.append({"role": "tool", "tool_call_id": cid, "content": out})
+                    self.messages.append({"role": "tool", "tool_call_id": cid, "content": out + self._late_text})
+                    self._late_text = ""
             if stop is not None:
                 if final_id:
                     self._audit_skip(final_id, "final_answer", json.dumps(final_args), "agent.stopped", "run stopped")
@@ -861,6 +954,8 @@ class Agent:
             if not yes:
                 self.denials += 1
                 self._undone.append((plain or name, "no"))
+                if str(getattr(decision, "rule", "")).startswith("web.") and args.get("_url"):
+                    self._refused_pages += (str(args["_url"]).split("#")[0],)
                 self._audit("result", call_id=cid, tool=name, ok=False, summary="user said no")
                 self._emit("tool_result", id=cid, tool=name, ok=False, output="the user said no")
                 if self.denials >= 2:
@@ -894,7 +989,7 @@ class Agent:
             ok, output, untrusted, source, undo, data = (False, f"{name} failed: {type(e).__name__}: {e}", False,
                                                          name, None, None)
         if isinstance(data, dict) and data.get("suggest_tools"):
-            self._offer_more(list(data["suggest_tools"]))
+            self._late_text += self._offer_more(list(data["suggest_tools"]))
         self._audit("result", call_id=cid, tool=name, ok=ok, untrusted=untrusted, source=source if untrusted else None,
                     undo=undo, summary=output[:300], chars=len(output))
         self._emit("tool_result", id=cid, tool=name, ok=ok, output=output[:500], untrusted=untrusted)
@@ -988,7 +1083,7 @@ class Agent:
         self._audit("skill", tool=name, skill=owner, summary=f"opened the {owner} skill for {name}")
         self._emit("skill_auto_opened", tool=name, skill=owner)
         data = getattr(res, "data", None) or {}
-        self._offer_more(list(data.get("suggest_tools") or []))
+        self._late_text += self._offer_more(list(data.get("suggest_tools") or []))
         return self._all_tools().get(name)
 
     def _decide(self, tool: Any, name: str, args: dict, ctx: Any) -> tuple[Any, Any]:
@@ -1001,7 +1096,7 @@ class Agent:
                             untrusted_source=self.untrusted_source if self.after_untrusted else None,
                             steered=self.steered, user_text=self._user_text,
                             field_had=self._typed.get(str(args.get("_target")), ()) if name == "browser_type" else (),
-                            blocked_paths=self._blocked_paths)
+                            refused_pages=self._refused_pages, blocked_paths=self._blocked_paths)
         return self.policy.decide(proposal), hint
 
     # ---------- takeover (login, CAPTCHA, bot wall) ----------

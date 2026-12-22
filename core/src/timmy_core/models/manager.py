@@ -122,6 +122,20 @@ class ModelManager:
                 self.start_idle_loop()
             return model
 
+    async def warm(self, role: str) -> bool:
+        """Load the model for `role` early (the user has started talking), but only into memory that is really free:
+        nothing is unloaded or squeezed for a guess."""
+        model = self.cfg.model_for_role(role)
+        async with self._lock:
+            if model in self.loaded:
+                return True
+            need = self.estimate(model)
+            if self.used() + need > self.budget or self._available() - need < self.margin:
+                self._log("warm-skipped", model=model)
+                return False
+        await self.ensure_model(model, role)
+        return True
+
     async def _make_room(self, model: str) -> None:
         need = self.estimate(model)
         if need > self.budget:

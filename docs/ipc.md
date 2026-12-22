@@ -110,6 +110,10 @@ Every request runs in its own task, so `ping`, `status`, `stop`, `confirm_reply`
 - Without it, the server falls back to `models` (from `session.manager.status()`) and `router` (from `session.cfg`).
 - `serve` always adds the top-level `router` and `dry_run` keys.
 
+### `warm`
+
+The user started talking or opened the text field. The core starts loading the tool model right away, if enough memory is free, and answers at once: `{"warming": true}`. It never unloads anything for this.
+
 ### `handle`
 
 Params:

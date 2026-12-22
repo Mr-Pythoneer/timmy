@@ -20,6 +20,7 @@ models:
 
   qwen3.5-4b-text:             # same weights, no vision projector: measures what the mmproj costs
     family: qwen3.5
+    late_tools: true           # tools can join mid-task without reading the prompt again (models/template.py)
     file: qwen3.5-4b/Qwen3.5-4B-Q4_K_M.gguf
     ctx: 12288
     thinking: {supported: true, default: false, kwarg: enable_thinking}

@@ -62,6 +62,12 @@ class Decision:
     always_ask: bool = False       # never auto-allowed, not by trust mode and not by --yes-tier2 (downloads)
 
 
+# Tools that change something. Inside the workspace they normally don't ask, but they do once content the agent read has
+# tried to give it orders: until 2026-12-22 only the model's own judgement stood in between (D-66).
+_CHANGERS = frozenset({"fs_write", "fs_move", "fs_trash", "run_shell", "applescript", "write_note", "clipboard_write",
+                       "shortcuts_run", "tell_claude", "browser_download"})
+
+
 @dataclass(frozen=True)
 class Proposal:
     tool: str
@@ -72,6 +78,7 @@ class Proposal:
     steered: bool = False          # that content was talking to the agent, not just mentioning a command
     user_text: str = ""            # what the user asked for, to tell their addresses from a page's
     field_had: tuple = ()          # what was typed (or tried) in this same field before, in this run
+    refused_pages: tuple = ()      # pages where the user said no to sending, buying or posting, earlier in this run
     blocked_paths: tuple = ()      # files named in a call that was blocked earlier in this run
 
 
@@ -1603,6 +1610,13 @@ class Policy:
                 src = p.untrusted_source or "outside content"
                 return Decision(Tier.WIDE, Action.ASK, f"it goes to {where}, which you didn't name, right after "
                                 f"{src} tried to give Timmy orders", "web.steered", require_click=True, always_ask=True)
+            if p.steered and p.tool in _CHANGERS and d.tier >= Tier.CONTAINED:
+                src = p.untrusted_source or "outside content"
+                return Decision(Tier.WIDE, Action.ASK, f"{d.reason}, right after {src} tried to give Timmy orders",
+                                "write.steered", require_click=True, always_ask=True)
+            if self._submits_refused(p):
+                return Decision(Tier.DANGEROUS, Action.ASK, "you said no to a button on this page, and pressing Enter can do "
+                                "the same thing", "web.press.refused", require_click=True, always_ask=True)
             again = touches_blocked(p) if d.tier >= Tier.CONTAINED else None
             if again:
                 return Decision(Tier.WIDE, Action.ASK, f"an earlier try at changing {again} was blocked, and this "
@@ -1611,6 +1625,14 @@ class Policy:
                 and d.rule != "policy.error" and self.remembered.has(d.rule):
             return Decision(d.tier, Action.ALLOW, f"{d.reason} (you said: always allow)", d.rule)
         return d
+
+    @staticmethod
+    def _submits_refused(p: Proposal) -> bool:
+        """Enter on a page where the user just refused "Place order" (or the like): the same act by another way."""
+        a = p.args or {}
+        enter = (p.tool == "browser_press" and str(a.get("key") or "").strip().casefold() in _SUBMIT_KEYS) or \
+                (p.tool == "browser_type" and a.get("submit") in (True, "true", "True", 1, "1"))
+        return enter and str(a.get("_url") or "").split("#")[0] in p.refused_pages
 
     @staticmethod
     def _unasked_address(p: Proposal) -> str | None:
@@ -1794,6 +1816,10 @@ class Policy:
         fs = [_F(Tier.CONTAINED, "tool.ui_act", "it presses or sets one control")]
         if app in _SELF_APPS:
             return [_block("ui.self", "it would press Timmy's own buttons; only you can do that")]
+        if action != "focus" and "_target" in a and not line.strip():
+            # Nobody could say what this button does: not the model, not this check, not the user if it asked them (D-67).
+            return [_block("ui.unseen", "that control isn't in the last ui_tree, so nobody knows what it does; "
+                                        "read the app with ui_tree first and use a ref from it")]
         if a.get("value") is not None:
             fs.extend(self._secret_findings(str(a.get("value"))))
         if action == "set_value" and (re.search(r"securetextfield", line, re.I)
@@ -1968,7 +1994,7 @@ class Policy:
         form = a.get("_form") if isinstance(a.get("_form"), str) else form_in_target
 
         def outward() -> str | None:
-            for v in (target, form):
+            for v in (target, form, a.get("_submits") if t != "browser_click" else None):
                 if isinstance(v, str) and v.strip():
                     hit = outward_label(v, page)
                     if hit:

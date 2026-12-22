@@ -222,6 +222,8 @@ class FakeCore:
             ok({"shutting_down": True})
             self.broadcast("shutdown", {"reason": "shutdown"})
             await asyncio.sleep(0.2)
+            if os.path.exists(self.args.socket):     # last, like the real core
+                os.unlink(self.args.socket)
             os._exit(0)
         return err("unknown_method", f"unknown method {method!r}")
 

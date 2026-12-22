@@ -51,6 +51,9 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
 
     var onSubmit: ((String) -> Void)?
     var onCancelInput: (() -> Void)?
+    /// Esc in the text field, and closing the bar with the mouse.
+    var onEscape: (() -> Void)?
+    var onUserClose: (() -> Void)?
     /// Our text field became key (true) or stopped being key (false).
     var onInputKeyChange: ((Bool) -> Void)?
     /// "Open in panel" was clicked: the full chat for an answer, the live steps while working.
@@ -410,6 +413,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     var debugSpoken: String? { body.spokenText }
     func snapshot(to path: String) { fx.snapshot(to: path) }
     /// Jump to where the springs are heading (self-tests).
+    func debugClick() { clicked(NSPoint(x: -1, y: -1)) }
     func debugSettle() { w = Spring(w.target); h = Spring(h.target); stopAnimating(); place() }
 
     // MARK: clicks
@@ -422,6 +426,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
             return
         }
         hide()
+        onUserClose?()
     }
 
     @objc private func expand() {
@@ -484,6 +489,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     func control(_ control: NSControl, textView: NSTextView, doCommandBy sel: Selector) -> Bool {
         if sel == #selector(NSResponder.cancelOperation(_:)) {
             cancelInput()
+            onEscape?()
             return true
         }
         return false
@@ -502,7 +508,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     func windowDidResignKey(_ notification: Notification) {
         onInputKeyChange?(false)
         // Clicking elsewhere while typing cancels the input, like other launcher bars.
-        if mode == .input { cancelInput() }
+        if mode == .input { cancelInput(); onUserClose?() }
     }
 }
 

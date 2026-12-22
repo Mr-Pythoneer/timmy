@@ -600,3 +600,29 @@ async def test_the_card_shows_the_whole_command():
     assert cmd in d["plain"] and "_x" not in d["args"]
     req = dataclasses.replace(base, tool="run_shell", args={"command": "y" * (MAX_SHOWN + 5)}, plain="p")
     assert "5 more characters not shown" in confirm_event_data(req)["plain"]
+
+
+async def test_the_socket_file_goes_last_and_only_ours(make_server, sock_path):
+    """The app waits for the file to vanish before it starts a new core, so it may not vanish while models are unloading.
+    A core that leaves late must not remove the socket of the one that replaced it."""
+    srv, session = await make_server()
+    seen = []
+    old = session.shutdown
+
+    async def slow():
+        seen.append(sock_path.exists())
+        await old()
+    session.shutdown = slow
+    await srv.shutdown("test")
+    assert seen == [True] and not sock_path.exists()
+
+    srv, session = await make_server()
+
+    async def replaced():
+        sock_path.unlink()
+        s = __import__("socket").socket(__import__("socket").AF_UNIX)
+        s.bind(str(sock_path))
+        s.close()
+    session.shutdown = replaced
+    await srv.shutdown("test")
+    assert sock_path.exists()

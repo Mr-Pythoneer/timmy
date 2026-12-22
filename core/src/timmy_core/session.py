@@ -392,12 +392,15 @@ class TimmySession:
                 "session": self.session_id, "dry_run": self.dry_run, "workspace": str(self.workspace)}
 
     async def close(self) -> None:
-        """Stop, then unload every model and stop llama-server."""
+        """Stop, then unload every model and stop llama-server. The memory comes back first; the rest follows."""
+        await self.stop()
+        shutdown = getattr(self.manager, "shutdown", None)
+        if shutdown:
+            await shutdown()
         try:
             await self.app_cleanup.flush_now()     # don't leave the apps a task opened behind (D-37)
         except Exception:
             pass
-        await self.stop()
         close = getattr(self._bridge, "close", None)
         if close:
             try:
@@ -406,9 +409,6 @@ class TimmySession:
                     await r
             except Exception:
                 pass
-        shutdown = getattr(self.manager, "shutdown", None)
-        if shutdown:
-            await shutdown()
 
     async def _close_browser(self) -> None:
         ex = getattr(self._ctx, "extras", None)

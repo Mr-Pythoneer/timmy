@@ -24,6 +24,8 @@ final class AppController: NSObject {
     /// The request whose answer the bar shows (its speech follows the reply).
     private var shownReq: Int?
     private var lastCrash = -Double.infinity
+    /// You closed Timmy while something was still finishing: shut down when that's over.
+    private var closeWhenDone = false
     private var stage: Stage?
     private var deadlineTimer: Timer?
     private var idleDisconnect: DispatchWorkItem?
@@ -62,6 +64,8 @@ final class AppController: NSObject {
 
         bar.onSubmit = { [weak self] text in self?.send(text, modality: "text") }
         bar.onCancelInput = { alog("text input cancelled") }
+        bar.onEscape = { [weak self] in self?.closeTimmy(source: "esc") }
+        bar.onUserClose = { [weak self] in self?.userClosed("bar") }
         bar.onInputKeyChange = { [weak self] key in
             guard let self else { return }
             if self.barInputKey != key { alog("text input \(key ? "is key" : "no longer key")") }
@@ -80,9 +84,10 @@ final class AppController: NSObject {
             self.panelKey = key
             self.updateTextFieldKey()
         }
-        panel.onVisibilityChange = { [weak self] _ in
+        panel.onVisibilityChange = { [weak self] open in
             self?.touch()
             self?.syncTakeoverCard()
+            if open { self?.closeWhenDone = false } else { self?.userClosed("panel") }
         }
         panel.debugCardCount = { [weak self] in self?.takeoverCards.count ?? 0 }
 
@@ -135,6 +140,7 @@ final class AppController: NSObject {
                 self.send(ask, modality: LaunchArgs.string("debugAskModality") == "voice" ? "voice" : "text")
                 if LaunchArgs.string("debugSelfTest") == "bar" { self.barSelfTest() }
                 if LaunchArgs.string("debugSelfTest") == "crash" { self.crashSelfTest() }
+                if LaunchArgs.string("debugSelfTest") == "close" { self.closeSelfTest() }
             }
         }
         if let dir = LaunchArgs.string("debugPanelShots") {
@@ -186,25 +192,68 @@ final class AppController: NSObject {
             }
         case .text:
             alog("hotkey text (double-tap ⌘)")
+            closeWhenDone = false
             if sm.micOpen { voice?.cancel() }
             bar.showInput()
         case .stop:
             alog("hotkey stop")
             stopEverything(source: "stop key")
         case .escape:
-            if sm.micOpen {
-                alog("esc: listening discarded")
-                voice?.cancel()
-            } else {
-                if sm.speaking { client.call("stop_speech", autoConnect: false) }
-                if bar.mode == .answer { bar.hide() }
-            }
+            if closePolicy.escapeCloses { closeTimmy(source: "esc") }
         }
+    }
+
+    // MARK: closing
+
+    private var closePolicy: ClosePolicy {
+        var p = ClosePolicy()
+        p.barShown = bar.mode != .hidden
+        p.listening = sm.micOpen
+        p.speaking = sm.speaking
+        p.cardShown = !confirmCards.isEmpty || !takeoverCards.isEmpty
+        p.panelOpen = panel.isOpen
+        p.running = currentHandle != nil || sm.working
+        p.needsYou = sm.needsYou
+        p.foreign = sm.foreignRunning(now: uptime())
+        p.takeover = panel.pendingTakeover != nil || !takeoverCards.isEmpty
+        return p
+    }
+
+    /// Esc or the stop key: end the task, the speech and the listening, and shut the core down with its models.
+    /// With the panel open only the work stops; closing the panel shuts down the rest.
+    private func closeTimmy(source: String) {
+        alog("close (\(source))")
+        if sm.micOpen { voice?.cancel() }
+        bar.hide()
+        if panel.isOpen {
+            client.call("stop", autoConnect: false)
+            closeWhenDone = false
+        } else {
+            closeWhenDone = false
+            client.closeCore()
+            closeAllCards()
+        }
+        refreshDot()
+    }
+
+    /// You closed the answer or the panel. Work still going on finishes first.
+    private func userClosed(_ what: String) {
+        closeWhenDone = true
+        closeIfDone(what)
+    }
+
+    private func closeIfDone(_ what: String) {
+        guard closeWhenDone, closePolicy.nothingLeft else { return }
+        closeWhenDone = false
+        alog("close (\(what) closed, nothing running)")
+        client.closeCore()
+        refreshDot()
     }
 
     /// Stop key / Stop button: `stop` to the core (it also stops speech and denies
     /// open questions), cancel listening, hide the transient UI.
     private func stopEverything(source: String) {
+        guard panel.isOpen else { return closeTimmy(source: source) }
         alog("stop (\(source))")
         voice?.cancel()
         if bar.mode == .input { bar.cancelInput() }
@@ -221,6 +270,7 @@ final class AppController: NSObject {
 
     private func startListening() {
         guard !sm.speaking else { return }   // the mic is never open while Timmy speaks
+        closeWhenDone = false
         if bar.mode == .input { bar.cancelInput() }   // voice replaces an open text field
         let capture: VoiceCapturing
         if settings.voiceDryRun {
@@ -298,6 +348,7 @@ final class AppController: NSObject {
         var params: JSONDict = ["text": text, "modality": modality]
         if modality == "voice" && withMuted { params["muted"] = muted }
         streamed = ""
+        closeWhenDone = false
         heard = modality == "voice" ? "“\(EventText.clip(text, 120))”" : ""
         bar.showStatus("Thinking…", heard: heard)
         var id = 0
@@ -349,6 +400,7 @@ final class AppController: NSObject {
         if currentHandle == id { currentHandle = nil }
         refreshDot()
         touch()
+        closeIfDone("bar")
     }
 
     static func errorText(_ e: CoreError, stopKey: String) -> String {
@@ -410,6 +462,7 @@ final class AppController: NSObject {
         }
         refreshDot()
         touch()
+        closeIfDone("bar")
     }
 
     /// Speech belongs to the answer on the bar: our connection, and the last request it answered.
@@ -522,8 +575,8 @@ final class AppController: NSObject {
 
     // MARK: idle disconnect (contract §2)
 
-    /// Called after any activity: 30 s after the last one, with nothing running,
-    /// speaking or waiting on the user, close the connection.
+    /// Called after any activity: 30 s after the last one, with nothing on screen, running, speaking or waiting
+    /// on the user, shut the core down. With the panel open only the connection closes.
     private func touch() {
         idleDisconnect?.cancel()
         guard client.connected else { return }
@@ -534,7 +587,10 @@ final class AppController: NSObject {
 
     private func checkIdle() {
         guard client.connected else { return }
-        if sm.coreIdle(now: uptime()) && !sm.micOpen && confirmCards.isEmpty && takeoverCards.isEmpty && currentHandle == nil
+        if closePolicy.nothingLeft {
+            alog("close (nothing on screen for \(Int(AppController.idleDisconnectSeconds)) s)")
+            client.closeCore()
+        } else if bar.mode == .hidden && sm.coreIdle(now: uptime()) && !sm.micOpen && confirmCards.isEmpty && takeoverCards.isEmpty && currentHandle == nil
             && !panel.wantsConnection {
             client.disconnect(reason: "idle \(Int(AppController.idleDisconnectSeconds)) s")
         } else {
@@ -815,6 +871,53 @@ final class AppController: NSObject {
     /// `-debugAsk … -debugSelfTest bar` against tools/fake_core.py --scenario answer: the whole path from core
     /// events to the bar, sampled every 10 ms.
     /// `-debugAsk … -debugSelfTest crash` against fake_core.py --scenario crash: the core dies mid-request.
+    /// Esc in the middle of a task, then a new request at once, then closing with nothing running.
+    private func closeSelfTest() {
+        guard DebugFlags.isolated else { return }
+        func check(_ what: String, _ ok: Bool) { alog("selftest: \(ok ? "PASS" : "FAIL") \(what)") }
+        func after(_ s: Double, _ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + s, execute: f) }
+        /// Calls back with the seconds until the core and its socket are gone (nil: still there after 10 s).
+        func whenGone(_ since: Double, _ done: @escaping (Double?) -> Void) {
+            Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { t in
+                let gone = !FileManager.default.fileExists(atPath: AppPaths.coreSocket)
+                guard gone || uptime() - since > 10 else { return }
+                t.invalidate()
+                done(gone ? uptime() - since : nil)
+            }
+        }
+        after(1.5) {
+            check("a task is running and shown", self.currentHandle != nil && self.bar.mode != .hidden)
+            let t0 = uptime()
+            self.hotkey(.escape)
+            check("esc hides the bar at once", self.bar.mode == .hidden)
+            check("the request is over, no error on screen", self.currentHandle == nil && !self.sm.working && self.bar.mode == .hidden)
+            check("not connected any more", !self.client.connected)
+            whenGone(t0) { s in
+                check("the core is gone (\(String(format: "%.2f", s ?? -1)) s)", s != nil)
+                self.hotkey(.escape)
+                check("esc again does nothing", !self.client.connected)
+                self.client.call("status", timeout: 30) { r in           // starts the real core
+                    if case .success = r { check("the next request starts a new core", true) } else { check("the next request starts a new core", false) }
+                    let t1 = uptime()
+                    self.client.closeCore()
+                    self.client.call("status", timeout: 40) { r in       // asked again while the old one is leaving
+                        if case .success = r { check("asking again right after closing works (\(String(format: "%.1f", uptime() - t1)) s)", true) }
+                        else { check("asking again right after closing works: \(r)", false) }
+                        self.bar.showAnswer("Done.")
+                        let t2 = uptime()
+                        self.bar.debugClick()
+                        check("a click on the answer closes it", self.bar.mode == .hidden)
+                        whenGone(t2) { s in
+                            check("and the real core is gone (\(String(format: "%.2f", s ?? -1)) s)", s != nil)
+                            check("no crash was reported", self.lastCrash == -Double.infinity)
+                            alog("selftest: done")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private func crashSelfTest() {
         func check(_ what: String, _ ok: Bool) { alog("selftest: \(ok ? "PASS" : "FAIL") \(what)") }
         let t0 = uptime()

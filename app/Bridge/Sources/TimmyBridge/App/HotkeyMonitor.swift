@@ -94,6 +94,12 @@ final class HotkeyMonitor {
         case .flagsChanged: kind = .flagsChanged
         default: return
         }
+        // Keys Timmy presses in other apps (input_key, or a script through System Events) never work its own hotkeys:
+        // an Esc it sends to close a dialog must not close Timmy.
+        let sender = pid_t(truncatingIfNeeded: event.getIntegerValueField(.eventSourceUnixProcessID))
+        if sender == getpid() { return }
+        if kind == .keyDown, sender != 0, event.getIntegerValueField(.keyboardEventKeycode) == Int64(KeyCodes.escape),
+           NSRunningApplication(processIdentifier: sender)?.bundleIdentifier == "com.apple.systemevents" { return }
         let desc = KeyEventDesc(
             kind: kind,
             keyCode: UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode)),

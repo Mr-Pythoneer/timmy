@@ -235,11 +235,15 @@ class ModelManager:
     async def shutdown(self) -> None:
         if self._idle_task:
             self._idle_task.cancel()
-        for m in list(self.loaded):
-            await self._unload(m, reason="shutdown")
         stop = getattr(self.backend, "stop", None)
-        if stop:
+        if stop:                    # ending the server frees every model at once; unloading them one by one is slower
             await stop()
+        for m in list(self.loaded):
+            if stop:
+                self.loaded.pop(m, None)
+                self._log("unload", model=m, reason="shutdown")
+            else:
+                await self._unload(m, reason="shutdown")
 
     def status(self) -> dict[str, Any]:
         out = {"budget": gb(self.budget), "used": gb(self.used()), "macos_available": gb(self._available()), "models": {}}

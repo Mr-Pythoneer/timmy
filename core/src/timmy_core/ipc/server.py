@@ -289,6 +289,7 @@ class IpcServer:
         self._idle_task: asyncio.Task | None = None
         self._shutting_down = False
         self._shutdown_task: asyncio.Task | None = None
+        self._sock_id: tuple[int, int] | None = None
         # Phase 6 (docs/phase6-contracts.md §3): spoken replies. speaker_factory() -> a voice.tts.Speaker;
         # None means this server never speaks (tests, --no-speech).
         self.speaker_factory = speaker_factory
@@ -322,7 +323,12 @@ class IpcServer:
         self._done = asyncio.Event()
         ensure_private_dir(self.socket_path.parent)
         remove_stale_socket(self.socket_path)
-        self._server = await asyncio.start_unix_server(self._accept, path=str(self.socket_path), limit=MAX_LINE)
+        # cleanup_socket=False: Python would remove the file as soon as we stop accepting. We remove it last, so while it
+        # exists the app knows this core is still unloading its models.
+        self._server = await asyncio.start_unix_server(self._accept, path=str(self.socket_path), limit=MAX_LINE,
+                                                       cleanup_socket=False)
+        st = os.lstat(self.socket_path)
+        self._sock_id = (st.st_dev, st.st_ino)
         os.chmod(self.socket_path, 0o600)       # the 0700 dir already keeps others out of the window
         self.last_activity = time.monotonic()
         if self.idle_exit_s:
@@ -387,7 +393,8 @@ class IpcServer:
                 await asyncio.wait_for(self._server.wait_closed(), 2.0)
         with contextlib.suppress(FileNotFoundError):
             st = os.lstat(self.socket_path)
-            if stat.S_ISSOCK(st.st_mode):
+            # only ours: a new core may already listen at this path
+            if stat.S_ISSOCK(st.st_mode) and (st.st_dev, st.st_ino) == self._sock_id:
                 os.unlink(self.socket_path)
         if self._done is not None:
             self._done.set()

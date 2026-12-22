@@ -36,6 +36,8 @@ final class CoreClient {
     private var connectingSpawns = false
     private var spawned: Process?
     private var saidGoodbye = false
+    private var closeOnConnect = false               // closed while the core was still starting
+    private var closing = false                      // a core we shut down may still be unloading its models
 
     init(settings: AppSettings) { self.settings = settings }
 
@@ -91,6 +93,7 @@ final class CoreClient {
     private func connect(spawn: Bool) {
         guard !connecting else { return }
         connecting = true
+        let leaving = closing
         connectingSpawns = spawn
         let coreDir = settings.coreDir
         var extra = settings.coreServeArgs
@@ -98,6 +101,7 @@ final class CoreClient {
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self else { return }
             let result: Result<Handshake, CoreError>
+            if leaving { self.waitForOldCore() }
             if spawn {
                 result = self.connectOrSpawn(coreDir: coreDir, extraArgs: extra)
             } else if let h = self.tryHandshake() {
@@ -107,6 +111,18 @@ final class CoreClient {
             }
             DispatchQueue.main.async { self.finishConnect(result) }
         }
+    }
+
+    /// Background: the core we just closed removes its socket last. A new one waits for that, so two never overlap.
+    private func waitForOldCore() {
+        let t0 = Date()
+        while Date().timeIntervalSince(t0) < 15 {
+            let running = DispatchQueue.main.sync { self.spawned?.isRunning ?? false }
+            if !running && !FileManager.default.fileExists(atPath: AppPaths.coreSocket) { break }
+            usleep(50_000)
+        }
+        DispatchQueue.main.sync { self.closing = false }
+        alog("the old core was gone after \(String(format: "%.1f", Date().timeIntervalSince(t0))) s")
     }
 
     private struct Handshake { let fd: Int32; let conn: Int?; let splitter: LineSplitter; let early: [Data] }
@@ -224,6 +240,7 @@ final class CoreClient {
         connecting = false
         switch result {
         case .failure(let err):
+            closeOnConnect = false
             if connectingSpawns { alog("core connect failed: \(err)") }
             // A look-only connect failed: requests that may start the core try again with a spawn.
             let retry = connectingSpawns ? [] : queued.filter { $0.2 }
@@ -241,6 +258,10 @@ final class CoreClient {
             for line in h.early { deliver(CoreMessage.parse(line)) }
             let waiting = queued
             queued.removeAll()
+            if closeOnConnect {
+                closeOnConnect = false
+                if waiting.isEmpty { return closeCore() }
+            }
             for (id, data, _) in waiting { send(id, data) }
         }
     }
@@ -340,6 +361,31 @@ final class CoreClient {
         guard connected else { return }
         alog("core disconnect (\(reason))")
         teardown()
+    }
+
+    /// Timmy was closed: the core stops what it does, unloads its models and exits. Open requests end as "stopped".
+    func closeCore() {
+        let waiting = queued
+        queued.removeAll()
+        for (id, _, _) in waiting { complete(id, .failure(CoreError(code: "stopped", message: "Timmy was closed"))) }
+        if connected {
+            alog("shutting the core down")
+            closing = true
+            let data = CoreMessage.request(id: 1_000_000, method: "shutdown", params: nil)
+            io.sync { _ = writeAll(data) }
+            teardown(code: "stopped")
+        } else if connecting {
+            closeOnConnect = true
+        } else if FileManager.default.fileExists(atPath: AppPaths.coreSocket) {
+            // Not connected, but one may be waiting out its idle time with the models loaded.
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                guard let self, let h = self.tryHandshake() else { return }
+                alog("shutting the idle core down")
+                DispatchQueue.main.sync { self.closing = true }
+                _ = self.writeAll(CoreMessage.request(id: 1_000_000, method: "shutdown", params: nil), fd: h.fd)
+                Darwin.close(h.fd)
+            }
+        }
     }
 
     /// On Quit: ask the core to exit, without waiting for the reply.

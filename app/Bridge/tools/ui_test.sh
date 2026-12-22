@@ -1,6 +1,6 @@
 #!/bin/bash
 # Hidden UI tests of the built app. Every copy runs isolated (own socket and log, no hotkeys, transparent), beside the
-# installed Timmy, and only the copies started here are stopped.   tools/ui_test.sh [bar|calm|panel|confirm|drag|shots|glass|solid|film-text|film-voice|crash]…
+# installed Timmy, and only the copies started here are stopped.   tools/ui_test.sh [bar|calm|panel|confirm|drag|shots|glass|solid|film-text|film-voice|crash|close]…
 cd "$(dirname "$0")/.." || exit 1
 OUT="${TIMMY_UI_OUT:-$(mktemp -d /tmp/timmy-ui.XXXX)}"; mkdir -p "$OUT"
 APP=build/Timmy.app/Contents/MacOS/Timmy
@@ -17,6 +17,8 @@ one() {
             args+=(-debugAsk "$ask" -debugPanelShots "$OUT/$name" -debugSelfTest "$name") ;;
         crash) python3 tools/fake_core.py --socket "$sock" --scenario crash --step 0.5 >"$OUT/$name.core" 2>&1 & fc=$!   # then the real core takes over, no model
             args+=(-debugAsk "what is on today" -debugSelfTest crash) ;;
+        close) python3 tools/fake_core.py --socket "$sock" --scenario answer --step 0.8 >"$OUT/$name.core" 2>&1 & fc=$!   # then the real core, no model
+            args+=(-debugAsk "what is on today" -debugSelfTest close) ;;
         drag) args+=(-debugShow drag-test) ;;
         shots) args+=(-debugShow bar-shots -debugSnapshot "$OUT/shots"); done_re="shots done" ;;
         glass|solid) args+=(-debugShow glass -debugSnapshot "$OUT/$name"); done_re="shots done"

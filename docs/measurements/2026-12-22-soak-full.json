@@ -1,0 +1,62 @@
+{
+ "rows": [
+  {
+   "step": "core only",
+   "footprint_mb": 44.6,
+   "resident_mb": 61,
+   "highest_footprint_mb": 45,
+   "mac_available_mb": 7559,
+   "mac_wired_mb": 3561
+  },
+  {
+   "step": "+ tool (qwen3.5-4b-text)",
+   "footprint_mb": 689.7,
+   "resident_mb": 3199,
+   "highest_footprint_mb": 731,
+   "mac_available_mb": 5076,
+   "mac_wired_mb": 6404
+  },
+  {
+   "step": "+ chat (lfm3-1.7b)",
+   "footprint_mb": 860.0,
+   "resident_mb": 4244,
+   "highest_footprint_mb": 993,
+   "mac_available_mb": 3479,
+   "mac_wired_mb": 7943
+  },
+  {
+   "step": "+ vision (lfm3-vl-2b)",
+   "footprint_mb": 1174.9,
+   "resident_mb": 5556,
+   "highest_footprint_mb": 1417,
+   "mac_available_mb": 3010,
+   "mac_wired_mb": 9458
+  },
+  {
+   "step": "+ voice (Kokoro)",
+   "footprint_mb": 1169.3,
+   "resident_mb": 5697,
+   "highest_footprint_mb": 1713,
+   "mac_available_mb": 3230,
+   "mac_wired_mb": 9269
+  },
+  {
+   "step": "after shutdown",
+   "footprint_mb": 83.3,
+   "resident_mb": 207,
+   "highest_footprint_mb": 346,
+   "mac_available_mb": 5793,
+   "mac_wired_mb": 3359
+  }
+ ],
+ "loaded": [
+  "lfm3-1.7b",
+  "lfm3-vl-2b",
+  "qwen3.5-4b-text"
+ ],
+ "models_mb": {
+  "lfm3-1.7b": 1049,
+  "lfm3-vl-2b": 1242,
+  "qwen3.5-4b-text": 2614
+ }
+}

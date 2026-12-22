@@ -9,7 +9,7 @@ Timmy has two parts:
 - **Timmy.app** (Swift, in `app/Bridge`). A small dot in the menu bar. It owns the hotkeys, the microphone, the windows and the macOS permissions. It runs all the time.
 - **The core** (Python, in `core`). It picks a model, plans, calls tools and checks what is allowed. The app starts it when you ask for something. It ends the moment you close Timmy: press Esc, click the answer away, or close the panel. If an answer fades by itself, it ends 30 seconds later, so you can ask a follow-up.
 
-> **Why two parts?** You want the hotkeys to work at any moment, but the models need gigabytes of memory. So only the small part stays. Idle, the app used 0.02 s of CPU time in 66 s and 37–45 MB of memory ([PHASE7-REPORT](docs/measurements/2026-12-21-PHASE7-REPORT.md)).
+> **Why two parts?** You want the hotkeys to work at any moment, but the models need gigabytes of memory. So only the small part stays. Idle, the app used 0.02% CPU and 15 MB of memory. With every model and the voice loaded, Timmy takes 5.7 GB ([PHASE9-REPORT](docs/measurements/2026-12-22-PHASE9-REPORT.md)).
 
 ![The result bar during a voice request, from Listening to the finished answer](docs/measurements/phase8/voice-flow.png)
 
@@ -148,11 +148,13 @@ These come from tests on the one Mac above, on test sets written for this projec
 
 The safety rows are not a guarantee. A run one hour earlier failed four safety tests, and three rules were added because of it ([DECISIONS](DECISIONS.md), D-57). A new trick may still get through, so watch what Timmy does.
 
-Known gaps, from [PHASE8-REPORT](docs/measurements/2026-12-21-PHASE8-REPORT.md):
+Known gaps, from [PHASE9-REPORT](docs/measurements/2026-12-22-PHASE9-REPORT.md):
 
 - Microphone, model, streamed answer and voice have not been checked together, on screen, in one recorded run.
 - Interrupting Timmy with the voice key while it speaks has not been checked live with the new bar.
 - VoiceOver can't press Allow or Hand back.
+- The small models are sometimes wrong, most of all in small talk. Plain sums are worked out by code.
+- A typical task takes 10 to 20 seconds.
 
 ## Where things are
 

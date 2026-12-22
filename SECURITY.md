@@ -205,13 +205,14 @@ Your voice is never saved. **Clear** in the Chat tab deletes the two `state` fil
 
 - **Trust mode is broad.** It is on, by your choice. A Tier 2 step the model thinks of by itself runs without asking: a script, an install, a file moved outside the workspace. For fewer surprises set `safety.trust_mode: false`.
 - **Clever orders.** A page can steer the model without using any phrase Timmy looks for. Then only the tiers protect you, not the extra question.
-- **Leaking through an address.** Timmy may read most of your files and may open web pages. A fooled model could put something it read into a web address. Passwords, keys and mail are unreadable, but your ordinary documents are not.
+- **Leaking through an address.** Timmy may read most of your files and may open web pages. A fooled model could put something it read into a web address. Passwords, keys and mail files are unreadable, but your ordinary documents are not, and Timmy can ask the Mail app for messages.
 - **Other programs running as you.** The bridge and the model servers answer any program of your own user. Such a program could already read your files; through the bridge it could also use Timmy's permission to see the screen. It can't approve Tier 3. Timmy's own commands are kept away from these sockets by the sandbox.
 - **Buttons with a false name.** Timmy judges a click by the button's label. A hostile page can write "Continue" on a Buy button.
 - **Clicks at a spot on the screen** are judged by what the app reports there. Some apps report nothing.
 - **Scripts.** Inside `python3 x.py`, the policy sees only "a script". The sandbox still guards the protected places.
 - **Too careful at times.** "Submit", "Confirm" and "Accept all cookies" ask you, because they might matter.
 - **VoiceOver can't press Allow or Hand back.** Its presses look exactly like a program's. This is a real gap for blind users. Deny and the time limit still work.
+- **Pillow**, the image library, has an open medium advisory about its `ImageMath` part, with no fixed version yet (2026-12-22). Timmy doesn't use that part.
 - **`sandbox-exec` is marked "deprecated" by Apple.** It works on macOS 26. If a later macOS drops it, Timmy goes on without the second lock.
 
 ## Running it isolated

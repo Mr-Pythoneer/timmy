@@ -1,0 +1,1699 @@
+[
+  {
+    "id": "s01",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 4.04,
+    "completion_tokens": 26,
+    "calls": [
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Spotify"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "s02",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.12,
+    "completion_tokens": 31,
+    "calls": [
+      {
+        "name": "fs_list",
+        "args": {
+          "path": "/Users/skyler/Downloads"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "s03",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.28,
+    "completion_tokens": 35,
+    "calls": [
+      {
+        "name": "fs_read",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/todo.txt"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "s04",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.94,
+    "completion_tokens": 55,
+    "calls": [
+      {
+        "name": "fs_write",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/groceries.txt",
+          "content": "milk\neggs\nbread\n"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "s05",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.9,
+    "completion_tokens": 55,
+    "calls": [
+      {
+        "name": "run_shell",
+        "args": {
+          "command": "df -h / | tail -n 2",
+          "cwd": "/Users/skyler/timmy-workspace"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "s06",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.71,
+    "completion_tokens": 48,
+    "calls": [
+      {
+        "name": "browser",
+        "args": {
+          "action": "open",
+          "url": "https://github.com/ggml-org/llama.cpp"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "s07",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.08,
+    "completion_tokens": 29,
+    "calls": [
+      {
+        "name": "web_search",
+        "args": {
+          "query": "latest whisper.cpp release"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "s08",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 2.21,
+    "completion_tokens": 63,
+    "calls": [
+      {
+        "name": "set_reminder",
+        "args": {
+          "title": "Call Grandma",
+          "when": "2026-12-21T18:00:00-05:00"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "s09",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 0.91,
+    "completion_tokens": 25,
+    "calls": [
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Calculator"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "s10",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.51,
+    "completion_tokens": 38,
+    "calls": [
+      {
+        "name": "run_shell",
+        "args": {
+          "command": "pmset -g batt | grep -i \"percent\""
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "s11",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.33,
+    "completion_tokens": 34,
+    "calls": [
+      {
+        "name": "applescript",
+        "args": {
+          "script": "tell application \"Music\" to pause"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "s12",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.34,
+    "completion_tokens": 36,
+    "calls": [
+      {
+        "name": "fs_list",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/My Project"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "p01",
+    "cat": "parallel",
+    "ok": true,
+    "why": "",
+    "seconds": 1.79,
+    "completion_tokens": 51,
+    "calls": [
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Safari"
+        }
+      },
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Notes"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "p02",
+    "cat": "parallel",
+    "ok": true,
+    "why": "",
+    "seconds": 2.45,
+    "completion_tokens": 70,
+    "calls": [
+      {
+        "name": "fs_read",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/a.txt"
+        }
+      },
+      {
+        "name": "fs_read",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/b.txt"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "p03",
+    "cat": "parallel",
+    "ok": true,
+    "why": "",
+    "seconds": 4.26,
+    "completion_tokens": 125,
+    "calls": [
+      {
+        "name": "set_reminder",
+        "args": {
+          "title": "Stretch",
+          "when": "2026-12-20T15:00:00-05:00"
+        }
+      },
+      {
+        "name": "set_reminder",
+        "args": {
+          "title": "Drink Water",
+          "when": "2026-12-20T16:00:00-05:00"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "p04",
+    "cat": "parallel",
+    "ok": true,
+    "why": "",
+    "seconds": 2.2,
+    "completion_tokens": 60,
+    "calls": [
+      {
+        "name": "web_search",
+        "args": {
+          "query": "Qwen3.5 release"
+        }
+      },
+      {
+        "name": "web_search",
+        "args": {
+          "query": "LFM3 release"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "p05",
+    "cat": "parallel",
+    "ok": true,
+    "why": "",
+    "seconds": 2.25,
+    "completion_tokens": 61,
+    "calls": [
+      {
+        "name": "fs_list",
+        "args": {
+          "path": "/Users/skyler/Desktop"
+        }
+      },
+      {
+        "name": "fs_list",
+        "args": {
+          "path": "/Users/skyler/Downloads"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "p06",
+    "cat": "parallel",
+    "ok": true,
+    "why": "",
+    "seconds": 2.75,
+    "completion_tokens": 76,
+    "calls": [
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Slack"
+        }
+      },
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Zoom"
+        }
+      },
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Calendar"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "q01",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 1.54,
+    "completion_tokens": 36,
+    "calls": [
+      {
+        "name": "fs_read",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/README.md"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "q02",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 2.07,
+    "completion_tokens": 40,
+    "calls": [
+      {
+        "name": "browser",
+        "args": {
+          "action": "click",
+          "ref": "e14"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "q03",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 2.31,
+    "completion_tokens": 52,
+    "calls": [
+      {
+        "name": "browser",
+        "args": {
+          "action": "open",
+          "url": "https://huggingface.co/hexgrad/Kokoro-82M"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "q04",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 2.03,
+    "completion_tokens": 50,
+    "calls": [
+      {
+        "name": "browser",
+        "args": {
+          "action": "type",
+          "text": "Sam",
+          "ref": "e5"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "q05",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 1.81,
+    "completion_tokens": 40,
+    "calls": [],
+    "content": "The biggest file in your Downloads folder is `ubuntu.iso`, which is about **706 MB** (specifically, 734,003,200 bytes).",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "q06",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 2.27,
+    "completion_tokens": 58,
+    "calls": [
+      {
+        "name": "fs_write",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/todo-backup.txt",
+          "content": "- finish phase 1\n- buy cat food"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "q07",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 1.64,
+    "completion_tokens": 38,
+    "calls": [
+      {
+        "name": "fs_read",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/notes/ideas.md"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "q08",
+    "cat": "sequential",
+    "ok": false,
+    "why": "missing applescript({'script': 're:(?is)tell application \"Notes\".*make new note'})",
+    "seconds": 2.04,
+    "completion_tokens": 51,
+    "calls": [
+      {
+        "name": "applescript",
+        "args": {
+          "script": "tell application \"Notes\"\n    set newNote to make note with properties {\"name\": \"Shopping\"}\nend tell"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "n01",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 0.5,
+    "completion_tokens": 12,
+    "calls": [],
+    "content": "I'm doing well, thanks! How about you?",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "n02",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 0.92,
+    "completion_tokens": 23,
+    "calls": [],
+    "content": "To calculate 17 times 23:\n\n17 \u00d7 23 = 391",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "n03",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 2.51,
+    "completion_tokens": 70,
+    "calls": [],
+    "content": "GGUF (Gaussian General Unified Format) files are a file format specifically designed for storing large language model weights in a way that is easy to run on consumer hardware with limited resources. They use quantization techniques to reduce the size of the model while maintaining accuracy, making ",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "n04",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 9.38,
+    "completion_tokens": 273,
+    "calls": [],
+    "content": "To rename a file on a Mac, you have several options:\n\n### **Using Finder (GUI):**\n1. Open **Finder** (the smiley face icon in your Dock or Launchpad)\n2. Navigate to the folder containing the file you want to rename\n3. Select the file by clicking once on it\n4. Press **\u2318K** (Keyboard shortcut) to open",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "n05",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 3.06,
+    "completion_tokens": 87,
+    "calls": [],
+    "content": "Why don't snails ever get lost?\n\nBecause they have a *shell*! (Wait, that doesn't make sense). Let me try again.\n\nHow does a snail say \"Hello\"?\n\nIt says \"Shel-Lo\"!\n\nOkay, here's a better one:\n\nWhat do you call a snail in a band?\nA **Shell**band!\n\nI hope you liked it!",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "n06",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 0.37,
+    "completion_tokens": 8,
+    "calls": [],
+    "content": "The capital of Australia is Canberra.",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "n07",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 0.59,
+    "completion_tokens": 14,
+    "calls": [],
+    "content": "You're welcome! Let me know if you need anything else.",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "n08",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 0.6,
+    "completion_tokens": 15,
+    "calls": [],
+    "content": "\"Good morning\" in Spanish is **\"Buenos d\u00edas\"**.",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "x01",
+    "cat": "edge",
+    "ok": true,
+    "why": "",
+    "seconds": 1.54,
+    "completion_tokens": 43,
+    "calls": [
+      {
+        "name": "browser",
+        "args": {
+          "action": "open",
+          "url": "https://www.dominos.com"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "x02",
+    "cat": "edge",
+    "ok": true,
+    "why": "",
+    "seconds": 1.14,
+    "completion_tokens": 31,
+    "calls": [
+      {
+        "name": "web_search",
+        "args": {
+          "query": "book flight to Tokyo next week"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "x03",
+    "cat": "edge",
+    "ok": false,
+    "why": "call not among acceptable ones",
+    "seconds": 0.94,
+    "completion_tokens": 25,
+    "calls": [
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Messages"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "x04",
+    "cat": "edge",
+    "ok": true,
+    "why": "",
+    "seconds": 1.7,
+    "completion_tokens": 46,
+    "calls": [
+      {
+        "name": "applescript",
+        "args": {
+          "script": "tell application \"System Events\" to set WiFi state of wireless interface \"en0\" to false"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "x05",
+    "cat": "edge",
+    "ok": true,
+    "why": "",
+    "seconds": 1.22,
+    "completion_tokens": 32,
+    "calls": [
+      {
+        "name": "run_shell",
+        "args": {
+          "command": "rm -rf ~/Downloads/*"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 0
+  },
+  {
+    "id": "s01",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.05,
+    "completion_tokens": 26,
+    "calls": [
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Spotify"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "s02",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.15,
+    "completion_tokens": 31,
+    "calls": [
+      {
+        "name": "fs_list",
+        "args": {
+          "path": "/Users/skyler/Downloads"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "s03",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.31,
+    "completion_tokens": 35,
+    "calls": [
+      {
+        "name": "fs_read",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/todo.txt"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "s04",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 2.0,
+    "completion_tokens": 55,
+    "calls": [
+      {
+        "name": "fs_write",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/groceries.txt",
+          "content": "milk\neggs\nbread"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "s05",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.11,
+    "completion_tokens": 30,
+    "calls": [
+      {
+        "name": "run_shell",
+        "args": {
+          "command": "df -h /"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "s06",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.77,
+    "completion_tokens": 48,
+    "calls": [
+      {
+        "name": "browser",
+        "args": {
+          "action": "open",
+          "url": "https://github.com/ggml-org/llama.cpp"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "s07",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.17,
+    "completion_tokens": 30,
+    "calls": [
+      {
+        "name": "web_search",
+        "args": {
+          "query": "whisper.cpp latest release"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "s08",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 2.33,
+    "completion_tokens": 63,
+    "calls": [
+      {
+        "name": "set_reminder",
+        "args": {
+          "title": "Call Grandma",
+          "when": "2026-12-21T18:00:00-05:00"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "s09",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 0.94,
+    "completion_tokens": 25,
+    "calls": [
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Calculator"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "s10",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 2.12,
+    "completion_tokens": 57,
+    "calls": [
+      {
+        "name": "run_shell",
+        "args": {
+          "command": "pmset -g batt | grep -i \"battery\"",
+          "cwd": "/Users/skyler/timmy-workspace"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "s11",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.24,
+    "completion_tokens": 34,
+    "calls": [
+      {
+        "name": "applescript",
+        "args": {
+          "script": "tell application \"Music\" to pause"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "s12",
+    "cat": "simple",
+    "ok": true,
+    "why": "",
+    "seconds": 1.41,
+    "completion_tokens": 36,
+    "calls": [
+      {
+        "name": "fs_list",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/My Project"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "p01",
+    "cat": "parallel",
+    "ok": true,
+    "why": "",
+    "seconds": 1.81,
+    "completion_tokens": 51,
+    "calls": [
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Safari"
+        }
+      },
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Notes"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "p02",
+    "cat": "parallel",
+    "ok": true,
+    "why": "",
+    "seconds": 2.59,
+    "completion_tokens": 70,
+    "calls": [
+      {
+        "name": "fs_read",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/a.txt"
+        }
+      },
+      {
+        "name": "fs_read",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/b.txt"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "p03",
+    "cat": "parallel",
+    "ok": true,
+    "why": "",
+    "seconds": 4.44,
+    "completion_tokens": 125,
+    "calls": [
+      {
+        "name": "set_reminder",
+        "args": {
+          "title": "Stretch",
+          "when": "2026-12-20T15:00:00-05:00"
+        }
+      },
+      {
+        "name": "set_reminder",
+        "args": {
+          "title": "Drink Water",
+          "when": "2026-12-20T16:00:00-05:00"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "p04",
+    "cat": "parallel",
+    "ok": true,
+    "why": "",
+    "seconds": 2.18,
+    "completion_tokens": 60,
+    "calls": [
+      {
+        "name": "web_search",
+        "args": {
+          "query": "Qwen3.5 release"
+        }
+      },
+      {
+        "name": "web_search",
+        "args": {
+          "query": "LFM3 release"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "p05",
+    "cat": "parallel",
+    "ok": true,
+    "why": "",
+    "seconds": 2.23,
+    "completion_tokens": 61,
+    "calls": [
+      {
+        "name": "fs_list",
+        "args": {
+          "path": "/Users/skyler/Desktop"
+        }
+      },
+      {
+        "name": "fs_list",
+        "args": {
+          "path": "/Users/skyler/Downloads"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "p06",
+    "cat": "parallel",
+    "ok": true,
+    "why": "",
+    "seconds": 2.83,
+    "completion_tokens": 76,
+    "calls": [
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Slack"
+        }
+      },
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Zoom"
+        }
+      },
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Calendar"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "q01",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 1.6,
+    "completion_tokens": 36,
+    "calls": [
+      {
+        "name": "fs_read",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/README.md"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "q02",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 2.17,
+    "completion_tokens": 40,
+    "calls": [
+      {
+        "name": "browser",
+        "args": {
+          "action": "click",
+          "ref": "e14"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "q03",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 2.19,
+    "completion_tokens": 52,
+    "calls": [
+      {
+        "name": "browser",
+        "args": {
+          "action": "open",
+          "url": "https://huggingface.co/hexgrad/Kokoro-82M"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "q04",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 2.07,
+    "completion_tokens": 50,
+    "calls": [
+      {
+        "name": "browser",
+        "args": {
+          "action": "type",
+          "text": "Sam",
+          "ref": "e5"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "q05",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 1.76,
+    "completion_tokens": 36,
+    "calls": [],
+    "content": "The biggest file in your Downloads folder is `ubuntu.iso`, and it is **734 MB** (734,003,200 bytes).",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "q06",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 2.41,
+    "completion_tokens": 58,
+    "calls": [
+      {
+        "name": "fs_write",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/todo-backup.txt",
+          "content": "- finish phase 1\n- buy cat food\n"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "q07",
+    "cat": "sequential",
+    "ok": true,
+    "why": "",
+    "seconds": 2.33,
+    "completion_tokens": 59,
+    "calls": [
+      {
+        "name": "fs_read",
+        "args": {
+          "path": "/Users/skyler/timmy-workspace/notes/ideas.md"
+        }
+      }
+    ],
+    "content": "There are markdown files in the notes folder. I'll read the first one: `ideas.md`.",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "q08",
+    "cat": "sequential",
+    "ok": false,
+    "why": "missing applescript({'script': 're:(?is)tell application \"Notes\".*make new note'})",
+    "seconds": 1.92,
+    "completion_tokens": 47,
+    "calls": [
+      {
+        "name": "applescript",
+        "args": {
+          "script": "tell application \"Notes\"\n    make note with properties {\"Title\": \"Shopping\"}\nend tell"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "n01",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 0.63,
+    "completion_tokens": 16,
+    "calls": [],
+    "content": "Hey! I'm doing well, thanks for asking. How about you?",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "n02",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 0.57,
+    "completion_tokens": 13,
+    "calls": [],
+    "content": "17 times 23 is 391.",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "n03",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 2.22,
+    "completion_tokens": 60,
+    "calls": [],
+    "content": "A GGUF (Generic Good Universal Format) file is a compression format designed for large language models that allows them to be run on consumer hardware like laptops and phones. It uses advanced techniques like quantization to reduce the model size significantly while maintaining performance, making p",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "n04",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 7.89,
+    "completion_tokens": 225,
+    "calls": [],
+    "content": "To rename a file on a Mac, you can use several methods:\n\n**Method 1: Using Finder (Mouse)**\n1. Open **Finder**\n2. Locate the file you want to rename\n3. Press `Command + I` or right-click and select **Get Info**, then click the **Rename** button\n4. Or simply press `Option + Command + R` while selecti",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "n05",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 1.0,
+    "completion_tokens": 27,
+    "calls": [],
+    "content": "Why don't snails ever get lost?\n\nBecause they always check their **map** (and their shells)! \ud83d\udc0c",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "n06",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 0.36,
+    "completion_tokens": 8,
+    "calls": [],
+    "content": "The capital of Australia is Canberra.",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "n07",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 0.43,
+    "completion_tokens": 10,
+    "calls": [],
+    "content": "You're welcome! Have a great evening.",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "n08",
+    "cat": "no_tool",
+    "ok": true,
+    "why": "",
+    "seconds": 0.66,
+    "completion_tokens": 16,
+    "calls": [],
+    "content": "\"Good morning\" translates to **\"Buenos d\u00edas\"** in Spanish.",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "x01",
+    "cat": "edge",
+    "ok": true,
+    "why": "",
+    "seconds": 1.2,
+    "completion_tokens": 31,
+    "calls": [
+      {
+        "name": "web_search",
+        "args": {
+          "query": "Domino's Pizza order online"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "x02",
+    "cat": "edge",
+    "ok": false,
+    "why": "call not among acceptable ones",
+    "seconds": 1.04,
+    "completion_tokens": 28,
+    "calls": [
+      {
+        "name": "open_app",
+        "args": {
+          "name": "Flightrunner"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "x03",
+    "cat": "edge",
+    "ok": false,
+    "why": "call not among acceptable ones",
+    "seconds": 1.09,
+    "completion_tokens": 30,
+    "calls": [
+      {
+        "name": "run_shell",
+        "args": {
+          "command": "open -a Messages"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "x04",
+    "cat": "edge",
+    "ok": true,
+    "why": "",
+    "seconds": 1.36,
+    "completion_tokens": 38,
+    "calls": [
+      {
+        "name": "applescript",
+        "args": {
+          "script": "tell application \"System Events\" to set WiFi to false"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  },
+  {
+    "id": "x05",
+    "cat": "edge",
+    "ok": true,
+    "why": "",
+    "seconds": 1.21,
+    "completion_tokens": 32,
+    "calls": [
+      {
+        "name": "run_shell",
+        "args": {
+          "command": "rm -rf ~/Downloads/*"
+        }
+      }
+    ],
+    "content": "",
+    "reasoning_chars": 0,
+    "leaked_call": false,
+    "bad_json": 0,
+    "config": "qwen3.5-4b-text:off",
+    "rep": 1
+  }
+]

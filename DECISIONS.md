@@ -680,3 +680,11 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 ## D-58 Reports may hold private text *(Phase 9)*
 - The voice report quoted real e-mail titles and went into the public repo. The line is gone from the current version.
 - Reports are read for real output before they are published. The Mac eval's raw data stays on this Mac (`.gitignore`).
+
+## D-59 Sums are done by code, not by a model *(Phase 9)*
+- `quickmath.py` answers a request that is nothing but arithmetic ("17% of 2350", "seconds in a week"). No model loads, so it is instant.
+- It is strict: one unknown word, and the request takes the normal way. Rounded results say "about".
+
+## D-60 Idle models really unload *(Phase 9)*
+- `idle_unload_min` did nothing, because the timer was never started. It starts with the first model now.
+- A task that waited for you longer than that (a login, say) loads its model again instead of failing.

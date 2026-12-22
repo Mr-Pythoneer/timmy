@@ -1,0 +1,1291 @@
+{
+ "client_told": "IpcError('unavailable: the core closed the connection')",
+ "orphans_after_kill": [
+  68531,
+  68570,
+  68940
+ ],
+ "restart_s": 2.2,
+ "orphans_after_restart": [],
+ "first_answer_after_crash": {
+  "s": 19.8,
+  "a": "There is **1 file** in your workspace."
+ },
+ "unloaded_after_s": 72,
+ "helpers_gone_after_s": 133,
+ "idle": {
+  "mem_mb": 44.7,
+  "fds": 9,
+  "procs": 1,
+  "cpu_s": 1.79,
+  "by": {
+   "python3.13": 45
+  }
+ },
+ "idle_cpu_percent": 0.0,
+ "minutes": 1.0,
+ "requests": 6,
+ "errors": [],
+ "core_only_mb": 44.8,
+ "peak_mb": 1436.5,
+ "peak_by": {
+  "python3.13": 46,
+  "llama-server": 1391
+ },
+ "core_process_mb": [
+  45,
+  44
+ ],
+ "watts": {
+  "core only": 10.3,
+  "working": 13.8,
+  "killed": 37.8,
+  "waiting for unload": 13.1,
+  "idle again": 12.6
+ },
+ "battery_c": [
+  29.62,
+  29.62
+ ],
+ "same_question_s": [
+  11.9
+ ],
+ "therm": [
+  "Note: No thermal warning level has been recorded",
+  "Note: No performance warning level has been recorded",
+  "Note: No CPU power status has been recorded"
+ ],
+ "asks": [
+  {
+   "n": 0,
+   "q": "hey timmy, how are you?",
+   "s": 2.6,
+   "a": "Hey there! Just a quick ping from my side\u2014ready to help with whatever you need. What\u2019s on your mind? \ud83d\ude04"
+  },
+  {
+   "n": 1,
+   "q": "what's 17% of 2350?",
+   "s": 0.0,
+   "a": "That's 399.5."
+  },
+  {
+   "n": 2,
+   "q": "how much free disk space do I have?",
+   "s": 11.9,
+   "a": "You have **15.2 GB** free on your main drive (494.4 GB total), and **406.1 GB** free on the VideoGames external drive."
+  },
+  {
+   "n": 3,
+   "q": "Create a file called note3.txt in my workspace that says: soak 3",
+   "s": 10.8,
+   "a": "**Summary:** Created `note3.txt` in the workspace with the content \"soak 3\".  \n**Verified:** Confirmed file contents match.  \n**Needs User:** None.  \n\n*Why did "
+  },
+  {
+   "n": 4,
+   "q": "what's my battery at?",
+   "s": 8.3,
+   "a": "Your battery is at 80%, and you're currently plugged in."
+  },
+  {
+   "n": 5,
+   "q": "List the files in my workspace.",
+   "s": 17.6,
+   "a": "The workspace contains:\n- note3.txt"
+  }
+ ],
+ "rows": [
+  {
+   "t": 0,
+   "phase": "core only",
+   "mem_mb": 44.8,
+   "fds": 8,
+   "procs": 1,
+   "cpu_s": 0.25,
+   "by": {
+    "python3.13": 45
+   },
+   "watts": 12.031,
+   "battery_c": 29.62
+  },
+  {
+   "t": 3,
+   "phase": "core only",
+   "mem_mb": 44.8,
+   "fds": 8,
+   "procs": 1,
+   "cpu_s": 0.25,
+   "by": {
+    "python3.13": 45
+   },
+   "watts": 12.031,
+   "battery_c": 29.62
+  },
+  {
+   "t": 7,
+   "phase": "core only",
+   "mem_mb": 44.8,
+   "fds": 8,
+   "procs": 1,
+   "cpu_s": 0.25,
+   "by": {
+    "python3.13": 45
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 10,
+   "phase": "core only",
+   "mem_mb": 44.8,
+   "fds": 8,
+   "procs": 1,
+   "cpu_s": 0.25,
+   "by": {
+    "python3.13": 45
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 13,
+   "phase": "working",
+   "mem_mb": 80.3,
+   "fds": 14,
+   "procs": 2,
+   "cpu_s": 0.4,
+   "by": {
+    "python3.13": 49,
+    "llama-server": 32
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 16,
+   "phase": "working",
+   "mem_mb": 357.9,
+   "fds": 38,
+   "procs": 3,
+   "cpu_s": 1.19,
+   "by": {
+    "python3.13": 49,
+    "llama-server": 309
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 19,
+   "phase": "working",
+   "mem_mb": 309.3,
+   "fds": 38,
+   "procs": 3,
+   "cpu_s": 1.21,
+   "by": {
+    "python3.13": 49,
+    "llama-server": 260
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 22,
+   "phase": "working",
+   "mem_mb": 448.1,
+   "fds": 60,
+   "procs": 4,
+   "cpu_s": 1.81,
+   "by": {
+    "python3.13": 51,
+    "llama-server": 396
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 25,
+   "phase": "working",
+   "mem_mb": 749.1,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 3.26,
+   "by": {
+    "python3.13": 47,
+    "llama-server": 701
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 28,
+   "phase": "working",
+   "mem_mb": 831.9,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 4.54,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 787
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 31,
+   "phase": "working",
+   "mem_mb": 984.1,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 4.75,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 939
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 34,
+   "phase": "working",
+   "mem_mb": 934.7,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 4.83,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 889
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 37,
+   "phase": "working",
+   "mem_mb": 1073.2,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 6.07,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 1028
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 40,
+   "phase": "working",
+   "mem_mb": 1124.1,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 6.68,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 1078
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 43,
+   "phase": "working",
+   "mem_mb": 1325.7,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 6.88,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 1280
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 46,
+   "phase": "working",
+   "mem_mb": 1426.4,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 7.12,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 1381
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 49,
+   "phase": "working",
+   "mem_mb": 1426.7,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 8.41,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1381
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 52,
+   "phase": "working",
+   "mem_mb": 1222.2,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 9.06,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1176
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 55,
+   "phase": "working",
+   "mem_mb": 1430.0,
+   "fds": 62,
+   "procs": 5,
+   "cpu_s": 9.88,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1381,
+    "lsappinfo": 3
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 58,
+   "phase": "working",
+   "mem_mb": 1436.5,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 11.14,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1391
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 61,
+   "phase": "working",
+   "mem_mb": 1184.9,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 12.44,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1138
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 64,
+   "phase": "working",
+   "mem_mb": 1182.7,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 13.07,
+   "by": {
+    "python3.13": 44,
+    "llama-server": 1138
+   },
+   "watts": 8.49,
+   "battery_c": 29.58
+  },
+  {
+   "t": 67,
+   "phase": "working",
+   "mem_mb": 1134.7,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 14.41,
+   "by": {
+    "python3.13": 44,
+    "llama-server": 1090
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 70,
+   "phase": "working",
+   "mem_mb": 1025.5,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 15.05,
+   "by": {
+    "python3.13": 44,
+    "llama-server": 981
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 73,
+   "phase": "working",
+   "mem_mb": 1129.6,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 15.72,
+   "by": {
+    "python3.13": 44,
+    "llama-server": 1085
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 76,
+   "phase": "working",
+   "mem_mb": 1180.7,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 15.88,
+   "by": {
+    "python3.13": 44,
+    "llama-server": 1136
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 79,
+   "phase": "killed",
+   "mem_mb": 1236.0,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 17.14,
+   "by": {
+    "python3.13": 44,
+    "llama-server": 1191
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 82,
+   "phase": "killed",
+   "mem_mb": 45.1,
+   "fds": 7,
+   "procs": 1,
+   "cpu_s": 0.29,
+   "by": {
+    "python3.13": 45
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 85,
+   "phase": "killed",
+   "mem_mb": 45.2,
+   "fds": 8,
+   "procs": 1,
+   "cpu_s": 0.3,
+   "by": {
+    "python3.13": 45
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 88,
+   "phase": "killed",
+   "mem_mb": 373.5,
+   "fds": 44,
+   "procs": 4,
+   "cpu_s": 2.34,
+   "by": {
+    "python3.13": 50,
+    "llama-server": 320,
+    "lsappinfo": 4
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 91,
+   "phase": "killed",
+   "mem_mb": 730.1,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 4.13,
+   "by": {
+    "python3.13": 52,
+    "llama-server": 679
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 94,
+   "phase": "killed",
+   "mem_mb": 753.2,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 4.77,
+   "by": {
+    "python3.13": 48,
+    "llama-server": 705
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 97,
+   "phase": "killed",
+   "mem_mb": 971.9,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 5.54,
+   "by": {
+    "python3.13": 48,
+    "llama-server": 923
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 100,
+   "phase": "killed",
+   "mem_mb": 969.5,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 6.78,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 923
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 103,
+   "phase": "killed",
+   "mem_mb": 1069.3,
+   "fds": 61,
+   "procs": 4,
+   "cpu_s": 7.42,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 1024
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 106,
+   "phase": "waiting for unload",
+   "mem_mb": 1222.4,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 7.63,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 1176
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 109,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.1,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 7.69,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1127
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 113,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.2,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 7.8,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 116,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.2,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 7.86,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 119,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.2,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 7.97,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 122,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.3,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 8.03,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 125,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.3,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 8.09,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 37.846,
+   "battery_c": 29.56
+  },
+  {
+   "t": 128,
+   "phase": "waiting for unload",
+   "mem_mb": 1172.8,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 8.19,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 1128
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 131,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.3,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 8.25,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 134,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.3,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 8.36,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 137,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.3,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 8.42,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 140,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.3,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 8.51,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 143,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.3,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 8.57,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 146,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.3,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 8.67,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 149,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.3,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 8.75,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 152,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.3,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 8.84,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 155,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.3,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 8.89,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 158,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.3,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 9.0,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 161,
+   "phase": "waiting for unload",
+   "mem_mb": 1173.3,
+   "fds": 57,
+   "procs": 4,
+   "cpu_s": 9.05,
+   "by": {
+    "python3.13": 46,
+    "llama-server": 1128
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 164,
+   "phase": "waiting for unload",
+   "mem_mb": 972.8,
+   "fds": 40,
+   "procs": 3,
+   "cpu_s": 7.37,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 928
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 167,
+   "phase": "waiting for unload",
+   "mem_mb": 972.8,
+   "fds": 40,
+   "procs": 3,
+   "cpu_s": 7.42,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 928
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 170,
+   "phase": "waiting for unload",
+   "mem_mb": 972.8,
+   "fds": 39,
+   "procs": 3,
+   "cpu_s": 7.48,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 928
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 173,
+   "phase": "waiting for unload",
+   "mem_mb": 972.8,
+   "fds": 39,
+   "procs": 3,
+   "cpu_s": 7.52,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 928
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 176,
+   "phase": "waiting for unload",
+   "mem_mb": 972.8,
+   "fds": 39,
+   "procs": 3,
+   "cpu_s": 7.56,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 928
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 179,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 21,
+   "procs": 2,
+   "cpu_s": 2.28,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 183,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 21,
+   "procs": 2,
+   "cpu_s": 2.29,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.342,
+   "battery_c": 29.57
+  },
+  {
+   "t": 186,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.3,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 189,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.3,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 192,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.31,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 195,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.32,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 198,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.32,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 201,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.33,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 204,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.33,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 207,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.34,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 210,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.34,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 213,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.35,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 216,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.35,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 219,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.36,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 222,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.36,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 225,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.37,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 228,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.37,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 231,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.38,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 234,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.38,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 237,
+   "phase": "waiting for unload",
+   "mem_mb": 85.0,
+   "fds": 20,
+   "procs": 2,
+   "cpu_s": 2.39,
+   "by": {
+    "python3.13": 45,
+    "llama-server": 40
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 240,
+   "phase": "idle again",
+   "mem_mb": 44.7,
+   "fds": 9,
+   "procs": 1,
+   "cpu_s": 1.79,
+   "by": {
+    "python3.13": 45
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 243,
+   "phase": "idle again",
+   "mem_mb": 44.7,
+   "fds": 9,
+   "procs": 1,
+   "cpu_s": 1.79,
+   "by": {
+    "python3.13": 45
+   },
+   "watts": 8.382,
+   "battery_c": 29.58
+  },
+  {
+   "t": 246,
+   "phase": "idle again",
+   "mem_mb": 44.7,
+   "fds": 9,
+   "procs": 1,
+   "cpu_s": 1.79,
+   "by": {
+    "python3.13": 45
+   },
+   "watts": 14.223,
+   "battery_c": 29.57
+  },
+  {
+   "t": 249,
+   "phase": "idle again",
+   "mem_mb": 44.7,
+   "fds": 9,
+   "procs": 1,
+   "cpu_s": 1.79,
+   "by": {
+    "python3.13": 45
+   },
+   "watts": 14.223,
+   "battery_c": 29.57
+  },
+  {
+   "t": 253,
+   "phase": "idle again",
+   "mem_mb": 44.7,
+   "fds": 9,
+   "procs": 1,
+   "cpu_s": 1.79,
+   "by": {
+    "python3.13": 45
+   },
+   "watts": 14.223,
+   "battery_c": 29.57
+  },
+  {
+   "t": 256,
+   "phase": "idle again",
+   "mem_mb": 44.7,
+   "fds": 9,
+   "procs": 1,
+   "cpu_s": 1.79,
+   "by": {
+    "python3.13": 45
+   },
+   "watts": 14.223,
+   "battery_c": 29.57
+  },
+  {
+   "t": 259,
+   "phase": "idle again",
+   "mem_mb": 44.7,
+   "fds": 9,
+   "procs": 1,
+   "cpu_s": 1.79,
+   "by": {
+    "python3.13": 45
+   },
+   "watts": 14.223,
+   "battery_c": 29.57
+  }
+ ]
+}

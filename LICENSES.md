@@ -72,19 +72,14 @@ This is a summary, not legal advice.
 | psutil 7.2.2 | BSD-3-Clause | main | memory and processes | **in use** |
 | pyyaml 6.0.5 | MIT | main | reads settings | **in use** |
 | trafilatura 2.4.0 | Apache-2.0 | main (also listed in `browser`) | text of web pages | **in use** |
-| kokoro-onnx 0.6.1 | MIT | `voice` | runs the Kokoro voice | **in use** |
-| soundfile 0.14.0 | BSD-3-Clause; contains libsndfile, LGPL-2.1 | `voice` | reads sound files, for the backup voice and test clips | backup |
+| kokoro-onnx 0.6.1 | MIT | main (also listed in `voice`) | runs the Kokoro voice | **in use** |
+| soundfile 0.14.0 | BSD-3-Clause; contains libsndfile, LGPL-2.1 | main (also listed in `voice`) | reads sound files, for the backup voice and test clips | backup |
+| numpy 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | main | handles sound as numbers | **in use** |
+| sounddevice 0.5.6 | MIT; contains PortAudio, MIT | main | plays the voice | **in use** |
 | pytest 9.2.0 | MIT | `dev` | tests | tests only |
 | pytest-asyncio 1.5.0 | Apache-2.0 | `dev` | tests | tests only |
 | mlx-lm 0.32.2 | MIT | `mlx` | the other way to run models (D-18) | tests only |
 | mlx-vlm 0.8.5 | MIT | `mlx` | same | tests only |
-
-Two packages are used directly but named in no group. They only arrive because another package needs them:
-
-| Package | License | Comes with | Job | Status |
-|---|---|---|---|---|
-| numpy 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | kokoro-onnx | handles sound as numbers | **in use** |
-| sounddevice 0.5.6 | MIT; contains PortAudio, MIT | mlx-audio, through mlx-vlm | plays the voice | **in use** |
 
 ## Indirect packages with stricter licenses
 
@@ -92,9 +87,9 @@ The other indirect packages report permissive licenses: MIT, BSD, Apache-2.0, IS
 
 | Package | License | Comes with | In a normal install? |
 |---|---|---|---|
-| phonemizer 3.6.0 | GPL-3.0-or-later | kokoro-onnx (`voice`) | yes |
-| espeakng-loader 0.2.4 | names none; contains espeak-ng 1.52.0, GPL-3.0 | kokoro-onnx (`voice`) | yes |
-| libsndfile, inside soundfile | LGPL-2.1 | soundfile (`voice`) | yes |
+| phonemizer 3.6.0 | GPL-3.0-or-later | kokoro-onnx (main) | yes |
+| espeakng-loader 0.2.4 | names none; contains espeak-ng 1.52.0, GPL-3.0 | kokoro-onnx (main) | yes |
+| libsndfile, inside soundfile | LGPL-2.1 | soundfile (main) | yes |
 | certifi 2026.11.20 | MPL-2.0 | httpx and trafilatura (main) | yes |
 | tqdm 4.70.2 | MPL-2.0 AND MIT | `mlx` | no |
 | scipy 1.18.1 | BSD, but contains GCC runtime libraries: GPL-3.0 with an exception that allows use in any program | `mlx` | no |

@@ -27,10 +27,10 @@ quick() {
     cd "$ROOT/app/Bridge" || exit 1
     [ -x build/Timmy.app/Contents/MacOS/Timmy ] || ./build.sh >"$LOG/build" 2>&1 || { echo "app build failed: $LOG/build"; FAIL=1; }
     (swift test --scratch-path build/.swiftpm-test >"$LOG/swift" 2>&1; r=$?; echo "app unit tests:$(grep Executed "$LOG/swift" | tail -1)"; exit $r) & local sw=$!
-    TIMMY_UI_OUT=$LOG/ui tools/ui_test.sh bar calm panel confirm drag crash | tee "$LOG/ui.txt" | grep -v "bar stats"
+    TIMMY_UI_OUT=$LOG/ui tools/ui_test.sh bar calm panel confirm drag crash close | tee "$LOG/ui.txt" | grep -v "bar stats"
     wait $sw || FAIL=1
     # Every test must finish, with passes and without a failure.
-    [ "$(grep -cE ': [1-9][0-9]* pass, 0 fail, finished=yes' "$LOG/ui.txt")" = 6 ] || FAIL=1
+    [ "$(grep -cE ': [1-9][0-9]* pass, 0 fail, finished=yes' "$LOG/ui.txt")" = 7 ] || FAIL=1
     cd "$ROOT" || exit 1
 }
 

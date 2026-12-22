@@ -654,3 +654,17 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 
 ## D-54 Screenshots are really deleted now *(Phase 9)*
 - The rule was "current session only", but nothing deleted them: 15 were lying in `~/.timmy/run/shots`. The core now clears the folder when it starts and when it stops, unless `safety.screenshots.persist` or `debug` is on.
+
+## D-55 The old assistants get a switch, not a delete *(Phase 9)*
+- `scripts/old_assistants.sh off` stops OpenClaw's gateway and keeps it from starting at login. `on` undoes it. Nothing is removed, and you decide when to run it (D-17).
+- Bob and Jarvis have no login item and nothing running, so there is nothing to switch off.
+
+## D-56 Closed means off *(your request, Phase 9)*
+- **Esc** with anything of Timmy on screen stops the task, the voice and the listening, frees the models and ends the core. Clicking the answer away, closing the panel and the stop key do the same.
+- Closing the panel or an answer while a task is still running lets the task finish first. Esc doesn't wait.
+- **An answer that fades by itself** leaves 30 seconds for a follow-up. Loading the models again costs seconds. Before, the core stayed up to 10 minutes.
+- **Esc works from any app** while Timmy is showing, because the bar never takes your keyboard. The price: pressing Esc in a game while Timmy works stops Timmy too.
+- **Two exceptions.** During a takeover Esc belongs to the web page. And an Esc that Timmy itself presses in an app doesn't count.
+- The conversation survives: the last turns are saved (D-47), so the next request can still refer to them for 30 minutes. Timers survive too.
+- The dot stays in the menu bar, because it hears the hotkeys. Right-click › Quit ends that as well.
+- **Asking again at once** waits until the old core has let go, so two never load models at the same time.

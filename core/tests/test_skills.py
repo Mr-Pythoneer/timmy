@@ -855,3 +855,21 @@ async def test_a_named_app_does_not_push_out_the_file_tools(tmp_path):
     loop._offer_more(["open_app", "applescript", "ui_tree", "ui_act", "input_key", "input_type"])
     names = {t.name for t in loop._offered}
     assert {"fs_write", "fs_read", "fs_list", "ui_act"} <= names and len(names) <= 9
+
+
+def test_a_folder_named_like_an_app_is_a_folder():
+    from timmy_core.agent.preopen import pick_apps
+    dr = {"app-photos": "Photos", "app-music": "Music", "app-notes": "Notes"}
+    for text in ("What's in the photos folder?", "list what is in my workspace in the music directory", "put it in notes files"):
+        assert pick_apps(text, dr) == [], text
+    assert pick_apps("what albums are in the Photos app?", dr) == ["app-photos"]
+    assert pick_apps("play something in Music", dr) == ["app-music"]
+
+
+def test_volume_and_front_app_open_system_info():
+    from timmy_core.agent.preopen import pick
+    for text in ("What's the current output volume, 0 to 100?", "how loud is my mac", "what's my volume?",
+                 "What's the name of the app in front right now?", "which is the frontmost app"):
+        assert pick(text) == ["system-info"], text
+    for text in ("find the volume of a cylinder", "turn it up a bit", "read volume 2 of the book", "write an app"):
+        assert pick(text) == [], text

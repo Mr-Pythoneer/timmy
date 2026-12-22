@@ -16,7 +16,8 @@ import re
 # skill name -> pattern on the request (case-insensitive). Keep them narrow.
 TRIGGERS: dict[str, str] = {
     "system-info": r"\b(battery|charging|wi-?fi|ip address|disk space|free space|storage left|uptime|"
-                   r"(output )?volume (level|at)|computer name|macos version|dark mode on|memory pressure)\b",
+                   r"output volume|volume (level|at|set to|right now)|(what'?s|what is) (the|my) volume|how loud|"
+                   r"(front(most)?|active) app|app (is |that'?s )?in front|computer name|macos version|dark mode on|memory pressure)\b",
     "mail-read": r"\b(e-?mails?|inbox|unread (mail|messages?)|mail app)\b",
     "messages": r"\b(text|imessage|sms)\s+(my\s+)?(?!(book|books|file|files|editor|box|field|messages?|size|"
                 r"document|only|version|of|in|from|that|this|the|a|an)\b)\w+\s+(on|that|to|saying|and|i'?m|i'll|ill|"
@@ -95,7 +96,8 @@ def _match(text: str, a: str) -> int | None:
         return None
     rx = re.escape(a).replace(r"\ ", r"\s+")
     if a.casefold() in _COMMON or a.casefold() in _COMMON_ALIASES:
-        pat = rf"\b{_VERB}{rx}\b|\b{rx}\s+(app|meeting|call)\b"
+        # "in the photos folder" is about files, not the Photos app
+        pat = rf"\b{_VERB}{rx}\b(?!\s+(sub)?(folder|director(y|ies)|dir|files?)\b)|\b{rx}\s+(app|meeting|call)\b"
     else:
         pat = rf"(?<![\w./]){rx}(?![\w/])"   # not inside a path (…/Caches/arduino)
     m = re.search(pat, text, re.I)

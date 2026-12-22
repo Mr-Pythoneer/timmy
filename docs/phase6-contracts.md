@@ -24,6 +24,7 @@ Acceptance: the dot reflects live agent states; both hotkeys work on the user's 
   - `<coreDir>`: UserDefaults `coreDir`, default `~/timmy/core`.
   - PATH for the child: `/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin` + `~/.local/bin`.
   - Wait up to 20 s for `ping`. The child is detached in spirit: the app never kills it except via `shutdown` on Quit.
+- **Changed in Phase 9 (D-56):** closing Timmy sends `shutdown`, and so does 30 s with nothing on screen. The rule below only applies while the panel is open.
 - **Disconnect when idle:** 30 s after the last activity (no running request, no speech, no open confirm/takeover) the app closes its connection so the core's own `ipc.idle_exit_s` (600 s) can run. Reconnect on next use.
 - Quit Timmy → send `shutdown` if connected.
 

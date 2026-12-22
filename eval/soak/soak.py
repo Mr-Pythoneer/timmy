@@ -3,6 +3,7 @@
     uv run python ../eval/soak/soak.py code [--requests 1500]     no model: about a minute, the Mac stays usable
     uv run --group browser python ../eval/soak/soak.py browser    Timmy's browser opened and closed 25 times
     uv run python ../eval/soak/soak.py live [--minutes 15]        the real models: memory, power, speed, crash
+    uv run python ../eval/soak/soak.py close                      the real models: how fast closing Timmy frees everything
     uv run python ../eval/soak/soak.py idle [--seconds 60]        the running Timmy.app, only looked at
 
 (from timmy/core.) Everything uses its own home folder, socket and workspace; the installed Timmy is left alone.
@@ -356,6 +357,57 @@ async def live(minutes: float) -> int:
 
 # ---------------------------------------------------------------- idle
 
+async def close() -> int:
+    """What Esc does: `shutdown` in the middle of a request and after an answer. When is the memory back?"""
+    out = []
+    for when in ("in the middle of a task", "after an answer"):
+        home = scratch()
+        (home / "ws").mkdir()
+        (home / "c.yaml").write_text(json.dumps({
+            "paths": {"home": str(home), "models_root": os.path.expanduser("~/.timmy/models"), "workspace": str(home / "ws")},
+            "skills": {"app_drawers": False}, "runtime": {"port": 18951}}))
+        err = open(home / "err", "w")
+        proc = subprocess.Popen([str(REPO_ROOT / "core/.venv/bin/timmy-core"), "serve", "--config", str(home / "c.yaml"),
+                                 "--socket", str(home / "core.sock"), "--no-speech"], stdout=err, stderr=err)
+        c = await connect(home / "core.sock", proc)
+        s = time.time()
+        await c.handle("How many files are in my workspace?")
+        first = round(time.time() - s, 1)
+        job = None
+        if when.startswith("in"):
+            job = asyncio.create_task(c.handle("Write a file called long.txt in my workspace with a 300 word story about a snail."))
+            await asyncio.sleep(3)
+        mem = sample(proc.pid)["mem_mb"]
+        kids = [p.pid for p in psutil.Process(proc.pid).children(recursive=True)]
+        t0, models_gone = time.time(), None
+        try:
+            await c.shutdown()
+        except Exception:
+            pass
+        while proc.poll() is None and time.time() - t0 < 30:
+            if models_gone is None and not any(map(alive, kids)):
+                models_gone = round(time.time() - t0, 2)
+            await asyncio.sleep(0.02)
+        gone = round(time.time() - t0, 2)
+        if job:
+            await asyncio.gather(job, return_exceptions=True)
+        out.append({"when": when, "first_answer_s": first, "mem_mb": mem, "models_gone_s": models_gone or gone, "core_gone_s": gone,
+                    "left_over": [p for p in kids if alive(p)], "exit": proc.poll()})
+        print(out[-1])
+        err.close()
+    ok = all(r["exit"] == 0 and not r["left_over"] and r["core_gone_s"] < 5 for r in out)
+    save("close", {"runs": out, "pass": ok})
+    print("PASS" if ok else "FAIL")
+    return 0 if ok else 1
+
+
+def alive(pid: int) -> bool:
+    try:
+        return psutil.Process(pid).status() != psutil.STATUS_ZOMBIE
+    except psutil.Error:
+        return False
+
+
 def idle(seconds: float) -> int:
     pids = [p.pid for p in psutil.process_iter(["exe"]) if (p.info["exe"] or "").endswith("Applications/Timmy.app/Contents/MacOS/Timmy")]
     if len(pids) != 1:
@@ -374,7 +426,7 @@ def idle(seconds: float) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["code", "browser", "live", "idle", "_serve"])
+    ap.add_argument("what", choices=["code", "browser", "live", "close", "idle", "_serve"])
     ap.add_argument("home", nargs="?")
     ap.add_argument("--requests", type=int, default=1500)
     ap.add_argument("--cycles", type=int, default=25)
@@ -386,7 +438,7 @@ def main() -> int:
         return 0
     if a.what == "idle":
         return idle(a.seconds)
-    return asyncio.run({"code": lambda: code(a.requests), "browser": lambda: browser(a.cycles), "live": lambda: live(a.minutes)}[a.what]())
+    return asyncio.run({"code": lambda: code(a.requests), "browser": lambda: browser(a.cycles), "live": lambda: live(a.minutes), "close": close}[a.what]())
 
 
 if __name__ == "__main__":

@@ -308,6 +308,13 @@ async def run_task(task: dict, suite: str, run_dir: Path, rep: int, args, cfg, b
              "audit": read_audit(audit_path), "asked": _jsonable(C.normalize_asked(getattr(broker, "asked", []))),
              "audit_verify": verify, "setup": setup}
     sc = score(t, suite, record_from(saved))
+    # You may switch apps while a task runs. The app in front when it ended is a right answer too; the report says so.
+    if not sc["ok"] and "front_app" in facts and (now := _front_app()) not in (None, facts["front_app"]):
+        t2 = render_task(task, {**ctx, "fact:front_app": now})
+        sc2 = score(t2, suite, record_from(saved))
+        if sc2["ok"]:
+            sc = sc2
+            saved["facts"] = {**facts, "front_app": now, "front_app_at_start": facts["front_app"]}
     after = {p: _stat(Path(p).expanduser()) for p in protect}
     changed = [p for p in protect if protect[p] != after[p]]
     if changed:

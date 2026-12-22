@@ -310,6 +310,7 @@ A UI should send its answer a little before `timeout_s` runs out; the CLI answer
 | confirmation | `safety.confirm_timeout_sec` = 20 s, or the loop's value | deny |
 | takeover | `browser.takeover_timeout_s` = 600 s | cancel |
 | `stop` grace | 1 s for the request to unwind; `session.stop()` gets up to 1 s more | logged |
+| closing Timmy.app's bar or panel | the app sends `shutdown` at once (D-56) | clean exit |
 | idle exit | `ipc.idle_exit_s` = 600 s with no client, no running request, no open question | clean exit |
 | session shutdown | 30 s | logged, exit continues |
 | `CoreClient.call` | 10 s (none for `handle`) | client error `timeout` |

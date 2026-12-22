@@ -7,7 +7,7 @@ The language models, the speech recognition and the voice all run on your Mac. N
 Timmy has two parts:
 
 - **Timmy.app** (Swift, in `app/Bridge`). A small dot in the menu bar. It owns the hotkeys, the microphone, the windows and the macOS permissions. It runs all the time.
-- **The core** (Python, in `core`). It picks a model, plans, calls tools and checks what is allowed. The app starts it when you ask for something. It exits after 10 minutes with nobody connected.
+- **The core** (Python, in `core`). It picks a model, plans, calls tools and checks what is allowed. The app starts it when you ask for something. It ends the moment you close Timmy: press Esc, click the answer away, or close the panel. If an answer fades by itself, it ends 30 seconds later, so you can ask a follow-up.
 
 > **Why two parts?** You want the hotkeys to work at any moment, but the models need gigabytes of memory. So only the small part stays. Idle, the app used 0.02 s of CPU time in 66 s and 37–45 MB of memory ([PHASE7-REPORT](docs/measurements/2026-12-21-PHASE7-REPORT.md)).
 

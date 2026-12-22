@@ -112,6 +112,8 @@ Timmy has its own Chromium profile in `~/.timmy/browser/`. It never touches your
 - **Allow list.** To let Timmy reach a local server (the evals do this for their test site), add it to `safety.domains.allow` as `host` or `host:port`. A `host:port` entry allows only that port, and entries don't cover subdomains.
 - **Deny list.** `safety.domains.deny` covers subdomains and **wins over everything**, the allow list included (`web.denied_domain`).
 
+**Where the connections really go.** An address can redirect, and a name can lead to a private address. So Timmy's Chromium has only one way out: a small filter inside the core (`core/src/timmy_core/browser/netproxy.py`). It looks up each name itself, applies the rules above to every single connection, and connects to exactly the address it checked. It never opens encrypted traffic. Tests in `core/tests/test_browser_network.py` try redirects, WebSockets, workers and WebRTC against a forbidden server, and count the connections that arrive: zero. The price: a few milliseconds per page, and video calls in Timmy's browser probably don't work.
+
 **What it may do on a page:**
 
 | Action | Rule | Tier |
@@ -179,6 +181,7 @@ All of it stays on this Mac, in `~/.timmy`, which only your user can open.
 | `logs/router.jsonl` | the first 80 characters of each request |
 | `state/chat.jsonl` | the chat you see in the panel |
 | `state/session.json` | the last few turns and the running request, so a crash doesn't lose them |
+| `run/shots/` | screenshots; deleted when the core stops, and again when it starts |
 | `quarantine/` | the old copy of every file Timmy overwrote |
 | `browser/` | Timmy's browser profile, with the sites you signed in to |
 

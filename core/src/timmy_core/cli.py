@@ -254,19 +254,33 @@ async def cmd_serve(cfg, args) -> int:
         remembered=_remembered(cfg),
         approver=_approver(args),
     )
+    clear = (lambda: _clear_shots(cfg)) if not args.socket else (lambda: 0)
+    clear()                 # left by a core that crashed
     try:
         reason = await server.run()
     except IpcError as e:
         print(f"timmy-core serve: {e.message}", file=sys.stderr)
         return 2
+    clear()
     print(f"[timmy] core exited ({reason})", file=sys.stderr)
     return 0
+
+
+def _clear_shots(cfg) -> int:
+    """Screenshots last for the current session only, unless you asked to keep them."""
+    from types import SimpleNamespace
+
+    from .tools.perception import _debug
+    from .tools.shots import clear_shots
+    return 0 if _debug(SimpleNamespace(cfg=cfg)) else clear_shots(cfg.run_dir / "shots")
 
 
 def _approver(args):
     """The app's own core lets only Timmy.app approve Tier 3. Other sockets are test cores."""
     from .ipc.approver import Approver
     a = Approver() if not args.socket else None
+    if a is not None and not a.usable:
+        print("[timmy] no signed Timmy.app is installed, so any program of yours can approve Tier 3", file=sys.stderr)
     return a if a is not None and a.usable else None
 
 

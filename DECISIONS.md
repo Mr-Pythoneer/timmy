@@ -643,3 +643,14 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - What the code does: llama.cpp only; the voice falls back to macOS `say` when Kokoro is missing; up to 3 models at once; the preset file is written to `~/.timmy/run/models.ini`; D-31's SpeechDetector was not needed, the app uses the same energy detector as the command line.
 - `fetch_models.py` gets only the files Timmy uses (5.29 GB). `--all` adds the ones that lost a comparison.
 - `kokoro-onnx`, `soundfile`, `numpy` and `sounddevice` are main dependencies. The app starts the core without groups, so a clean install used to crash.
+
+## D-53 Timmy's browser goes out through its own filter *(Phase 9 security review)*
+- **The hole:** Playwright's request check sees only the first address. A redirect, a WebSocket, a shared worker or WebRTC could still reach the home network. Reproduced with a counting server: every case got through.
+- **Now:** a filtering proxy inside the core, with a random port and password per session. It checks every connection and the address behind each name, so DNS tricks fail too.
+- Compared: a CDP Fetch session (misses WebSockets and WebRTC), `--host-resolver-rules` alone (can't tell ports apart; kept as a second lock).
+- **Cost:** small page 5.1 to 8.1 ms, a page with 20 pictures 40 to 48 ms (medians, on a busy Mac). WebRTC no longer sends UDP directly.
+- `safety.domains.allow` entries no longer cover subdomains unless written `*.name`, as SECURITY.md already said.
+- **Limits:** a macOS system proxy is ignored. A VPN that answers with 198.18.x.x addresses would make every site look local.
+
+## D-54 Screenshots are really deleted now *(Phase 9)*
+- The rule was "current session only", but nothing deleted them: 15 were lying in `~/.timmy/run/shots`. The core now clears the folder when it starts and when it stops, unless `safety.screenshots.persist` or `debug` is on.

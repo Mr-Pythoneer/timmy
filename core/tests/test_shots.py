@@ -41,3 +41,16 @@ def test_missing_folder_or_a_file(tmp_path):
     assert clear_shots(tmp_path / "nope") == 0
     f = _touch(tmp_path / "file.png")
     assert clear_shots(f) == 0 and f.exists()
+
+
+def test_core_clears_screenshots_unless_told_to_keep_them(tmp_path):
+    from types import SimpleNamespace
+
+    from timmy_core.cli import _clear_shots
+    shots = tmp_path / "shots"
+    shots.mkdir()
+    for persist, left in ((True, 1), (False, 0)):
+        (shots / "a.png").write_bytes(b"x")
+        cfg = SimpleNamespace(run_dir=tmp_path, data={"safety": {"screenshots": {"persist": persist}}})
+        _clear_shots(cfg)
+        assert len(list(shots.iterdir())) == left

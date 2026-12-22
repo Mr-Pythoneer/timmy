@@ -588,3 +588,11 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - Cards move only for a real mouse, so nothing scripted can slide Allow under the pointer.
 - **Not done:** clicking through the bar. A window can't take a drag and let clicks through at the same point; the user offered either.
 - Checked with `-debugOffscreen YES -debugShow drag-test` (12 checks) and PopupSpotTests.
+
+## D-43 The calendar is read through EventKit, not AppleScript *(user request 2026-12-21)*
+- **The bug:** "what's on my calendar today?" opened the right skill, but its AppleScript was killed after 30 s without finishing. The model then improvised broken scripts for two minutes. (The earlier note that it picked the wrong skill was wrong.)
+- **Now:** the calendar skill has its own tool, `calendar_events` (Tier 0, read-only). Timmy.app answers it through EventKit, with macOS's own Calendars permission; the user allowed it. Repeating events are included; identical events in several calendars are listed once; declined and canceled ones are left out.
+- Python works out the dates and marks each event over, on now or next, so the 4B model doesn't have to. Event text is untrusted data. Logs get counts, not titles.
+- The router no longer treats "…my calendar today?" as live web data, which had also loaded the browser tools.
+- Measured: reading 1, 7 and 30 days took 0.03-0.05 s once allowed. Four spoken-style questions took 6-27 s end to end.
+- Adding events still uses AppleScript (not re-tested here, to leave the real calendar alone).

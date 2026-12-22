@@ -22,7 +22,8 @@ TRIGGERS: dict[str, str] = {
                 r"document|only|version|of|in|from|that|this|the|a|an)\b)\w+\s+(on|that|to|saying|and|i'?m|i'll|ill|"
                 r"i will|about|back)\b|\bmessage\s+(my\s+)?(mom|mum|dad|\w+)\s+(that|to|saying)\b|"
                 r"\btell (my\s+)?(mom|mum|dad|\w+) (i'?m|i'll|ill|i will|that)\b",
-    "calendar": r"\b(calendar|schedule (a|an|the|my)|meeting at|appointment|what'?s on (today|tomorrow|my day))\b",
+    "calendar": r"\b(calendar|schedule (a|an|the|my)|meeting at|appointment|what'?s on (today|tomorrow|my day)|"
+                r"(my|the) (next|first|last) (meeting|class|event)|am i (free|busy)|my (schedule|agenda|meetings|appointments)|do i have (any |a |an )?(meetings?|appointments?|events?|anything (on|scheduled|planned)))\b",
     "reminders": r"\b(remind me|reminders?|to-?do list)\b",
     "timers": r"\b(timers?|countdown)\b",
     "math": r"\b\d+(\.\d+)?\s*%\s*(of|tip)\b|\b(percent of|tip on|split \$?\d|sum of|add up|average of)\b|"

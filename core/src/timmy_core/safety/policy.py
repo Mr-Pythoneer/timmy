@@ -1461,7 +1461,7 @@ class Policy:
             if why_sensitive(str(a.get("app"))):
                 return [_block("app.sensitive", f"{a.get('app')} is a protected app ({why_sensitive(str(a.get('app')))}); "
                                                 "Timmy may only open or quit it")]
-        if t in ("read_notes", "final_answer", "system_info", "ui_tree", "screenshot"):
+        if t in ("read_notes", "final_answer", "system_info", "ui_tree", "screenshot", "calendar_events"):
             return [_F(Tier.READ, f"tool.{t}", "it only looks")]
         if t in ("activate_skill", "find_tools"):
             # Opening a drawer only shows instructions and tools; each of those tools is decided on its own.

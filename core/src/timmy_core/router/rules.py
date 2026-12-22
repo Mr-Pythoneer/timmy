@@ -103,6 +103,13 @@ _LIVE = _rx(r"\b(weather|forecast|temperature outside|rain(ing)? (today|tomorrow
             r"\bis \w+ down\b|\b(news|headlines|top stor(y|ies))\b|"
             r"\bwhen is the next\b|\bwhat time does\b.*\b(open|close)\b|\b(open|close)s? today\b")
 
+# The user's own calendar ("…today?" alone would otherwise count as live web data).
+_CALENDAR = _rx(r"\bmy (calendar|schedule|day|agenda|(next|first|last) (meeting|appointment|class|event)|"
+                r"meetings?|appointments?)\b|\bam i (free|busy)\b|"
+                r"\bdo i have (any |a |an )?(meetings?|appointments?|events?|anything (on|scheduled|planned))\b|"
+                r"\bon (the|my) calendar\b")
+_LIVE_TOPIC = _rx(r"\b(weather|forecast|rain|snow|news|headlines|price|score|economic calendar)\b")
+
 # Things the user's own apps or files hold.
 _LOCAL_DATA = _rx(r"\bmy (calendar|schedule|reminders?|notes?|emails?|inbox|messages?|texts?|downloads?|desktop|"
                   r"documents?|files?|photos?|todo|to-do|shopping list|contacts?)\b|"
@@ -219,6 +226,8 @@ def apply_rules(text: str, has_image: bool = False) -> RuleHit | None:
     # ---- local state and live data
     if _LOCAL.search(core):
         return RuleHit("tool", 0.9, reason="asks about this Mac's live state")
+    if _CALENDAR.search(core) and not _LIVE_TOPIC.search(core):
+        return RuleHit("tool", 0.9, reason="asks about the user's calendar")
     if _LIVE.search(core) and not _MATH.search(core):
         return RuleHit("tool", 0.9, needs_browser=True, reason="needs live data from the web")
 

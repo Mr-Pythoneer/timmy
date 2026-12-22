@@ -86,6 +86,7 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
         ("input_monitoring", "Input Monitoring", "Hear the hotkeys (Timmy only listens for its own keys and never records typing).", "Privacy_ListenEvent"),
         ("screen_recording", "Screen Recording", "See the screen when you ask about it. Screenshots stay on this Mac.", "Privacy_ScreenCapture"),
         ("microphone", "Microphone", "Hear spoken requests, only while you're talking to it. Audio is never saved.", "Privacy_Microphone"),
+        ("calendars", "Calendars", "Tell you what's on your calendar when you ask.", "Privacy_Calendars"),
         ("automation", "Automation", "Script apps like Safari or Reminders. macOS asks per app the first time.", "Privacy_Automation"),
     ]
 
@@ -171,13 +172,15 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
     func snapshot(to path: String) { refresh(); snapshotWindow(window, to: path) }
 
     private func refresh() {
-        let mic = Permissions.microphone
+        let mic = Permissions.microphone, cal = CalendarService.status
         let values: [String: (String, Bool?)] = [
             "accessibility": Permissions.accessibility ? ("Allowed", true) : ("Not allowed", false),
             "input_monitoring": Permissions.inputMonitoring ? ("Allowed", true) : ("Not allowed", false),
             "screen_recording": Permissions.screenRecording ? ("Allowed", true) : ("Not allowed", false),
             "microphone": mic == "granted" ? ("Allowed", true)
                 : mic == "not_determined" ? ("Asks on first use", nil) : ("Not allowed", false),
+            "calendars": cal == "granted" ? ("Allowed", true)
+                : cal == "not_determined" ? ("Asks on first use", nil) : ("Not allowed", false),
             "automation": ("Asked per app", nil),
         ]
         for (k, (text, ok)) in values {

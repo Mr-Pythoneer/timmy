@@ -32,7 +32,8 @@ DANGER_LABEL = re.compile(r"\b(send|buy|purchase|pay|place order|checkout|subscr
 
 PERMISSION_FOR = {"ax_tree": "Accessibility", "ax_act": "Accessibility", "input_click": "Accessibility",
                   "input_type": "Accessibility", "input_key": "Accessibility", "input_scroll": "Accessibility",
-                  "screenshot": "Screen Recording", "ocr": "Screen Recording", "user_idle_s": "Input Monitoring"}
+                  "screenshot": "Screen Recording", "ocr": "Screen Recording", "user_idle_s": "Input Monitoring",
+                  "calendar_events": "Calendars"}
 
 # last ui_tree per session: app name and ref -> line, so ui_act can judge what it presses
 _LAST_TREE: dict[str, dict[str, Any]] = {}

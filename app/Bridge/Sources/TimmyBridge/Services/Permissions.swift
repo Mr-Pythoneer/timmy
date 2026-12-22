@@ -29,6 +29,7 @@ enum Permissions {
             "input_monitoring": inputMonitoring,
             "post_events": postEvents,
             "microphone": microphone,
+            "calendars": CalendarService.status,
             "automation_note": "Automation (Apple Events) is granted per target app the first time "
                 + "Timmy scripts it; it cannot be checked without prompting.",
         ]
@@ -41,6 +42,7 @@ enum Permissions {
         "input_monitoring": "Privacy_ListenEvent",
         "microphone": "Privacy_Microphone",
         "automation": "Privacy_Automation",
+        "calendars": "Privacy_Calendars",
     ]
 
     /// params: kind (accessibility|screen_recording|input_monitoring|post_events|microphone|automation),
@@ -64,6 +66,7 @@ enum Permissions {
             case "screen_recording": return screenRecording
             case "input_monitoring": return inputMonitoring
             case "microphone": return microphone == "granted"
+            case "calendars": return CalendarService.status == "granted"
             default: return nil
             }
         }()
@@ -71,7 +74,7 @@ enum Permissions {
             return ["kind": kind, "granted": true, "prompted": false, "opened_settings": false]
         }
 
-        if mode == "settings" || kind == "automation" {
+        if mode == "settings" || kind == "automation" || kind == "calendars" {      // calendar_events asks by itself
             openSettings(pane)
             return ["kind": kind, "granted": false, "prompted": false, "opened_settings": true]
         }

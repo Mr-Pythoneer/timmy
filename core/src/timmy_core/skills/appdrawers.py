@@ -62,7 +62,7 @@ CURATED: dict[str, str] = {
     "Microsoft OneNote": "No AppleScript. Use the UI (ui_tree) to read; typing into a page with input_type.",
     "Mail": "See the mail-read drawer for reading. Sending is Tier 3: the user is always asked, with the exact text.",
     "Messages": "See the messages drawer: look the person up in Contacts, then send (always asks).",
-    "Calendar": "See the calendar drawer (read today, add an event).",
+    "Calendar": "See the calendar drawer: calendar_events reads events (never AppleScript); it can also add one.",
     "Reminders": "See the reminders drawer.",
     "Notes": "See the apple-notes drawer.",
     "Music": "Playback: `tell application \"Music\" to play` / pause / next track / `get name of current track`; "

@@ -184,6 +184,7 @@ Timmy (or an old "Timmy Bridge" entry) from the list with **−** and add it aga
 | `input_key` | `keys` like `cmd+shift+4`, or a space-separated sequence `cmd+a delete` | `done, keys` |
 | `input_scroll` | `dx?, dy?` (dy > 0 scrolls down), `x?, y?, units?=line\|pixel` | `done, dx, dy` |
 | `user_idle_s` | | `seconds` since the last real keyboard/mouse event |
+| `calendar_events` | `start, end` (seconds since 1970, at most 100 days) | `events[]` (`title, start, end, all_day, location, calendar`), `truncated`. macOS asks the user the first time |
 
 `ax_tree` lines look like
 `[12] AXButton "Save" (840,612,80,24) actions:Press`. The walk is breadth-first,

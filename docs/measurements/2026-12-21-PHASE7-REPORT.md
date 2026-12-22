@@ -19,5 +19,5 @@
 **Not verified or open**
 - The user's run used the login page; a CAPTCHA page was not tried live.
 - Dragging with a real mouse is checked by the user, not by the self-test.
-- "What's on my calendar today?" still fails: the model picks the wrong skill and writes broken AppleScript.
+- "What's on my calendar today?" failed at the time of this report; fixed the same evening (D-43).
 - VoiceOver can't press Allow or Hand back (Phase 9).

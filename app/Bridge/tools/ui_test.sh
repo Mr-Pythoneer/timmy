@@ -1,6 +1,6 @@
 #!/bin/bash
 # Hidden UI tests of the built app. Every copy runs isolated (own socket and log, no hotkeys, transparent), beside the
-# installed Timmy, and only the copies started here are stopped.   tools/ui_test.sh [bar|calm|panel|confirm|drag|shots|settings|glass|solid|film-text|film-voice|crash|close]…
+# installed Timmy, and only the copies started here are stopped.   tools/ui_test.sh [bar|calm|panel|confirm|drag|shots|settings|phone|glass|solid|film-text|film-voice|crash|close]…
 cd "$(dirname "$0")/.." || exit 1
 OUT="${TIMMY_UI_OUT:-$(mktemp -d /tmp/timmy-ui.XXXX)}"; mkdir -p "$OUT"
 APP=build/Timmy.app/Contents/MacOS/Timmy
@@ -23,6 +23,7 @@ one() {
         shots) args+=(-debugShow bar-shots -debugSnapshot "$OUT/shots"); done_re="shots done" ;;
         settings) echo '{"calendar":"ledger","notes":"Trilium Notes","names":{"homework site":"https://example.com","my game":"Steam"}}' >"$dir/defaults.json"
             args+=(-debugShow settings-apps -debugSnapshot "$OUT/settings.png"); done_re="shots done" ;;
+        phone) args+=(-debugShow settings-phone -debugSnapshot "$OUT/phone.png"); done_re="shots done" ;;
         glass|solid) args+=(-debugShow glass -debugSnapshot "$OUT/$name"); done_re="shots done"
             [ "$name" = solid ] && args+=(-debugReduceTransparency YES) ;;
         film-text|film-voice) local quiet=; [ "$name" = film-text ] && quiet=--silent      # film one at a time

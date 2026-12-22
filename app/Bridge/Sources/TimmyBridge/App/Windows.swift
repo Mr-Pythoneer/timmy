@@ -272,9 +272,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private let coreField = NSTextField()
     private let otherKeys = makeLabel("", size: 11, color: .secondaryLabelColor)
 
-    private let tabs = NSSegmentedControl(labels: ["General", "Default apps"], trackingMode: .selectOne, target: nil, action: nil)
+    private let tabs = NSSegmentedControl(labels: ["General", "Default apps", "Phone"], trackingMode: .selectOne, target: nil, action: nil)
     private var general = NSStackView()
     let defaultApps = DefaultAppsView()
+    let phone: PhoneView
 
     static let voiceChoices = ["cmd+f4", "ctrl+opt+space", "cmd+f5"]
 
@@ -285,6 +286,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     init(settings: AppSettings) {
         self.settings = settings
+        phone = PhoneView(settings: settings)
         super.init()
         window.delegate = self
         build()
@@ -337,7 +339,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         tabs.selectedSegment = 0
         defaultApps.view.isHidden = true
         defaultApps.onResize = { [weak self] in self?.fit() }
-        let stack = vstack([tabs, general, defaultApps.view], spacing: 14)
+        phone.view.isHidden = true
+        phone.onResize = { [weak self] in self?.fit() }
+        let stack = vstack([tabs, general, defaultApps.view, phone.view], spacing: 14)
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 24, bottom: 20, right: 24)
         stack.translatesAutoresizingMaskIntoConstraints = false
         let content = NSView()
@@ -382,20 +386,22 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     @objc private func tabChanged() {
         general.isHidden = tabs.selectedSegment != 0
         defaultApps.view.isHidden = tabs.selectedSegment != 1
+        phone.view.isHidden = tabs.selectedSegment != 2
         fit()
     }
 
-    /// 0 = General, 1 = Default apps.
+    /// 0 = General, 1 = Default apps, 2 = Phone.
     func select(tab: Int) { tabs.selectedSegment = tab; tabChanged() }
 
     func windowWillClose(_ notification: Notification) {
         window.makeFirstResponder(nil)
         defaultApps.saveNames()
+        phone.endCode()
     }
 
     func show() {
         refresh()
-        if !window.isVisible { defaultApps.reload() }
+        if !window.isVisible { defaultApps.reload(); phone.reload() }
         fit()
         if !window.isVisible { centerOnActiveScreen(window) }
         NSApp.activate()

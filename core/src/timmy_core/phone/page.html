@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Timmy</title>
+<link rel="stylesheet" href="/page.css">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials">
+<script src="/page.js" defer></script>
+</head>
+<body>
+<main id="pairing" hidden>
+  <h1>Pair this phone</h1>
+  <p>On your Mac, open Timmy's Settings and press <b>Pair a phone</b>. It shows a code that works once, for five minutes.</p>
+  <form id="pair">
+    <label for="code">Code</label>
+    <input id="code" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" required>
+    <label for="name">What to call this phone</label>
+    <input id="name" maxlength="40" value="My phone" required>
+    <button>Pair</button>
+    <p class="wrong" id="pairwrong" role="alert"></p>
+  </form>
+</main>
+
+<div id="timmy" hidden>
+  <header>
+    <h1>Timmy</h1>
+    <p id="status" role="status"></p>
+    <button id="menu" class="plain" aria-expanded="false" aria-controls="about">This phone</button>
+  </header>
+  <section id="about" hidden>
+    <p>Paired as <b id="me"></b>. Your Mac has to be awake, with Timmy open.</p>
+    <button id="leave" class="plain">Unpair this phone</button>
+  </section>
+  <ol id="talk" aria-live="polite"></ol>
+  <div id="cards" aria-live="assertive"></div>
+  <footer>
+    <div id="quick"></div>
+    <form id="ask">
+      <textarea id="text" rows="1" maxlength="4000" placeholder="Ask Timmy" aria-label="Message" enterkeyhint="send"></textarea>
+      <button id="send">Send</button>
+      <button id="stop" type="button" hidden>Stop</button>
+    </form>
+  </footer>
+</div>
+</body>
+</html>

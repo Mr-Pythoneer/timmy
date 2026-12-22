@@ -30,12 +30,14 @@ final class AppController: NSObject {
     private var deadlineTimer: Timer?
     private var idleDisconnect: DispatchWorkItem?
     private lazy var onboarding = OnboardingWindow(settings: settings, hotkeys: { [weak self] in self?.hotkeys.config ?? .defaults })
+    private lazy var phone = PhoneServer(settings: settings)
     private lazy var settingsWindow: SettingsWindow = {
         let w = SettingsWindow(settings: settings)
         w.hotkeys = { [weak self] in self?.hotkeys.config ?? .defaults }
         w.onHotkeysChanged = { [weak self] in self?.reloadHotkeys() }
         w.onShowOnboarding = { [weak self] in self?.onboarding.show() }
         w.onMuteChanged = { [weak self] in self?.muteChanged() }
+        w.phone.onSwitch = { [weak self] in self?.phone.sync() }
         return w
     }()
 
@@ -52,6 +54,7 @@ final class AppController: NSObject {
 
     func start() {
         watchForCore()
+        phone.sync()
         status.onLeftClick = { [weak self] in self?.panel.toggle() }
         status.menuProvider = { [weak self] in self?.buildMenu() ?? NSMenu() }
 
@@ -160,6 +163,7 @@ final class AppController: NSObject {
 
     func shutdown() {
         voice?.cancel()
+        phone.stop()
         client.shutdownIfConnected()
     }
 
@@ -736,6 +740,12 @@ final class AppController: NSObject {
         case "settings":
             settingsWindow.show()
             if let p = LaunchArgs.string("debugSnapshot") { settingsWindow.snapshot(to: Paths.expand(p)) }
+        case "settings-phone":          // drawn, never shown, with a made-up code
+            settingsWindow.select(tab: 2)
+            settingsWindow.phone.show(code: "ABCD-2345", address: "https://my-mac.example.ts.net")
+            if let p = LaunchArgs.string("debugSnapshot") {
+                settingsWindow.drawHidden(to: Paths.expand(p)) { alog("shots done") }
+            }
         case "settings-apps":           // drawn, never shown
             settingsWindow.select(tab: 1)
             guard let p = LaunchArgs.string("debugSnapshot") else { return }

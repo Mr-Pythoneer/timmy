@@ -120,6 +120,9 @@ The panel's **Log** tab shows questions that are waiting and what was decided:
 
 [SECURITY.md](SECURITY.md) has the full rules.
 
+## On your phone
+Settings → Phone gives you a page to ask Timmy things, stop him, and answer his questions from your phone. It's off until you turn it on, and it stays between your own devices. Set it up with [docs/phone.md](docs/phone.md).
+
 ## How a request travels
 
 1. **The app** hears the hotkey. For voice, it turns speech into text with Apple's on-device speech recognition.

@@ -167,6 +167,10 @@ A Tier 3 question needs your click on Allow in Timmy's window. Three checks stan
 
 > **What about "Always allow this kind"?** It exists so you aren't asked the same thing all day. It never works for Tier 3 or for a step that follows untrusted content. See and undo your choices in Settings.
 
+## Other doors: your phone and a robot
+- **Your phone** (off until you turn it on) talks to a page that listens on `127.0.0.1` only. It has to be paired with a one-time code, and it counts as you: a tap on a card that shows the exact action is the click Tier 3 needs. How others are kept out: `docs/phone.md`.
+- **A robot** that passes on "Hey Timmy" could be passing on anybody in the room. So trust mode and "always allow" don't count for it: every Tier 2 or 3 step asks first. Reading isn't asked about, so a stranger could have something read out loud.
+
 ## Stopping it
 
 - **Ctrl+Option+Esc** stops everything: the request, running commands and speech.

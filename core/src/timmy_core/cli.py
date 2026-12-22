@@ -343,6 +343,49 @@ async def cmd_client(cfg, args) -> int:
     return await run_client(args.text, socket_path=sock, modality="voice" if args.voice else "text",
                             image=str(Path(args.image).expanduser().resolve()) if args.image else None,
                             json_mode=args.json, confirm_fn=tty_confirm(yes_tier2=args.yes))
+
+
+def cmd_phone(cfg, args) -> int:
+    from .phone import tailnet
+    from .phone.devices import Devices
+    mine = cfg.data.get("phone") or {}
+    port = args.port or int(mine.get("port", 8788))
+    home = Path(os.path.expandvars(str((cfg.data.get("paths") or {}).get("home", "~/.timmy")))).expanduser()
+    devices = Devices(home / "state" / "phone")
+    if args.action == "serve":
+        import logging
+
+        from .config import REPO_ROOT
+        from .ipc.server import DEFAULT_SOCKET
+        from .phone.link import Link, core_starter
+        from .phone.server import Door, serve
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+        sock = (cfg.data.get("ipc") or {}).get("socket") or DEFAULT_SOCKET
+        door = Door(devices, Link(sock, core_starter(REPO_ROOT / "core")), tailnet.Hosts(mine.get("hosts") or ()), mine.get("buttons") or ())
+        asyncio.run(serve(door, port, until_stdin_closes=args.with_app))
+        return 0
+    if args.action == "remove":
+        gone = bool(args.id) and devices.remove(args.id)
+        print("Removed." if gone else "There's no phone with that id. See `timmy-core phone list`.")
+        return 0 if gone else 1
+    net = tailnet.status(port) if args.action in ("pair", "address") else {}
+    address = f"https://{net['name']}" if net.get("shared") else f"http://127.0.0.1:{port}"
+    if args.action == "pair":
+        out = {"code": devices.new_code(), "address": address, **net}
+        text = f"Code: {out['code']}  (works once, for five minutes)\nOpen {address} on your phone."
+    elif args.action == "list":
+        out = {"devices": devices.all()}
+        text = "\n".join(f"{d['id']}  {d['name']}  since {time.strftime('%Y-%m-%d', time.localtime(d['since']))}" for d in out["devices"]) or "No phones are paired."
+    else:
+        out, text = {"address": address, **net}, address
+    if not net.get("shared") and args.action != "list":
+        text += f"\nOnly this Mac can open that. To reach it from your phone, see docs/phone.md (tailscale serve --bg {port})."
+    if net.get("public"):
+        text += "\nCareful: Tailscale Funnel is on for it, so the whole internet can open the page. Turn it off: tailscale funnel reset"
+    print(json.dumps(out) if args.json else text)
+    return 0
+
+
 async def cmd_ask_timmy(cfg, args) -> int:
     """One request through the front door (router -> chat or agent), like the app will do it."""
     from .agent import loop as agent_loop
@@ -414,6 +457,12 @@ def main() -> None:
     r.add_argument("--think", action="store_true", help="thinking on for every turn")
     r.add_argument("--steps", type=int, default=25, help="step budget")
     r.add_argument("--time", type=float, default=300, help="time budget in seconds")
+    ph = sub.add_parser("phone", help="Timmy on your phone: serve the page, pair a phone, list or remove phones (docs/phone.md)")
+    ph.add_argument("action", choices=["serve", "pair", "list", "remove", "address"])
+    ph.add_argument("id", nargs="?", help="the phone to remove (see `list`)")
+    ph.add_argument("--port", type=int, help="default: phone.port or 8788")
+    ph.add_argument("--json", action="store_true", help="for the app")
+    ph.add_argument("--with-app", action="store_true", help="stop when standard input closes, so it can't outlive the app")
     al = sub.add_parser("allowed", help="list or forget your 'always allow' answers")
     al.add_argument("action", nargs="?", choices=["list", "forget", "forget-all"], default="list")
     al.add_argument("rule", nargs="?")
@@ -473,6 +522,8 @@ def main() -> None:
         sys.exit(asyncio.run(cmd_run(cfg, args)))
     elif args.cmd == "allowed":
         sys.exit(cmd_allowed(cfg, args))
+    elif args.cmd == "phone":
+        sys.exit(cmd_phone(cfg, args))
     elif args.cmd == "serve":
         sys.exit(asyncio.run(cmd_serve(cfg, args)))
     elif args.cmd == "client":

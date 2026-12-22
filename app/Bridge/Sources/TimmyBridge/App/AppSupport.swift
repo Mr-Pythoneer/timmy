@@ -51,12 +51,15 @@ final class AppSettings {
             "onboardingDone": false,
             "coreDir": "~/timmy/core",
             "answerHold": 1.0,
+            "phone": false,
         ])
     }
 
     var mute: Bool { get { d.bool(forKey: "mute") } set { d.set(newValue, forKey: "mute") } }
     var alwaysSilent: Bool { get { d.bool(forKey: "alwaysSilent") } set { d.set(newValue, forKey: "alwaysSilent") } }
     var launchAtLogin: Bool { get { d.bool(forKey: "launchAtLogin") } set { d.set(newValue, forKey: "launchAtLogin") } }
+    /// Settings → Phone. Off until you turn it on.
+    var phone: Bool { get { d.bool(forKey: "phone") } set { d.set(newValue, forKey: "phone") } }
     var onboardingDone: Bool { get { d.bool(forKey: "onboardingDone") } set { d.set(newValue, forKey: "onboardingDone") } }
 
     /// How long answers stay on screen (AnswerTiming.choices; 0 = until closed).

@@ -220,6 +220,9 @@ Params:
 
 If no takeover is open, the reply is the error `not_found`.
 
+### `forget`
+No params. The user cleared the conversation: the core drops its last turns, in memory and in `~/.timmy/state/session.json`. Reply `{"forgotten": true}`; `busy` while a request runs.
+
 ### `shutdown`
 
 Replies `{"shutting_down":true}`, then runs the clean exit described above. The app uses this when the user quits Timmy.
@@ -317,7 +320,7 @@ A UI should send its answer a little before `timeout_s` runs out; the CLI answer
 | code | meaning |
 |---|---|
 | `bad_request` | not JSON or not an object, bad `id`, missing `method`, `params` not an object, missing or invalid params, or a line over 16 MiB |
-| `unknown_method` | the method isn't one of `ping status handle stop stop_speech confirm_reply takeover_done shutdown frames browser_status take_over audit_tail` |
+| `unknown_method` | the method isn't one of `ping status handle stop stop_speech confirm_reply takeover_done shutdown frames browser_status take_over audit_tail forget` |
 | `unsupported_version` | `v` isn't 1 |
 | `busy` | a `handle` is already running |
 | `stopped` | the `handle` was cancelled by `stop` or a shutdown |
@@ -330,6 +333,9 @@ Client-only codes (`CoreClient`):
 - `unavailable`: can't connect, or the connection dropped.
 - `timeout`.
 - `protocol`: a malformed reply.
+
+## When the core dies
+A normal exit always broadcasts `shutdown` first. If the connection closes without it, the core crashed. The app then says so, starts a new core at once (at most once a minute) and never sends the interrupted request again, because part of it may already have happened. The new core stops model servers the dead one left behind and picks up the conversation if it is under 30 minutes old (`core/src/timmy_core/recovery.py`).
 
 ## Versioning
 

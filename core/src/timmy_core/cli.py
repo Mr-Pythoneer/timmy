@@ -217,6 +217,7 @@ def _ipc_socket(cfg, override: str | None) -> Path:
 async def cmd_serve(cfg, args) -> int:
     import logging
     from .ipc.server import DEFAULT_IDLE_EXIT_S, IpcError, IpcServer
+    from .recovery import SessionStore, reap_orphans
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s", stream=sys.stderr)
     try:
         from .session import TimmySession
@@ -231,7 +232,11 @@ async def cmd_serve(cfg, args) -> int:
         kw = {"broker": broker, "takeover_broker": takeover_broker, "on_event": on_event, "dry_run": args.dry_run}
         if workspace is not None:
             kw["workspace"] = workspace
+        if not args.socket:     # the app's own core; a test core on another socket must not touch the user's conversation
+            kw["store"] = SessionStore(cfg.state_dir / "session.json")
         return TimmySession(cfg, **kw)
+
+    await asyncio.to_thread(reap_orphans, cfg.run_dir)      # what a crashed core left running (D-47)
 
     server = IpcServer(
         factory,

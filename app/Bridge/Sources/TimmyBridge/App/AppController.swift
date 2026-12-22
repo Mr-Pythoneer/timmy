@@ -23,6 +23,7 @@ final class AppController: NSObject {
     private var heard = ""
     /// The request whose answer the bar shows (its speech follows the reply).
     private var shownReq: Int?
+    private var lastCrash = -Double.infinity
     private var stage: Stage?
     private var deadlineTimer: Timer?
     private var idleDisconnect: DispatchWorkItem?
@@ -52,9 +53,11 @@ final class AppController: NSObject {
 
         client.onEvent = { [weak self] name, data, req, origin in self?.coreEvent(name, data, req, origin) }
         client.onConnectionChange = { [weak self] up in self?.connectionChanged(up) }
+        client.onCrash = { [weak self] in self?.coreCrashed() }
         client.onSpawning = { [weak self] in
             alog("core not running; starting it")
-            self?.bar.showStatus("Starting Timmy…")
+            // Only while a request waits for it: a restart after a crash must not cover the message about the crash.
+            if self?.currentHandle != nil { self?.bar.showStatus("Starting Timmy…") }
         }
 
         bar.onSubmit = { [weak self] text in self?.send(text, modality: "text") }
@@ -131,6 +134,7 @@ final class AppController: NSObject {
                 alog("debug: sending a text request (-debugAsk)")
                 self.send(ask, modality: UserDefaults.standard.string(forKey: "debugAskModality") == "voice" ? "voice" : "text")
                 if UserDefaults.standard.string(forKey: "debugSelfTest") == "bar" { self.barSelfTest() }
+                if UserDefaults.standard.string(forKey: "debugSelfTest") == "crash" { self.crashSelfTest() }
             }
         }
         if let dir = UserDefaults.standard.string(forKey: "debugPanelShots") {
@@ -335,11 +339,12 @@ final class AppController: NSObject {
                 switch e.code {
                 case "stopped": bar.hide()
                 case "busy": bar.showAnswer("Timmy is busy with another request. Press \(hotkeys.config.stop.symbol) to stop it.", isError: true)
+                case "lost": bar.showAnswer(Self.errorText(e, stopKey: ""), isError: true)
                 case "unavailable": bar.showAnswer("Couldn't reach Timmy's core: \(e.message)", isError: true)
                 default: bar.showAnswer("Something went wrong (\(e.code)): \(EventText.clip(e.message, 200))", isError: true)
                 }
             }
-            if e.code == "unavailable" { sm.spawnFailed(now: now) }
+            if ["unavailable", "lost"].contains(e.code) { sm.spawnFailed(now: now) }
         }
         if currentHandle == id { currentHandle = nil }
         refreshDot()
@@ -349,6 +354,7 @@ final class AppController: NSObject {
     static func errorText(_ e: CoreError, stopKey: String) -> String {
         switch e.code {
         case "busy": return "Timmy is busy with another request. Press \(stopKey) to stop it."
+        case "lost": return "Timmy crashed partway through that. It's starting again. Nothing was repeated, and part of it may already be done. Ask again if you still want it."
         case "unavailable": return "Couldn't reach Timmy's core: \(e.message)"
         default: return "Something went wrong (\(e.code)): \(EventText.clip(e.message, 200))"
         }
@@ -412,6 +418,16 @@ final class AppController: NSObject {
     }
 
     private func coverBar() { bar.covered = !(confirmCards.isEmpty && takeoverCards.isEmpty) }
+
+    /// The core died. Start a new one now, not at the next request: it also stops the model server the old one left
+    /// behind, which holds gigabytes (core/recovery.py). At most once a minute, in case it dies again at once.
+    private func coreCrashed() {
+        guard uptime() - lastCrash > 60 else { return alog("core crashed again within a minute; not restarting it until the next request") }
+        lastCrash = uptime()
+        client.call("ping", timeout: 30) { r in
+            if case .failure(let e) = r { alog("core did not come back: \(e)") } else { alog("core is back after a crash") }
+        }
+    }
 
     private func connectionChanged(_ up: Bool) {
         if !up {
@@ -798,6 +814,27 @@ final class AppController: NSObject {
 
     /// `-debugAsk … -debugSelfTest bar` against tools/fake_core.py --scenario answer: the whole path from core
     /// events to the bar, sampled every 10 ms.
+    /// `-debugAsk … -debugSelfTest crash` against fake_core.py --scenario crash: the core dies mid-request.
+    private func crashSelfTest() {
+        func check(_ what: String, _ ok: Bool) { alog("selftest: \(ok ? "PASS" : "FAIL") \(what)") }
+        let t0 = uptime()
+        var message = "", wentDown = false
+        Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { timer in
+            if self.bar.mode == .answer, message.isEmpty { message = self.bar.debugText; wentDown = !self.client.connected }
+            let back = wentDown && self.client.connected
+            guard back || uptime() - t0 > 30 else { return }
+            timer.invalidate()
+            check("it says it crashed and that nothing was repeated", message.contains("crashed") && message.contains("Nothing was repeated"))
+            check("a new core is up without being asked (\(String(format: "%.1f", uptime() - t0)) s after the request)", back)
+            check("the request is over, not stuck", self.currentHandle == nil && !self.sm.working)
+            self.client.call("status") { r in
+                if case .success(let s) = r { check("the new core is idle: nothing was sent again", s["busy"] as? Bool == false) }
+                else { check("the new core answers", false) }
+                alog("selftest: done")
+            }
+        }
+    }
+
     private func barSelfTest() {
         func check(_ what: String, _ ok: Bool) { alog("selftest: \(ok ? "PASS" : "FAIL") \(what)") }
         guard DebugFlags.offscreen else { return }

@@ -25,6 +25,7 @@ import httpx
 import psutil
 
 from ..config import Config
+from ..recovery import drop_child, note_child, reap_orphans
 from .memory import tree_footprint
 
 
@@ -98,6 +99,7 @@ class LlamaRouterBackend:
     async def start(self) -> None:
         if self.running:
             return
+        await asyncio.to_thread(reap_orphans, self.cfg.run_dir)     # a killed core's model server still holds its RAM
         rt = self.cfg.data["runtime"]
         exe = shutil.which(rt["llama_server"]) or rt["llama_server"]
         ini = write_presets(self.cfg, self.cfg.run_dir / "models.ini", self.ctx_overrides)
@@ -111,6 +113,7 @@ class LlamaRouterBackend:
         # New process group, so stop() can take the router AND its model workers down together.
         self.proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                                      start_new_session=True)
+        note_child(self.cfg.run_dir, self.proc.pid, "llama-server", group=True)
         self._client = httpx.AsyncClient(base_url=self.base_url, timeout=httpx.Timeout(600, connect=5))
         (self.cfg.run_dir / "llama-router.json").write_text(json.dumps({"pid": self.proc.pid, "port": self.port}))
         t0 = time.monotonic()
@@ -134,6 +137,7 @@ class LlamaRouterBackend:
         raise BackendError("llama-server router did not become ready")
 
     async def stop(self) -> None:
+        pid = self.proc.pid if self.proc else None
         if self.proc and self.proc.poll() is None:
             try:
                 os.killpg(self.proc.pid, signal.SIGTERM)
@@ -143,6 +147,8 @@ class LlamaRouterBackend:
                     os.killpg(self.proc.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
+        if pid is not None:
+            drop_child(self.cfg.run_dir, pid)
         self.proc = None
         self._workers.clear()
         if self._client:

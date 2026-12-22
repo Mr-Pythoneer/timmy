@@ -1,7 +1,7 @@
 import Foundation
 import TimmyLogic
 
-/// Client codes (docs/ipc.md): unavailable, timeout, protocol; plus the core's own codes.
+/// Client codes (docs/ipc.md): unavailable, lost (the core died while it was working), timeout, protocol; plus the core's own codes.
 struct CoreError: Error, CustomStringConvertible {
     let code: String
     let message: String
@@ -16,6 +16,8 @@ final class CoreClient {
     var onConnectionChange: ((Bool) -> Void)?
     /// The core isn't running and is being started (UI says "Starting Timmy…").
     var onSpawning: (() -> Void)?
+    /// The core went away without saying goodbye (it broadcasts `shutdown` before every normal exit).
+    var onCrash: (() -> Void)?
 
     private(set) var connected = false
     /// Our connection serial (from `ping`); the core tags our requests' events with it as `origin`.
@@ -33,6 +35,7 @@ final class CoreClient {
     private var connecting = false
     private var connectingSpawns = false
     private var spawned: Process?
+    private var saidGoodbye = false
 
     init(settings: AppSettings) { self.settings = settings }
 
@@ -230,6 +233,7 @@ final class CoreClient {
             if !retry.isEmpty { connect(spawn: true) }
         case .success(let h):
             connected = true
+            saidGoodbye = false
             conn = h.conn
             alog("core connected conn=\(h.conn.map(String.init) ?? "?")")
             onConnectionChange?(true)
@@ -302,6 +306,7 @@ final class CoreClient {
             complete(id, ok ? .success(result)
                             : .failure(CoreError(code: code ?? "internal", message: message ?? "")))
         case .event(let name, let data, let req, let origin):
+            if name == "shutdown" { saidGoodbye = true }
             onEvent?(name, data, req, origin)
         case .invalid(let why):
             alog("core sent an invalid line (\(why)); ignored")
@@ -310,11 +315,13 @@ final class CoreClient {
 
     private func connectionLost(reason: String) {
         guard connected else { return }
-        alog("core disconnected: \(reason)")
-        teardown()
+        alog("core disconnected: \(reason)\(saidGoodbye ? "" : " (no goodbye: it crashed)")")
+        let crashed = !saidGoodbye
+        teardown(code: crashed ? "lost" : "unavailable")
+        if crashed { onCrash?() }
     }
 
-    private func teardown() {
+    private func teardown(code: String = "unavailable") {
         connected = false
         conn = nil
         io.sync {
@@ -324,7 +331,7 @@ final class CoreClient {
             splitter = LineSplitter()
         }
         let ids = Array(pending.keys)
-        for id in ids { complete(id, .failure(CoreError(code: "unavailable", message: "connection to the core closed"))) }
+        for id in ids { complete(id, .failure(CoreError(code: code, message: "connection to the core closed"))) }
         onConnectionChange?(false)
     }
 

@@ -581,6 +581,12 @@ final class TimmyPanel: NSObject, NSWindowDelegate {
             do { try self.chat.clear() } catch { alog("chat history: \(error)") }
             self.chatTab.show(self.chat.turns)
             alog("chat history cleared")
+            // The core remembers the last few turns too. If it isn't running, its file is all there is.
+            self.client.call("forget", spawn: false) { r in
+                if case .failure(let e) = r, e.code == "unavailable", !AppPaths.coreSocketOverridden {
+                    try? FileManager.default.removeItem(atPath: Paths.timmy + "/state/session.json")
+                } else if case .failure(let e) = r { alog("core kept its memory of the conversation: \(e)") }
+            }
         }
         logTab = LogTab(client: client)
         logTab.onAnswer = { [weak self] id, allow in self?.onConfirmAnswer?(id, allow) }

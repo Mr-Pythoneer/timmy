@@ -171,7 +171,8 @@ class TimmySession:
                  backend: Any = None, manager: Any = None, router: Router | None = None, audit: Any = None,
                  policy: Any = None, agent_factory: Callable[..., Any] | None = None, bridge: Any = None,
                  use_bridge: bool = True, allow_categories: set[str] | None = None, step_budget: int = 25,
-                 time_budget_s: float = 300, history_turns: int = 6, thinking: bool = False):
+                 time_budget_s: float = 300, history_turns: int = 6, thinking: bool = False,
+                 store: Any = None):
         self.cfg = cfg
         self.broker, self.takeover_broker = broker, takeover_broker
         self.on_event = on_event
@@ -199,6 +200,11 @@ class TimmySession:
         self.step_budget, self.time_budget_s, self.thinking = step_budget, time_budget_s, thinking
         self.history: list[dict] = []
         self.history_turns = history_turns
+        self.store = store                # recovery.SessionStore: only the app's core has one (D-47)
+        self.crashed_in: dict | None = None
+        if store is not None:
+            self.history, self.crashed_in = store.load()
+            self.history = self.history[-2 * history_turns:]
         self._task: asyncio.Task | None = None
         self._ctx: Any = None
         self._stopping = False
@@ -233,6 +239,8 @@ class TimmySession:
             d = getattr(ev, "data", None) or {}
             self.app_cleanup.note_call(str(d.get("tool", "")), d.get("args"))
             self.focus.note_call(str(d.get("tool", "")), d.get("args"))
+            if self.store is not None:
+                self.store.step(str(d.get("tool", "")))
         elif getattr(ev, "kind", None) == "tool_result" and hasattr(self, "focus"):
             self.focus.after_call()
         elif getattr(ev, "kind", None) in ("answer_token", "answer_reset"):
@@ -333,6 +341,8 @@ class TimmySession:
     async def handle(self, text: str, *, modality: Literal["voice", "text"] = "text",
                      image: Path | None = None) -> Reply:
         self._stopping = False
+        if self.store is not None:
+            self.store.begin(text)
         task = asyncio.ensure_future(self._handle(text, modality, image))
         self._task = task
         try:
@@ -344,6 +354,14 @@ class TimmySession:
             return Reply("Stopped.", "Stopped.", None, None, False, {"stopped": True})
         finally:
             self._task = None
+            if self.store is not None:
+                self.store.end(self.history)
+
+    def forget(self) -> None:
+        """The user cleared the conversation: drop it here and on disk."""
+        self.history, self.crashed_in = [], None
+        if self.store is not None:
+            self.store.forget()
 
     async def stop(self) -> None:
         """Kill switch: cancel the running request at its next await and close the browser."""

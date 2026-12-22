@@ -148,6 +148,8 @@ public struct AgentStateMachine {
 
     public var needsYou: Bool { !openConfirms.isEmpty || !openTakeovers.isEmpty || needsUser }
 
+    public var working: Bool { !ownRequests.isEmpty }
+
     /// Nothing on the core side is waiting or playing (used for the 30 s idle disconnect).
     public func coreIdle(now: Double) -> Bool {
         ownRequests.isEmpty && !speaking && !needsYou && !foreignRunning(now: now)

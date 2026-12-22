@@ -62,7 +62,7 @@ ERROR_CODES = frozenset({
 
 # Methods answered in their own task, never queued behind a running `handle`.
 METHODS = ("ping", "status", "handle", "stop", "stop_speech", "confirm_reply", "takeover_done", "shutdown",
-           "frames", "browser_status", "take_over", "audit_tail")
+           "frames", "browser_status", "take_over", "audit_tail", "forget")
 
 
 class IpcError(Exception):
@@ -815,6 +815,15 @@ class IpcServer:
         return {"pong": True, "protocol": PROTOCOL_VERSION, "version": core_version, "pid": os.getpid(),
                 "conn": conn.serial, "uptime_s": round(time.monotonic() - self.started_at, 1),
                 "clients": self.clients, "busy": self.busy}
+
+    async def _m_forget(self, conn: _Conn, params: dict) -> dict:
+        """The user cleared the conversation: the session drops its memory of it, on disk too."""
+        if self.busy:
+            raise IpcError("busy", "a request is running")
+        fn = getattr(self.session, "forget", None)
+        if callable(fn):
+            fn()
+        return {"forgotten": callable(fn)}
 
     async def _m_status(self, conn: _Conn, params: dict) -> dict:
         r = self._running

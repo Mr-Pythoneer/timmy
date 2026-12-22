@@ -13,6 +13,7 @@ the app sends `handle`:
   needs_user + takeover_request (waits for `takeover_done`, or --auto-handback S),
   takeover_end, browser_read with an injection flag, final, reply.
 - `answer` scenario: calendar_events, a taken-back answer (answer_reset), a streamed answer, then speech by sentence.
+- `crash` scenario: starts a tool, then dies on the spot (no `shutdown` event, socket file left behind).
 - `confirm` scenario: fs_trash asks a Tier 2 confirmation and waits for `confirm_reply`.
 - While a browser "page" exists, subscribers of `frames {on:true}` get `browser_frame`
   events at --fps (JPEGs from --frames: login*.jpg before the hand-back, others after).
@@ -33,7 +34,7 @@ import sys
 import time
 from pathlib import Path
 
-NEW_METHODS = {"frames", "browser_status", "take_over", "audit_tail"}
+NEW_METHODS = {"frames", "browser_status", "take_over", "audit_tail", "forget"}
 BASE = "http://127.0.0.1:8765"
 
 
@@ -175,6 +176,8 @@ class FakeCore:
             if t:
                 t.cancel()
             return ok({"stopped": t is not None, "req": self.req, "origin": self.origin})
+        if method == "forget":
+            return ok({"forgotten": True})
         if method == "stop_speech":
             return ok({"stopped": False})
         if method == "confirm_reply":
@@ -287,6 +290,12 @@ class FakeCore:
         ev = self.broadcast
         try:
             self._audit("request", text_sha256="5f3e9a01", modality="text")
+            if self.args.scenario == "crash":
+                ev("route", {"route": "tool", "categories": ["os"], "needs_vision": False, "needs_browser": False,
+                             "confidence": 0.9, "source": "rules", "reason": "your calendar", "ms": 0.4})
+                ev("tool_call", {"id": "c1", "tool": "calendar_events", "args": {}})
+                await asyncio.sleep(step)
+                os._exit(9)
             if self.args.scenario == "confirm":
                 ev("route", {"route": "tool", "categories": ["files"], "needs_vision": False, "needs_browser": False,
                              "confidence": 0.93, "source": "rules", "reason": "files on this Mac", "ms": 0.9})
@@ -397,7 +406,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--socket", required=True)
     ap.add_argument("--frames", help="directory of .jpg frames (login*.jpg first)")
-    ap.add_argument("--scenario", choices=["browser", "confirm", "answer"], default="browser")
+    ap.add_argument("--scenario", choices=["browser", "confirm", "answer", "crash"], default="browser")
     ap.add_argument("--fps", type=float, default=2.0)
     ap.add_argument("--step", type=float, default=0.6, help="seconds between scripted events")
     ap.add_argument("--auto-handback", type=float, default=0, help="hand back by itself after S seconds (0 = wait)")

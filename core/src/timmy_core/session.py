@@ -36,6 +36,7 @@ from typing import Any, Callable, Literal
 
 from .agent.loop import AgentEvent, FinalAnswer
 from .chat import chat_reply
+from .quickmath import quick_math
 from .router import ALL_CATEGORIES, Route, Router, categories_for
 
 
@@ -434,6 +435,15 @@ class TimmySession:
         t0 = time.monotonic()
         first_call = len(self.backend.calls)
         self._answer_shown = False
+        sum_ = quick_math(text) if image is None else None
+        if sum_:                      # code does sums; the chat model got 17% of 2350 wrong
+            route = self.last_route = Route("chat", set(), False, False, 1.0, "rules", "a plain sum, worked out by code", 0.0)
+            self._emit("route", **route.as_dict())
+            self._emit("chat_token", text=sum_)
+            self._remember(text, sum_)
+            self._emit("final", summary=sum_, verified=[], not_verified=[], needs_user=None, steps=0, stopped=None, chat=True)
+            return Reply(sum_, sum_, route, None, self._spoken(modality),
+                         {"handoff": False, "escalated": False, "metrics": self._metrics(first_call, t0)})
         route = await self.router.route(text, has_image=image is not None)
         self.last_route = route
         self._emit("route", **route.as_dict())

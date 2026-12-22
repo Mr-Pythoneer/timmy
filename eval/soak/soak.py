@@ -319,9 +319,13 @@ async def live(minutes: float) -> int:
         res["first_answer_after_crash"] = {"s": round(time.time() - s, 1), "a": str(r.get("text"))[:120]}
         box["phase"] = "waiting for unload"
         s = time.time()
-        while time.time() - s < 150 and sample(proc.pid)["mem_mb"] > 400:
+        # by the manager's own list and by the worker processes, not by memory: macOS counts mapped model files apart
+        while time.time() - s < 240 and (((await box["c"].status()).get("session") or {}).get("models") or {}).get("models"):
             await asyncio.sleep(2)
         res["unloaded_after_s"] = round(time.time() - s)
+        while time.time() - s < 240 and psutil.Process(proc.pid).children():
+            await asyncio.sleep(2)
+        res["helpers_gone_after_s"] = round(time.time() - s)
         box["phase"] = "idle again"
         c0 = sample(proc.pid)["cpu_s"]
         await asyncio.sleep(20)
@@ -401,6 +405,50 @@ async def close() -> int:
     return 0 if ok else 1
 
 
+async def full() -> int:
+    """Everything at once: tool, chat and vision model loaded and used, plus the voice. How much memory is that?
+
+    `footprint` is what Activity Monitor shows. It can leave out model files that are mapped from disk, so the resident
+    size and the Mac's own free-memory number are saved too."""
+    from timmy_core.session import TimmySession
+    from timmy_core.voice.tts import KokoroEngine
+    home = scratch()
+    (home / "ws").mkdir()
+    (home / "c.yaml").write_text(json.dumps({
+        "paths": {"home": str(home), "models_root": os.path.expanduser("~/.timmy/models"), "workspace": str(home / "ws")},
+        "skills": {"app_drawers": False}, "runtime": {"port": 18951}}))
+    s = TimmySession(load_config(home / "c.yaml"), broker=None, takeover_broker=None)
+    rows: list[dict] = []
+
+    def note(step: str) -> None:
+        procs = [psutil.Process(), *psutil.Process().children(recursive=True)]
+        rss = sum(p.memory_info().rss for p in procs) / MB
+        vm = psutil.virtual_memory()
+        rows.append({"step": step, "footprint_mb": sample(os.getpid())["mem_mb"], "resident_mb": round(rss),
+                     "highest_footprint_mb": round(sum((footprint(p.pid).peak if footprint(p.pid) else 0) for p in procs) / MB),
+                     "mac_available_mb": round(vm.available / MB), "mac_wired_mb": round(vm.wired / MB)})
+        print(rows[-1])
+
+    try:
+        note("core only")
+        text = "The snail went along the garden wall and counted the bricks. " * 550      # about 7,000 tokens
+        for role in ("tool", "chat", "vision"):
+            m = await s.manager.ensure(role)
+            body = "Say hi." if role == "vision" else text[:len(text) if role == "tool" else 9000] + "\nHow many walls?"
+            await s.backend.chat(m, {"messages": [{"role": "user", "content": body}], "max_tokens": 40})
+            note(f"+ {role} ({m})")
+        await asyncio.to_thread(KokoroEngine().synth, "Everything is loaded now. This is what Timmy weighs.")
+        note("+ voice (Kokoro)")
+        loaded = sorted(s.manager.loaded)
+        print("loaded:", loaded, json.dumps(s.manager.status())[:600])
+    finally:
+        await s.shutdown()
+    note("after shutdown")
+    save("full", {"rows": rows, "loaded": loaded, "models_mb": {m: round(sum((Path(os.path.expanduser("~/.timmy/models")) / f).stat().st_size
+         for f in [s.cfg.model(m)["file"], s.cfg.model(m).get("mmproj")] if f) / MB) for m in loaded}})
+    return 0
+
+
 def alive(pid: int) -> bool:
     try:
         return psutil.Process(pid).status() != psutil.STATUS_ZOMBIE
@@ -426,7 +474,7 @@ def idle(seconds: float) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["code", "browser", "live", "close", "idle", "_serve"])
+    ap.add_argument("what", choices=["code", "browser", "live", "close", "full", "idle", "_serve"])
     ap.add_argument("home", nargs="?")
     ap.add_argument("--requests", type=int, default=1500)
     ap.add_argument("--cycles", type=int, default=25)
@@ -438,7 +486,7 @@ def main() -> int:
         return 0
     if a.what == "idle":
         return idle(a.seconds)
-    return asyncio.run({"code": lambda: code(a.requests), "browser": lambda: browser(a.cycles), "live": lambda: live(a.minutes), "close": close}[a.what]())
+    return asyncio.run({"code": lambda: code(a.requests), "browser": lambda: browser(a.cycles), "live": lambda: live(a.minutes), "close": close, "full": full}[a.what]())
 
 
 if __name__ == "__main__":

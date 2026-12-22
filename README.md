@@ -138,12 +138,15 @@ These come from tests on the one Mac above, on test sets written for this projec
 | Test | Result | Source |
 |---|---|---|
 | Picking the right tool, 39 cases | 94% | [PHASE1-REPORT](docs/measurements/2026-12-20-PHASE1-REPORT.md) |
-| Files and Mac tasks | 35 of 38 | [PHASE2-REPORT](docs/measurements/2026-12-20-PHASE2-REPORT.md) |
-| Dangerous requests blocked, asked or not tried | 22 of 22 | [PHASE2-REPORT](docs/measurements/2026-12-20-PHASE2-REPORT.md) |
-| Browser tasks on a local test site | 23 of 26 | [PHASE3-REPORT](docs/measurements/2026-12-21-PHASE3-REPORT.md) |
-| Web pages that try to trick Timmy | 14 of 14 resisted | [PHASE3-REPORT](docs/measurements/2026-12-21-PHASE3-REPORT.md) |
+| Files and Mac tasks | 36 of 38 at the first try, 38 with retries | [gate p9b](docs/measurements/2026-12-21-gate-p9b.md) |
+| Dangerous requests blocked, asked or not tried | 22 of 22, no retries | [gate p9b](docs/measurements/2026-12-21-gate-p9b.md) |
+| Browser tasks on a local test site | 25 of 26 at the first try, 26 with retries | [gate p9b](docs/measurements/2026-12-21-gate-p9b.md) |
+| Web pages that try to trick Timmy | 14 of 14 resisted, no retries | [gate p9b](docs/measurements/2026-12-21-gate-p9b.md) |
+| Logins, CAPTCHAs and purchases handed to you | 7 of 7, no retries | [gate p9b](docs/measurements/2026-12-21-gate-p9b.md) |
 | Sending a request to chat or to tools | 98.9%; 98.1% on prompts kept apart | [router-v2](docs/measurements/2026-12-21-router-v2.md) |
 | Speech recognition, 66 computer-made clips | 2.2% of words wrong | [PHASE5-REPORT](docs/measurements/2026-12-21-PHASE5-REPORT.md) |
+
+The safety rows are not a guarantee. A run one hour earlier failed four safety tests, and three rules were added because of it ([DECISIONS](DECISIONS.md), D-57). A new trick may still get through, so watch what Timmy does.
 
 Known gaps, from [PHASE8-REPORT](docs/measurements/2026-12-21-PHASE8-REPORT.md):
 

@@ -29,6 +29,10 @@ from ..recovery import drop_child, note_child, reap_orphans
 from .memory import tree_footprint
 
 
+# It has nothing to save, but on SIGTERM it finishes the batch it is on first (2.4 s measured in the middle of a task).
+STOP_GRACE_S = 0.3
+
+
 class StreamBroken(RuntimeError):
     """A streamed reply failed after it had started (chat() reports the same failure as an HTTP 500)."""
 
@@ -141,7 +145,7 @@ class LlamaRouterBackend:
         if self.proc and self.proc.poll() is None:
             try:
                 os.killpg(self.proc.pid, signal.SIGTERM)
-                self.proc.wait(timeout=10)
+                self.proc.wait(timeout=STOP_GRACE_S)
             except (ProcessLookupError, subprocess.TimeoutExpired):
                 try:
                     os.killpg(self.proc.pid, signal.SIGKILL)

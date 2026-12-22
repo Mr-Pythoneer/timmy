@@ -26,6 +26,10 @@ from .memory import tree_footprint
 MLX_MODELS = {"qwen3.5-4b": "qwen3.5-4b-4bit"}   # catalog name -> folder under models_root/mlx
 
 
+# It has nothing to save, but on SIGTERM it finishes the batch it is on first (2.4 s measured in the middle of a task).
+STOP_GRACE_S = 0.3
+
+
 class MLXBackend:
     name = "mlx"
 
@@ -82,7 +86,7 @@ class MLXBackend:
         if self.proc and self.proc.poll() is None:
             os.killpg(self.proc.pid, signal.SIGTERM)
             try:
-                self.proc.wait(timeout=15)
+                self.proc.wait(timeout=STOP_GRACE_S)
             except subprocess.TimeoutExpired:
                 os.killpg(self.proc.pid, signal.SIGKILL)
         self.proc, self.model = None, None

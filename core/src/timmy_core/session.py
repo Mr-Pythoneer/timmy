@@ -31,6 +31,7 @@ import time
 import uuid
 from contextlib import aclosing
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Literal
 
@@ -169,6 +170,13 @@ def _timmy_app_up() -> bool:
         return False
 
 
+def _lookup_tool(name: str) -> Any:
+    """The tool a learned quick answer needs (habits.LOOKUPS)."""
+    from .habits import LOOKUPS
+    from .tools import ALL_TOOLS
+    return None if name not in LOOKUPS else ALL_TOOLS.get(name) or _quick_tool(name)
+
+
 def _quick_tool(name: str) -> Any:
     """The tool a quick answer needs. calendar_events lives with its skill."""
     if name == "system_info":
@@ -196,7 +204,7 @@ class TimmySession:
                  policy: Any = None, agent_factory: Callable[..., Any] | None = None, bridge: Any = None,
                  use_bridge: bool = True, allow_categories: set[str] | None = None, step_budget: int = 25,
                  time_budget_s: float = 300, history_turns: int = 6, thinking: bool = False,
-                 store: Any = None):
+                 store: Any = None, habits: Any = None):
         self.cfg = cfg
         self.broker, self.takeover_broker = broker, takeover_broker
         self.on_event = on_event
@@ -227,6 +235,9 @@ class TimmySession:
         self.history_turns = history_turns
         self.store = store                # recovery.SessionStore: only the app's core has one (D-47)
         self.crashed_in: dict | None = None
+        self.habits = None if dry_run else habits      # habits.Habits: quick answers to repeated questions (D-68), same rule
+        self._steps: list[dict] = []                   # what the running agent looked up, to learn from
+        self._last_habit: str | None = None            # for "forget that quick answer" and "that's wrong"
         if store is not None:
             self.history, self.crashed_in = store.load()
             self.history = self.history[-2 * history_turns:]
@@ -269,7 +280,9 @@ class TimmySession:
                 self.store.step(str(d.get("tool", "")))
         elif getattr(ev, "kind", None) == "tool_result" and hasattr(self, "focus"):
             self.focus.after_call()
-        elif getattr(ev, "kind", None) in ("answer_token", "answer_reset"):
+        if self.habits is not None:
+            self._note_step(getattr(ev, "kind", None), getattr(ev, "data", None) or {})
+        if getattr(ev, "kind", None) in ("answer_token", "answer_reset"):
             self._answer_shown = ev.kind == "answer_token"
         if self.on_event is None:
             return
@@ -481,6 +494,7 @@ class TimmySession:
         t0 = time.monotonic()
         first_call = len(self.backend.calls)
         self._answer_shown = False
+        last_habit, self._last_habit = self._last_habit, None     # "that's wrong" is about the answer right before it
         sum_ = quick_math(text) if image is None else None
         if sum_:                      # code does sums; the chat model got 17% of 2350 wrong
             route = self.last_route = Route("chat", set(), False, False, 1.0, "rules", "a plain sum, worked out by code", 0.0)
@@ -491,6 +505,11 @@ class TimmySession:
             return Reply(sum_, sum_, route, None, self._spoken(modality),
                          {"handoff": False, "escalated": False, "metrics": self._metrics(first_call, t0)})
         quick = await self._quick_action(text, modality, t0, first_call) if image is None else None
+        if quick is None and image is None and self.habits is not None:
+            try:
+                quick = await self._habit(text, modality, t0, first_call, last_habit)
+            except Exception as e:           # only a faster way: the agent still can
+                self._emit("error", where="habits", error=repr(e)[:200])
         if quick is not None:
             return quick
         route = await self.router.route(text, has_image=image is not None)
@@ -523,6 +542,7 @@ class TimmySession:
             cats |= {"ui"} & self.allow_categories
         self.app_cleanup.begin()            # ~70 ms: which apps are open before the task
         self.focus.begin(text)
+        self._steps = []
         try:
             fa = await self._run_agent(request, cats or ({"meta"} & self.allow_categories) or {"meta"})
         finally:
@@ -550,6 +570,8 @@ class TimmySession:
                     await cloud_escalate(request)
                 except CloudEscalationDisabled as e:
                     self._emit("escalation", reason=str(e), to="cloud", attempted=False, cloud="disabled")
+        elif image is None:
+            self._learn(text, fa)
         out = fa.summary + (f"\n{fa.needs_user}" if fa.needs_user else "")
         self._remember(text, fa.summary)
         extra["metrics"] = self._metrics(first_call, t0)
@@ -561,7 +583,6 @@ class TimmySession:
         Same policy, same log as any other step. If the policy wants to ask, or it fails, the agent does it."""
         from . import quickanswer
         from .defaults import Defaults, for_claude
-        from .safety.policy import Action, Proposal
         from .tools.claude import TellClaude
         from .tools.system import OpenApp
         if "os" not in self.allow_categories:
@@ -590,6 +611,17 @@ class TimmySession:
             if name is None:
                 return None
             tool, args = OpenApp(), {"name": name}
+        res = await self._one_step(tool, args, bridge, text)
+        if res is None:
+            return None
+        said = (quickanswer.say(answer, res.output, res.data) if answer is not None else res.output) if res.ok else None
+        if said is None:
+            return None
+        return self._quick_reply(text, said, "one clear action, no model needed", modality, t0, first_call)
+
+    async def _one_step(self, tool: Any, args: dict, bridge: Any, text: str, *, only_reading: bool = False) -> Any:
+        """One tool, without the agent: the same policy and the same log. None if the policy wants to ask, or says no."""
+        from .safety.policy import Action, Proposal
         ctx = self._tool_ctx(bridge)
         try:
             hint = tool.tier_hint(args, ctx)
@@ -597,7 +629,7 @@ class TimmySession:
         except Exception as e:
             self._emit("error", where="quick_action", error=repr(e)[:200])
             return None
-        if d.action != Action.ALLOW:
+        if d.action != Action.ALLOW or (only_reading and int(d.tier) != 0):
             return None
         self.focus.begin(text)
         cid = f"call_quick_{uuid.uuid4().hex[:8]}"
@@ -608,15 +640,88 @@ class TimmySession:
         self.audit.write(kind="result", call_id=cid, tool=tool.name, ok=res.ok, summary=res.output[:300],
                          session=self.session_id)
         self._emit("tool_result", id=cid, tool=tool.name, ok=res.ok, output=res.output[:500], untrusted=False)
-        said = (quickanswer.say(answer, res.output, res.data) if answer is not None else res.output) if res.ok else None
-        if said is None:
-            return None
-        route = self.last_route = Route("tool", {"os"}, False, False, 1.0, "rules", "one clear action, no model needed", 0.0)
+        return res
+
+    def _quick_reply(self, text: str, said: str, why: str, modality: str, t0: float, first_call: int, *, note: str = "", steps: int = 1) -> Reply:
+        route = self.last_route = Route("tool", {"os"}, False, False, 1.0, "rules", why, 0.0)
         self._emit("route", **route.as_dict())
         self._remember(text, said)
-        self._emit("final", summary=said, verified=[], not_verified=[], needs_user=None, steps=1, stopped=None)
+        said += note
+        self._emit("final", summary=said, verified=[], not_verified=[], needs_user=None, steps=steps, stopped=None)
         return Reply(said, said, route, None, self._spoken(modality),
                      {"handoff": False, "escalated": False, "metrics": self._metrics(first_call, t0)})
+
+    # ---------- questions that keep coming back (habits.py, D-68) ----------
+    def _note_step(self, kind: str | None, d: dict) -> None:
+        if kind == "tool_call":
+            self._steps.append({"id": d.get("id"), "tool": str(d.get("tool", "")), "args": dict(d.get("args") or {})})
+        elif kind in ("decision", "tool_result"):
+            s = next((s for s in reversed(self._steps) if s["id"] == d.get("id")), None)
+            if s is not None:
+                s.update({k: d[k] for k in ("action", "tier", "ok") if k in d})
+
+    def _learn(self, text: str, fa: FinalAnswer) -> None:
+        if self.habits is None:
+            return
+        from . import habits
+        try:
+            look = None
+            if fa.stopped is None and not fa.refused and not fa.needs_user:
+                look = habits.lookup_in(self._steps, text)
+                tool = _lookup_tool(look[0]) if look else None
+                look = (look[0], habits.tidy(tool, look[1], self.workspace)) if tool is not None else None
+            if self.habits.learn(text, look):
+                self._emit("quick_answer_made", question=text, tool=look[0])
+        except Exception as e:               # learning must not spoil an answer the user already has
+            self._emit("error", where="habits", error=repr(e)[:200])
+
+    async def _habit(self, text: str, modality: str, t0: float, first_call: int, last: str | None = None) -> Reply | None:
+        """A question asked often enough that the lookup is known: run it, say the result. None: the agent does it."""
+        from . import habits
+        from .chat import claims_action, strip_think
+        from .cli import chat_body
+        from .safety.untrusted import looks_like_injection
+        t = habits._plain(text)
+        if habits.LIST.fullmatch(t) or habits.FORGET_ALL.fullmatch(t) or habits.FORGET_ONE.fullmatch(t):
+            if self.via in GUESTS:
+                said = "That's between me and the person whose Mac this is. Ask me there."
+            elif habits.LIST.fullmatch(t):
+                made = [f"“{m['example']}”" for m in self.habits.all().values()]
+                said = f"I have quick answers for: {', '.join(made)}." if made else "None yet. Ask me the same thing a few times and I'll make one."
+            elif habits.FORGET_ALL.fullmatch(t):
+                n = self.habits.forget()
+                said = f"Forgotten: {n} quick answer{'s' * (n != 1)}, and which questions you've asked."
+            elif last and self.habits.forget(last):
+                said = "Forgotten. I'll think that one through again."
+            else:
+                said = "There's no quick answer from just now to forget. “Forget all quick answers” clears them all."
+            return self._quick_reply(text, said, "about quick answers", modality, t0, first_call, steps=0)
+        if last and habits.WRONG.match(t):
+            self.habits.forget(last)         # and the agent has another look, with the conversation in front of it
+            return None
+        m = self.habits.match(text)
+        tool = _lookup_tool(m["tool"]) if m else None
+        if tool is None or not {tool.category, "os"} & self.allow_categories:
+            return None
+        bridge = await self._get_bridge({"os"})
+        res = await self._one_step(tool, dict(m["args"]), bridge, text, only_reading=True)
+        said = None
+        if res is not None and res.ok and 0 < len(res.output) <= habits.MAX_OUTPUT and not looks_like_injection(res.output):
+            said = self.habits.same_as_before(m, res.output)
+            if said is None:
+                model = await self.manager.ensure("tool")
+                body = chat_body(self.cfg, model, habits.messages(text, res.output, datetime.now()), False, max_tokens=160)
+                async with self.manager.use(model):
+                    r = await self.backend.chat(model, body)
+                a = strip_think(((r.get("choices") or [{}])[0].get("message") or {}).get("content") or "")
+                said = a if habits.holds_up(a, res.output, text) and not claims_action(a) else None
+        if said is None:
+            self.habits.missed(m)
+            return None
+        first = self.habits.worked(m, res.output, said)
+        self._last_habit = m["id"]
+        note = "\n\nYou ask this a lot, so I looked it up directly. If you'd rather I think it through, say “forget that quick answer”." if first else ""
+        return self._quick_reply(text, said, "you ask this often: straight to the lookup", modality, t0, first_call, note=note)
 
     @staticmethod
     def _needs_escalation(fa: FinalAnswer) -> str | None:

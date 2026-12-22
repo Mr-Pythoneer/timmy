@@ -257,6 +257,7 @@ Replies `{"shutting_down":true}`, then runs the clean exit described above. The 
 | `answer_token` | `text`: the next piece of the tool route's final answer (see "Streamed answers") |
 | `answer_reset` | `why`: the answer text streamed so far doesn't count. Clear it. |
 | `escalation` | what was escalated, and why |
+| `quick_answer_made` | Timmy will answer this question without the agent from now on (D-68): `question`, `tool` |
 | `final` | the final answer |
 
 ### Streamed answers (Phase 8, `docs/phase8-contracts.md` §1)

@@ -40,6 +40,8 @@ The bar shows your words, then the answer, and Timmy speaks it. The first reques
 
 If nothing happens, hold fn as well. See "F-keys" in SETUP.md.
 
+**Questions you repeat get faster.** Ask the same thing about three times and Timmy stops thinking it through: it does the one lookup that answered it before, and tells you the result. This only works for questions that need a single lookup on your Mac. Say "forget that quick answer" if you don't like it, or "what quick answers do you have?" to see them all. *Why look it up again?* Because the answer changes. Timmy remembers where to look, not what it found. ([D-68](DECISIONS.md))
+
 ### 2. Text
 
 Tap **Command** twice. Type this and press Return:

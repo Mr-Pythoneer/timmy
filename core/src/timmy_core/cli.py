@@ -218,6 +218,7 @@ def _ipc_socket(cfg, override: str | None) -> Path:
 async def cmd_serve(cfg, args) -> int:
     import logging
     from .ipc.server import DEFAULT_IDLE_EXIT_S, IpcError, IpcServer
+    from .habits import Habits
     from .recovery import SessionStore, reap_orphans
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s", stream=sys.stderr)
     try:
@@ -235,6 +236,8 @@ async def cmd_serve(cfg, args) -> int:
             kw["workspace"] = workspace
         if not args.socket:     # the app's own core; a test core on another socket must not touch the user's conversation
             kw["store"] = SessionStore(cfg.state_dir / "session.json")
+            if (cfg.data.get("quick_answers") or {}).get("learn", True) is not False:
+                kw["habits"] = Habits(cfg.state_dir / "quick-answers.json")
         return TimmySession(cfg, **kw)
 
     if not args.socket:                                     # only you may even list what's in Timmy's folder
@@ -301,6 +304,24 @@ def cmd_allowed(cfg, args) -> int:
         print("No 'always allow' answers. Timmy asks as usual.")
     for rule, info in sorted(rules.items()):
         print(f"{rule:32s} since {info.get('since', '?')}   e.g. {info.get('example', '')[:70]}")
+    return 0
+
+
+def cmd_quick_answers(cfg, args) -> int:
+    from .habits import Habits
+    h = Habits(cfg.state_dir / "quick-answers.json")
+    if args.action == "forget-all":
+        print(f"forgot {h.forget()} quick answer(s), and which questions you asked")
+        return 0
+    if args.action == "forget":
+        n = h.forget(args.id) if args.id else 0
+        print(f"forgot {args.id}" if n else "usage: timmy-core quick-answers forget <id> (the first column of the list)")
+        return 0 if n else 1
+    made = h.all()
+    if not made:
+        print("No quick answers yet. Timmy makes one when you keep asking the same thing.")
+    for k, m in made.items():
+        print(f"{k}  used {m.get('used', 0)}x since {m.get('since', '?')}   {m['example'][:60]}   ->  {m['tool']} {json.dumps(m['args'], ensure_ascii=False)[:60]}")
     return 0
 
 
@@ -466,6 +487,9 @@ def main() -> None:
     al = sub.add_parser("allowed", help="list or forget your 'always allow' answers")
     al.add_argument("action", nargs="?", choices=["list", "forget", "forget-all"], default="list")
     al.add_argument("rule", nargs="?")
+    qa = sub.add_parser("quick-answers", help="list or forget the quick answers Timmy made for questions you repeat")
+    qa.add_argument("action", nargs="?", choices=["list", "forget", "forget-all"], default="list")
+    qa.add_argument("id", nargs="?")
     sv = sub.add_parser("serve", help="serve the IPC socket for the menu-bar app (docs/ipc.md)")
     sv.add_argument("--socket", help="socket path (default: ipc.socket or ~/.timmy/run/core.sock)")
     sv.add_argument("--idle-exit", type=float, help="exit after this many seconds with no client and nothing "
@@ -522,6 +546,8 @@ def main() -> None:
         sys.exit(asyncio.run(cmd_run(cfg, args)))
     elif args.cmd == "allowed":
         sys.exit(cmd_allowed(cfg, args))
+    elif args.cmd == "quick-answers":
+        sys.exit(cmd_quick_answers(cfg, args))
     elif args.cmd == "phone":
         sys.exit(cmd_phone(cfg, args))
     elif args.cmd == "serve":

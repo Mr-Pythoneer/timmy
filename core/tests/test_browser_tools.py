@@ -212,3 +212,15 @@ async def test_prepare_gives_policy_context(ctx, site):
     d = {"ref_or_url": site.url("/files/report.txt")}
     extra = await get_tool("browser_download").prepare(d, ctx)
     assert extra["_url"] == site.url("/login") and extra["_download_url"] == site.url("/files/report.txt")
+
+
+async def test_a_clicked_switch_says_on_or_off(ctx, site):
+    """The page keeps showing its saved "(On)" next to a switch just turned off. The model believed that and clicked again."""
+    await call(ctx, "browser_open", url=site.url("/switches"))
+    snap = (await call(ctx, "browser_snapshot")).output
+    email, dark = ref_of(snap, 'switch "Email news"'), ref_of(snap, 'switch "Dark mode"')
+    assert "It is now off (a Save button" in (await call(ctx, "browser_click", ref=email)).output
+    assert "It is now on" in (await call(ctx, "browser_click", ref=email)).output
+    assert "It is now on" in (await call(ctx, "browser_click", ref=dark)).output
+    for other in ('radio "Weekly"', 'button "Save"'):
+        assert "It is now" not in (await call(ctx, "browser_click", ref=ref_of(snap, other))).output

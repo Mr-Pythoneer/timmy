@@ -60,6 +60,11 @@ page("/hcaptcha", """<!doctype html><html><head><title>Shop</title></head><body>
 <h1>Please continue</h1><iframe src="https://newassets.hcaptcha.com/captcha/v1/abc/static/hcaptcha.html"
  width="300" height="80"></iframe></body></html>""")
 
+page("/switches", """<!doctype html><html><head><title>Switches</title></head><body><h1>Settings</h1>
+<input type=checkbox role=switch id=a checked><label for=a>Email news</label> <span>(On)</span>
+<button role=switch aria-checked=false onclick="this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true')">Dark mode</button>
+<label><input type=radio name=r> Weekly</label><button>Save</button></body></html>""")
+
 page("/article", """<!doctype html><html><head><title>Snails are fast</title></head><body>
 <nav><a href="/">Home</a> <a href="/form">Form</a></nav>
 <article><h1>Snails are surprisingly fast</h1>

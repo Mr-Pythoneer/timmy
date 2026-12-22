@@ -350,6 +350,8 @@ class BrowserClick(_WebTool):
         if r["challenge"]:
             return self._paused(s, r["challenge"])
         where = f" Now at \"{r['title']}\" — {r['url']}." if r["navigated"] else ""
+        if r.get("toggle"):     # a label next to it may still show the saved state, and the model then clicks it back
+            where = f" It is now {r['toggle']} (a Save button, if there is one, still has to be clicked)."
         nxt = (" The page changed: call browser_snapshot for new refs." if r["navigated"] else
                " Same page, refs still valid; snapshot only if you need to see what changed.")
         return self._ok(s, f"Clicked {r['target']}.{where}{nxt}", r["url"],

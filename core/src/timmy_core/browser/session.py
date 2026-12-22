@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import os
 import re
 import time
@@ -70,6 +71,13 @@ NETWORK_ARGS = ("--webrtc-ip-handling-policy=disable_non_proxied_udp",
 REF_RE = re.compile(r"^(?:\[?ref=)?(f\d+e\d+|e\d+)\]?$")
 
 # what makes an <input> a secret field (password, one-time code, card number)
+TOGGLES = {"switch", "checkbox", "menuitemcheckbox"}
+TOGGLE_JS = """e => {
+  const a = e.getAttribute("aria-checked");
+  if (a) return {true: "on", false: "off"}[a] || null;
+  return typeof e.checked === "boolean" && e.type !== "radio" ? (e.checked ? "on" : "off") : null;
+}"""
+
 SECRET_FIELD_JS = r"""(e) => {
   if (!e || !e.getAttribute) return null;
   const t = (e.getAttribute('type') || '').toLowerCase();
@@ -839,8 +847,12 @@ class BrowserSession:
         if navigated:
             self._invalidate()
         ch = await self._check(page)
+        toggle = None
+        if not navigated and info.role in TOGGLES:
+            with contextlib.suppress(Exception):      # gone or re-rendered: say nothing rather than guess
+                toggle = await loc.evaluate(TOGGLE_JS, timeout=1000)
         return {"url": page.url, "title": await self._title(page), "navigated": navigated,
-                "target": info.describe(), "challenge": ch}
+                "target": info.describe(), "challenge": ch, "toggle": toggle}
 
     async def type(self, ref: Any, text: str, submit: bool = False) -> dict:
         await self._wait_takeover()

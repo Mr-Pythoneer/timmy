@@ -221,6 +221,19 @@ async def test_event_from_another_thread_is_delivered(make_server, sock_path):
     assert [(e["event"], e["data"]) for e in seen] == [("thread_event", {"n": 1})]
 
 
+async def test_handle_says_which_door_it_came_through(make_server, sock_path):
+    srv, session = await make_server()
+    c = await Raw.open(sock_path)
+    for i, via in enumerate(("phone", "robot"), 1):
+        await c.send({"v": 1, "id": i, "method": "handle", "params": {"text": "hi", "via": via}})
+        assert (await c.reply_to(i))["ok"] is True
+        assert session.calls[-1][1]["via"] == via
+    for i, via in enumerate(("fax", "", 3, ["robot"]), 10):
+        await c.send({"v": 1, "id": i, "method": "handle", "params": {"text": "hi", "via": via}})
+        assert (await c.reply_to(i))["error"]["code"] == "bad_request"
+    assert len(session.calls) == 2
+
+
 async def test_handle_exception_is_internal_error_and_frees_the_slot(make_server, sock_path):
     async def script(s, text, kw):
         if text == "boom":

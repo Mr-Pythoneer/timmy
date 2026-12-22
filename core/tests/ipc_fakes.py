@@ -67,8 +67,8 @@ class FakeSession:
         self.shutdowns = 0
         self.cancelled = asyncio.Event()
 
-    async def handle(self, text: str, *, modality: str = "text", image: Path | None = None):
-        kw = {"modality": modality, "image": image}
+    async def handle(self, text: str, *, modality: str = "text", image: Path | None = None, via: str | None = None):
+        kw = {"modality": modality, "image": image, **({"via": via} if via else {})}
         self.calls.append((text, kw))
         try:
             return await self.script(self, text, kw)

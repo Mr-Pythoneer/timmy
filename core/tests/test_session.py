@@ -1,6 +1,7 @@
 """TimmySession (front door): routing, chat, hand-off, agent path, escalation, stop, metrics. Fakes only."""
 from __future__ import annotations
 
+import pytest
 import asyncio
 
 from timmy_core.agent.loop import FinalAnswer
@@ -243,3 +244,33 @@ async def test_rule_routed_chat_gets_no_handoff_instruction(tmp_path):
     await s.handle("hey timmy")                 # confident greeting rule
     await s.handle("i cant sleep any ideas")    # classifier route
     assert "[[DO]]" not in seen[0] and "[[DO]]" in seen[1]
+
+
+async def test_the_robot_is_a_guest_only_while_its_request_runs(tmp_path):
+    """The policy hears that a stranger may be talking, for that request and no longer, also when it fails."""
+    s, _, _ = make(tmp_path)
+    s._policy = type("P", (), {"guest": None})()
+    seen = []
+
+    async def look(*_a, **_k):
+        seen.append((s.policy.guest, s.via))
+        if len(seen) == 4:
+            raise RuntimeError("broke")
+        return "ok"
+
+    s._handle = look
+    await s.handle("a", via="robot")
+    await s.handle("b", via="phone")
+    await s.handle("c")
+    with pytest.raises(RuntimeError):
+        await s.handle("d", via="robot")
+    assert seen == [("the robot", "robot"), (None, "phone"), (None, None), ("the robot", "robot")]
+    assert s.policy.guest is None and s.via is None
+    with pytest.raises(ValueError):
+        await s.handle("e", via="fax")
+
+
+async def test_a_policy_that_cannot_be_told_stops_a_guest(tmp_path):
+    s, _, _ = make(tmp_path)              # its policy is a bare object()
+    with pytest.raises(AttributeError):
+        await s.handle("hello", via="robot")

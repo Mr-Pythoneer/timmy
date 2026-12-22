@@ -49,6 +49,10 @@ async def cloud_escalate(*_a: Any, **_k: Any) -> None:
     raise CloudEscalationDisabled("cloud escalation is disabled")
 
 
+VIA = (None, "phone", "robot")
+GUESTS = {"robot": "the robot"}          # the doors a stranger can use: safety/policy.py asks for more there
+ASK_PHONE_S = 120.0                      # how long a question waits when you're not at the Mac to see it
+
 @dataclass
 class Reply:
     text: str                       # what to show (and, for voice, to say)
@@ -194,6 +198,7 @@ class TimmySession:
             audit = AuditLog()
         self.audit = audit
         self._policy = policy
+        self.via: str | None = None        # the door the running request came through
         self.router = router or Router(cfg, manager, self.backend, audit=audit, session=self.session_id)
         self.agent_factory = agent_factory
         self._bridge, self.use_bridge = bridge, use_bridge
@@ -341,8 +346,14 @@ class TimmySession:
 
     # ---------- public API ----------
     async def handle(self, text: str, *, modality: Literal["voice", "text"] = "text",
-                     image: Path | None = None) -> Reply:
+                     image: Path | None = None, via: str | None = None) -> Reply:
+        """``via``: the door it came through, if not this Mac: "phone" (yours, paired) or "robot" (anyone in the room)."""
+        if via not in VIA:
+            raise ValueError(f"unknown via: {via!r}")
         self._stopping = False
+        if via in GUESTS:
+            self.policy.guest = GUESTS[via]
+        self.via = via
         if self.store is not None:
             self.store.begin(text)
         task = asyncio.ensure_future(self._handle(text, modality, image))
@@ -356,6 +367,9 @@ class TimmySession:
             return Reply("Stopped.", "Stopped.", None, None, False, {"stopped": True})
         finally:
             self._task = None
+            self.via = None
+            if via in GUESTS:
+                self.policy.guest = None
             if self.store is not None:
                 self.store.end(self.history)
 
@@ -575,6 +589,8 @@ class TimmySession:
         else:
             from .agent.loop import Agent
             agent = Agent(self.cfg, self.backend, manager, **kw)
+            if self.via == "phone":
+                agent.confirm_timeout_s = max(agent.confirm_timeout_s, ASK_PHONE_S)
         return await agent.run(request)
 
     def _metrics(self, first_call: int, t0: float) -> dict:

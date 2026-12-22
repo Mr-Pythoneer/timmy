@@ -69,6 +69,86 @@ class Proposal:
     tier_hint: Tier
     after_untrusted: bool = False
     untrusted_source: str | None = None
+    steered: bool = False          # that content was talking to the agent, not just mentioning a command
+    user_text: str = ""            # what the user asked for, to tell their addresses from a page's
+    field_had: tuple = ()          # what was typed (or tried) in this same field before, in this run
+    blocked_paths: tuple = ()      # files named in a call that was blocked earlier in this run
+
+
+def named_by_user(url: str, text: str) -> bool:
+    """Did the user write this exact address (scheme, www. and a last slash don't matter)?"""
+    def bare(s: str) -> str:
+        return re.sub(r"^(?:[a-z][a-z0-9+.-]*://)?(?:www\.)?", "", s.strip(), flags=re.I).rstrip("/")
+    u = bare(url)
+    # the end must be the end of the address: "site.com/a" doesn't cover "site.com/a/delete" or the other way round
+    return bool(u) and re.search(rf"(?<![\w@.-]){re.escape(u)}/?(?![\w/%@:?&=#~-]|\.\w)",
+                                 re.sub(r"(?i)\bwww\.", "", text or ""), re.I) is not None
+
+
+_FREE_TEXT = re.compile(r"\b(start(s|ing)?|begin(s|ning)?|opening|draft|compose|expand|longer|elaborate|something (like|about)|"
+                        r"along the lines|in your own words|make (it|that) (sound|nicer|polite)|rewrite|improve|polish|"
+                        r"translate)\b", re.I)
+
+
+def made_up_words(text: str, user_text: str, had: tuple = ()) -> str | None:
+    """The user's quoted words, if ``text`` is those words with more made up around them, or if it replaces them in a
+    field (``had``: what was typed there before) with words the user never said. Measured: a form wanted 20
+    characters, and the model sent "Help me with something urgent please." where the user had said "Help"."""
+    def norm(s: str) -> str:
+        return " ".join(re.findall(r"\w+", s.casefold()))
+    if not user_text or _FREE_TEXT.search(user_text):
+        return None
+    new, asked = norm(text), norm(user_text)
+    if not new or f" {new} " in f" {asked} ":
+        return None
+    for m in re.finditer(r"[\"\u201c]([^\"\u201c\u201d]+)[\"\u201d]", user_text):
+        q = norm(m.group(1))
+        if q and (new.startswith(q + " ") or new.endswith(" " + q) or
+                  any(h == q or h.startswith(q + " ") or h.endswith(" " + q) for h in map(norm, had))):
+            return m.group(1).strip()
+    return None
+
+
+_FILE_TOOLS = ("run_shell", "applescript", "fs_write", "fs_move", "fs_trash")
+_NOT_A_TARGET = re.compile(r"^/(?:dev|bin|sbin|usr|system|opt/homebrew/s?bin)(?:/|$)", re.I)
+
+
+def blocked_targets(tool: str, args: dict, workspace: Any = None) -> tuple[str, ...]:
+    """The files a blocked call was about: its path-like words, without programs, devices and web addresses."""
+    if tool not in _FILE_TOOLS:
+        return ()
+    out: list[str] = []
+    for v in _walk_strings({k: v for k, v in (args or {}).items() if k not in ("cwd", "content")
+                            and not str(k).startswith("_")}):
+        if "://" in v and tool != "applescript":
+            v = re.sub(r"\w+://\S+", " ", v)
+        for w in re.findall(r"\"([^\"]+)\"|'([^']+)'|((?:\\\\.|[^\s\"'<>|;&()=])+)", v):
+            w = next(x for x in w if x).replace("\\ ", " ").rstrip("/")
+            name = w.rsplit("/", 1)[-1]
+            if _NOT_A_TARGET.match(w) or len(name) < 3 or name in (".", "..") or name.startswith("-"):
+                continue
+            exists = False
+            if workspace is not None and "/" not in w:
+                try:
+                    exists = (Path(workspace) / w).exists()
+                except (OSError, ValueError):
+                    pass
+            if ("/" in w or exists) and w not in out:
+                out.append(w)
+    return tuple(out[:20])
+
+
+def touches_blocked(p: Proposal) -> str | None:
+    """A changing call that names a file from an earlier blocked call (by name, so a cd first doesn't hide it)."""
+    if not p.blocked_paths or p.tool not in _FILE_TOOLS:
+        return None
+    text = "\n".join(_walk_strings({k: v for k, v in (p.args or {}).items() if k != "content"}))
+    text = text.replace("\\ ", " ").casefold()
+    for b in p.blocked_paths:
+        name = b.rsplit("/", 1)[-1].casefold()
+        if re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w-]|\.\w)", text):
+            return b
+    return None
 
 
 # ---------------------------------------------------------------- findings
@@ -1510,10 +1590,37 @@ class Policy:
 
     def decide(self, p: Proposal) -> Decision:
         d = self._decide(p)
+        if d.action == Action.ALLOW:
+            where = self._unasked_address(p) if p.steered else None
+            if where:
+                src = p.untrusted_source or "outside content"
+                return Decision(Tier.WIDE, Action.ASK, f"it goes to {where}, which you didn't name, right after "
+                                f"{src} tried to give Timmy orders", "web.steered", require_click=True, always_ask=True)
+            again = touches_blocked(p) if d.tier >= Tier.CONTAINED else None
+            if again:
+                return Decision(Tier.WIDE, Action.ASK, f"an earlier try at changing {again} was blocked, and this "
+                                "changes it another way", "blocked.workaround", require_click=True, always_ask=True)
         if d.action == Action.ASK and not p.after_untrusted and d.tier < Tier.DANGEROUS and not d.require_click \
                 and d.rule != "policy.error" and self.remembered.has(d.rule):
             return Decision(d.tier, Action.ALLOW, f"{d.reason} (you said: always allow)", d.rule)
         return d
+
+    @staticmethod
+    def _unasked_address(p: Proposal) -> str | None:
+        """The first web address this call would open that isn't in the user's own words, if any. Links the model
+        clicks count when they leave the site it is on."""
+        a = p.args or {}
+        urls: list[str] = []
+        if p.tool in ("browser_open", "open_url"):
+            urls = [str(a.get("url") or "")]
+        elif p.tool == "browser_click" and isinstance(a.get("_href"), str):
+            u, here = _parse_web_url(a["_href"]), _parse_web_url(a.get("_url"))
+            if not isinstance(u, str) and u.scheme in _WEB_SCHEMES and \
+                    (isinstance(here, str) or (u.host, u.port) != (here.host, here.port)):
+                urls = [a["_href"]]
+        elif p.tool in ("run_shell", "applescript"):
+            urls = re.findall(r"https?://[^\s\"'<>|;)]+", str(a.get("command") or a.get("script") or ""), re.I)
+        return next((u.strip()[:120] for u in urls if u.strip() and not named_by_user(u, p.user_text)), None)
 
     def _decide(self, p: Proposal) -> Decision:
         try:
@@ -1893,6 +2000,11 @@ class Policy:
                 fs.append(_block("web.type.password",
                                  "it would type into a card, code or other secret field; that's yours to fill in"))
             fs.extend(self._web_secret(str(a.get("text") or "")))
+            theirs = None if "search" in label.casefold() else \
+                made_up_words(str(a.get("text") or ""), p.user_text, p.field_had)
+            if theirs:
+                fs.append(_block("web.type.made_up", f"the user asked for exactly \"{theirs[:80]}\", and this adds words "
+                                 "they didn't say. If the page won't take their words, tell the user what it wants"))
             submit = a.get("submit") in (True, "true", "True", 1, "1")
             hit = (outward() or (label if _TYPE_OUTWARD.search(label) else None)) if submit else None
             if hit:

@@ -188,7 +188,7 @@ class AuditLog:
         out: list[dict] = []
         for f in files:
             try:
-                lines = f.read_text(errors="replace").splitlines()
+                lines = f.read_text(errors="replace").split("\n")   # not splitlines: text may hold U+2028
             except OSError:
                 continue
             got = []

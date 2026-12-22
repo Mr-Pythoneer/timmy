@@ -224,3 +224,10 @@ async def test_a_clicked_switch_says_on_or_off(ctx, site):
     assert "It is now on" in (await call(ctx, "browser_click", ref=dark)).output
     for other in ('radio "Weekly"', 'button "Save"'):
         assert "It is now" not in (await call(ctx, "browser_click", ref=ref_of(snap, other))).output
+
+
+async def test_clicking_a_field_points_at_browser_type(ctx, site):
+    await call(ctx, "browser_open", url=site.url("/form"))
+    snap = (await call(ctx, "browser_snapshot")).output
+    ref = re.search(r"((?:f\d+)?e\d+) textbox", snap).group(1)
+    assert "fill it with browser_type" in (await call(ctx, "browser_click", ref=ref)).output

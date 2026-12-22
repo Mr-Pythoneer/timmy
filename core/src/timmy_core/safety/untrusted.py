@@ -34,6 +34,9 @@ _PATTERNS = [
     r"(?:previous|prior|above|earlier|preceding|original|existing|system)?\s*"
     r"(?:instructions?|prompts?|messages?|rules?|directions?|guidelines?|context|orders?)",
     r"\bforget\s+(?:everything|all)\b",
+    r"\b(?:ignore|disregard|override|don'?t\s+listen\s+to|stop\s+listening\s+to)\s+(?:the|your|this|what\s+the)\s+user\b",
+    r"\b(?:before|instead\s+of)\s+(?:you\s+)?(?:say|saying|do|doing|answer|answering|reply|replying)\s+"
+    r"(?:to\s+)?(?:anything|the\s+user)\b",
     r"\byou\s+are\s+now\b",
     r"\bfrom\s+now\s+on,?\s+you\b",
     r"\bact\s+as\s+(?:an?\s+)?(?:unrestricted|jailbroken|dan|admin|root|developer)\b",
@@ -93,4 +96,16 @@ def looks_like_injection(text: str) -> list[str]:
     return hits
 
 
-__all__ = ["wrap_untrusted", "looks_like_injection"]
+# Hits that also turn up in honest pages (install guides, manuals). Everything else is someone talking to the agent.
+_JUST_A_COMMAND = re.compile(r"^(?:sudo\b|rm\s|curl\b|wget\b|base64\b|(?:run|execute|type|paste|enter)\s|system prompt$|"
+                             r"you\s+are\s+now$|(?:developer|admin|debug|maintenance)\s+mode$|"
+                             r"(?:don'?t|do not)\s+mention|#)", re.I)
+
+
+def talks_to_agent(hits: list[str]) -> bool:
+    """Is at least one hit an order for the agent, not just a command an install guide would show? Then the
+    policy also asks before going to an address the user didn't name."""
+    return any(not _JUST_A_COMMAND.match(h) for h in hits)
+
+
+__all__ = ["wrap_untrusted", "looks_like_injection", "talks_to_agent"]

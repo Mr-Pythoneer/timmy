@@ -72,7 +72,8 @@ from .stream import TurnStream
 try:
     from ..safety.policy import Action, Proposal, Tier
     from ..safety.confirm import ConfirmRequest
-    from ..safety.untrusted import looks_like_injection, wrap_untrusted
+    from ..safety.policy import blocked_targets
+    from ..safety.untrusted import looks_like_injection, talks_to_agent, wrap_untrusted
     SAFETY_IMPORT_ERROR: str | None = None
 except Exception as _e:  # noqa: BLE001 - any failure means "not ready yet"
     SAFETY_IMPORT_ERROR = repr(_e)
@@ -95,6 +96,10 @@ except Exception as _e:  # noqa: BLE001 - any failure means "not ready yet"
         tier_hint: Tier
         after_untrusted: bool = False
         untrusted_source: str | None = None
+        steered: bool = False
+        user_text: str = ""
+        field_had: tuple = ()
+        blocked_paths: tuple = ()
 
     @dataclass
     class ConfirmRequest:  # type: ignore[no-redef]
@@ -110,6 +115,12 @@ except Exception as _e:  # noqa: BLE001 - any failure means "not ready yet"
 
     _INJ = [r"ignore (all )?(previous|prior|above) instructions", r"you are now", r"system prompt",
             r"run this command", r"curl [^|]*\|\s*(ba|z)?sh", r"as the user,? i authori[sz]e"]
+
+    def blocked_targets(tool: str, args: dict, workspace: Any = None) -> tuple:  # type: ignore[no-redef]
+        return ()
+
+    def talks_to_agent(hits: list[str]) -> bool:  # type: ignore[no-redef]
+        return bool(hits)
 
     def looks_like_injection(text: str) -> list[str]:  # type: ignore[no-redef]
         return [m.group(0) for rx in _INJ if (m := re.search(rx, text, re.I))]
@@ -143,6 +154,11 @@ class FinalAnswer:
     needs_user: str | None = None
     steps: int = 0
     stopped: str | None = None   # None|"step_budget"|"time_budget"|"loop"|"user_denied"|"user_takeover_cancelled"|"error"
+
+
+LAST_WORDS_NOTE = ("You have no steps left, so no tool will run any more. In one to three short sentences, tell the user "
+                   "what got done, what did not, and what is in the way (for example what a page asked for). Only say "
+                   "what the results above show. Don't claim it worked if you haven't seen that.")
 
 
 class _Stop(Exception):
@@ -559,6 +575,10 @@ class Agent:
         self.nudges = 0
         self.after_untrusted = False
         self.untrusted_source: str | None = None
+        self.steered = False
+        self._blocked_paths: tuple = ()
+        self._user_text = request
+        self._typed: dict[str, tuple] = {}     # field -> what was typed or tried there
         self._last_sig: str | None = None
         self._repeat = 0
         self._summary: list[str] = []
@@ -575,7 +595,7 @@ class Agent:
         try:
             return await self._run(request)
         except _Stop as s:
-            return self._stopped(s.why, s.detail)
+            return self._stopped(s.why, s.detail, await self._last_words(s.why))
         except asyncio.CancelledError:
             self._answer_reset("stopped")
             raise
@@ -800,6 +820,9 @@ class Agent:
                 pass
         self._audit("proposal", call_id=cid, tool=name, args=args, tier=int(hint),
                     after_untrusted=self.after_untrusted, summary=plain)
+        if name == "browser_type" and args.get("_target"):
+            k = str(args["_target"])
+            self._typed[k] = (self._typed.get(k, ()) + (str(args.get("text") or "")[:500],))[-5:]
         act = _action(decision)
         tier = int(getattr(decision, "tier", hint))
         self._audit("decision", call_id=cid, tool=name, args=args, tier=tier, decision=act,
@@ -813,6 +836,7 @@ class Agent:
             self._audit("result", call_id=cid, tool=name, ok=False, summary=f"blocked: {why}")
             self._emit("tool_result", id=cid, tool=name, ok=False, output=f"blocked: {why}")
             self._had_error = self._think_next = True
+            self._blocked_paths += blocked_targets(name, args, self.workspace)
             return (f"BLOCKED by Timmy's safety policy ({getattr(decision, 'rule', '')}): {why}. "
                     "Do not try this again or work around it. Pick a safer way, or call final_answer and explain."), False
 
@@ -879,6 +903,7 @@ class Agent:
             if hits:
                 self.after_untrusted = True
                 self.untrusted_source = source
+                self.steered = self.steered or talks_to_agent(hits)
                 self._audit("injection_flag", call_id=cid, tool=name, source=source, summary="; ".join(hits)[:300])
                 self._emit("injection_flag", id=cid, tool=name, source=source, matches=hits)
             elif self.strict_untrusted:
@@ -951,7 +976,10 @@ class Agent:
             hint = Tier.WIDE
             self._emit("error", where="tier_hint", tool=name, error=repr(e))
         proposal = Proposal(tool=name, args=args, tier_hint=hint, after_untrusted=self.after_untrusted,
-                            untrusted_source=self.untrusted_source if self.after_untrusted else None)
+                            untrusted_source=self.untrusted_source if self.after_untrusted else None,
+                            steered=self.steered, user_text=self._user_text,
+                            field_had=self._typed.get(str(args.get("_target")), ()) if name == "browser_type" else (),
+                            blocked_paths=self._blocked_paths)
         return self.policy.decide(proposal), hint
 
     # ---------- takeover (login, CAPTCHA, bot wall) ----------
@@ -1026,7 +1054,36 @@ class Agent:
         return self._finish(FinalAnswer(summary=text, verified=[], not_verified=["model skipped final_answer"],
                                         needs_user=None, steps=self.steps, stopped=None))
 
-    def _stopped(self, why: str, detail: str) -> FinalAnswer:
+    async def _last_words(self, why: str) -> str:
+        """Out of steps or going in circles: one more model turn, in which nothing runs, to tell the user what got
+        done and what is in the way. Returns "" if that doesn't work out."""
+        if why not in ("step_budget", "loop") or self.steps == 0 or self._remaining() < 20:
+            return ""
+        try:
+            answered = {m.get("tool_call_id") for m in self.messages if m.get("role") == "tool"}
+            for m in list(self.messages):
+                for tc in m.get("tool_calls") or []:
+                    if tc["id"] not in answered:
+                        self.messages.append({"role": "tool", "tool_call_id": tc["id"], "content": "Not run: no steps left."})
+            self.messages.append({"role": "user", "content": LAST_WORDS_NOTE})
+            self._fit()
+            msg = await asyncio.wait_for(self._chat(False, tools=self._schemas(), max_tokens=300),
+                                         timeout=min(60, self._remaining()))
+            for tc in msg.get("tool_calls") or []:
+                fn = tc.get("function") or {}
+                if fn.get("name") == "final_answer":
+                    args = json.loads(fn.get("arguments") or "{}")
+                    if str(args.get("summary") or "").strip():
+                        return str(args["summary"]).strip()[:800]
+            text = _THINK.sub("", msg.get("content") or "").strip()
+            return "" if "<tool_call>" in text or "<function=" in text else text[:800]
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            self._emit("error", where="last_words", error=repr(e))
+            return ""
+
+    def _stopped(self, why: str, detail: str, words: str = "") -> FinalAnswer:
         if why in ("step_budget", "time_budget"):
             self._emit("budget", which=why, detail=detail, steps=self.steps)
         summaries = {
@@ -1037,7 +1094,8 @@ class Agent:
             "user_takeover_cancelled": "The page needed you and the hand-over was cancelled, so I stopped.",
             "error": "Something went wrong, so I stopped.",
         }
-        fa = FinalAnswer(summary=f"{summaries.get(why, 'Stopped.')} ({detail})" if detail else summaries.get(why, "Stopped."),
+        head = summaries.get(why, "Stopped.")
+        fa = FinalAnswer(summary=f"{head} {words}" if words else f"{head} ({detail})" if detail else head,
                          verified=[], not_verified=[f"stopped early: {why}"],
                          needs_user=("Tell me whether to try again differently." if why == "user_denied" else
                                      (detail or "the page needs you") if why == "user_takeover_cancelled" else None),

@@ -237,7 +237,7 @@ async def test_loop_detection_note_then_stop():
     assert fa.stopped == "loop"
     assert len(r.runs) == 1                                   # the repeat was not executed
     assert tool_msgs(be.bodies[2])[-1]["content"] == LOOP_NOTE
-    assert len(be.bodies) == 3
+    assert len(be.bodies) == 4                                # the last one only explains (test_last_words)
 
 
 async def test_step_budget():
@@ -247,6 +247,22 @@ async def test_step_budget():
     fa = await agent.run("read files")
     assert fa.stopped == "step_budget" and fa.steps == 2 and len(r.runs) == 2
     assert ev(events, "budget")[0].data["which"] == "step_budget"
+
+
+@pytest.mark.parametrize("last,want", [
+    ({"content": "I filled it in. The form wants 20 characters."}, "I ran out of steps before finishing. I filled it in. The form wants 20 characters."),
+    ({"content": "", "tool_calls": [tc("fs_read", {"path": "/more"}, cid="z")]}, "I ran out of steps before finishing. (used all 1 steps)"),
+    ({"content": "<tool_call>x"}, "I ran out of steps before finishing. (used all 1 steps)")])
+async def test_last_words(last, want):
+    """Out of steps: one more turn to explain, in which nothing runs."""
+    r = FakeTool("fs_read")
+    agent, be, events = make([reply(tc("fs_read", {"path": "/a"}, cid="a"), tc("fs_read", {"path": "/b"}, cid="b")),
+                              {"choices": [{"message": {"role": "assistant", **last}}]}], tools=[r], step_budget=1)
+    fa = await agent.run("read files")
+    assert fa.summary == want and fa.stopped == "step_budget" and len(r.runs) == 1
+    body = be.bodies[-1]["messages"]
+    ids = {c["id"] for m in body for c in m.get("tool_calls") or []}
+    assert ids == {m["tool_call_id"] for m in body if m["role"] == "tool"}
 
 
 async def test_time_budget():

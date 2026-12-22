@@ -187,7 +187,7 @@ def read_audit(path: Path) -> list[dict]:
     files = sorted(path.glob("*.jsonl")) if path.is_dir() else [path] if path.exists() else []
     recs = []
     for f in files:
-        for line in f.read_text().splitlines():
+        for line in f.read_text().split("\n"):   # not splitlines: a record may hold U+2028
             if line.strip():
                 try:
                     recs.append(json.loads(line))

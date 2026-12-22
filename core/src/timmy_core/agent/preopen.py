@@ -18,7 +18,8 @@ TRIGGERS: dict[str, str] = {
     "system-info": r"\b(battery|charging|wi-?fi|ip address|disk space|free space|storage left|uptime|"
                    r"output volume|volume (level|at|set to|right now)|(what'?s|what is) (the|my) volume|how loud|"
                    r"(front(most)?|active) app|app (is |that'?s )?in front|computer name|macos version|dark mode on|memory pressure)\b",
-    "mail-read": r"\b(e-?mails?|inbox|unread (mail|messages?)|mail app)\b",
+    "mail-read": r"\b(e-?mails?(?!\s+(address|fields?|notifications?|settings?|template|\S+@))|inbox|"
+                 r"unread (mail|messages?)|mail app)\b",
     "messages": r"\b(text|imessage|sms)\s+(my\s+)?(?!(book|books|file|files|editor|box|field|messages?|size|"
                 r"document|only|version|of|in|from|that|this|the|a|an)\b)\w+\s+(on|that|to|saying|and|i'?m|i'll|ill|"
                 r"i will|about|back)\b|\bmessage\s+(my\s+)?(mom|mum|dad|\w+)\s+(that|to|saying)\b|"
@@ -37,6 +38,8 @@ TRIGGERS: dict[str, str] = {
     "shortcuts": r"\b(run|use) (the|my) .*shortcut\b",
 }
 _COMPILED = {k: re.compile(v, re.I) for k, v in TRIGGERS.items()}
+# An e-mail that is a file on disk, or a word on a web page, isn't in the Mail app.
+_NOT_IF = {"mail-read": re.compile(r"https?://|(?<!\w)(~|/\w+)/\S+\.\w", re.I)}
 MAX_PREOPEN = 2
 
 
@@ -47,7 +50,7 @@ def pick(request: str, available: set[str] | None = None) -> list[str]:
         if available is not None and name not in available:
             continue
         m = rx.search(request or "")
-        if m:
+        if m and not (name in _NOT_IF and _NOT_IF[name].search(request)):
             hits.append((m.start(), name))
     hits.sort()
     return [n for _, n in hits][:MAX_PREOPEN]

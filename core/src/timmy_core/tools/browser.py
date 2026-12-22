@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import re
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 from ..browser.search import format_results
 from ..browser.search import search as ddg_search
@@ -97,6 +97,8 @@ def _ref_context(s: BrowserSession | None, ref: Any) -> dict:
     info = s.ref_info(ref) if s is not None and ref is not None else None
     if info is not None:
         out["_target"] = info.describe()
+        if info.url:
+            out["_href"] = urljoin(url or "", info.url)
         if info.secret:
             out["_field"] = info.secret
     return out
@@ -352,6 +354,8 @@ class BrowserClick(_WebTool):
         where = f" Now at \"{r['title']}\" — {r['url']}." if r["navigated"] else ""
         if r.get("toggle"):     # a label next to it may still show the saved state, and the model then clicks it back
             where = f" It is now {r['toggle']} (a Save button, if there is one, still has to be clicked)."
+        if not r["navigated"] and re.match(r"(textbox|searchbox|combobox)\b", r["target"]):
+            where += " It's a field: fill it with browser_type (that works without clicking any field first)."
         nxt = (" The page changed: call browser_snapshot for new refs." if r["navigated"] else
                " Same page, refs still valid; snapshot only if you need to see what changed.")
         return self._ok(s, f"Clicked {r['target']}.{where}{nxt}", r["url"],
@@ -363,6 +367,7 @@ class BrowserType(_WebTool):
     description = ("Type text into a field by ref (replaces what's there; for a dropdown/combobox pass the option's "
                    "text and it gets selected). No need to click the field first; refs stay valid, so fill several "
                    "fields in a row without new snapshots. submit=true presses Enter after. "
+                   "Use the user's exact words; if the page won't take them, tell the user, don't make up others. "
                    "Never for passwords, codes or card numbers.")
     parameters = params({"ref": {"type": "string"}, "text": {"type": "string"},
                          "submit": {"type": "boolean", "default": False}}, ["ref", "text"])

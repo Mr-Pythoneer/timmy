@@ -828,3 +828,30 @@ def test_timer_durations():
     assert m.parse_duration("25 minutes") == 1500 and m.parse_duration("1h 30m") == 5400
     assert m.parse_duration("90 seconds") == 90 and m.parse_duration("1:30") == 90 and m.parse_duration("5") == 300
     assert m.parse_duration("2.5 hours") == 9000 and m.parse_duration("soon") is None
+
+
+def test_timmy_has_no_drawer_for_itself(tmp_path):
+    """"Create a file that says: Hello, Timmy!" used to open the drawer of Timmy.app, which pushed fs_write out."""
+    import plistlib
+
+    from timmy_core.skills.appdrawers import scan
+    for name, bid in (("Timmy", "io.github.mrpythoneer.timmy"), ("Other", "com.example.other")):
+        c = tmp_path / f"{name}.app" / "Contents"
+        c.mkdir(parents=True)
+        (c / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": bid, "CFBundleName": name}))
+    assert [a.name for a in scan([tmp_path])] == ["Other"]
+
+
+async def test_a_named_app_does_not_push_out_the_file_tools(tmp_path):
+    from types import SimpleNamespace
+
+    from timmy_core.agent.loop import Agent
+    from timmy_core.tools import ALL_TOOLS
+    loop = Agent.__new__(Agent)
+    loop.categories, loop._injected_tools, loop.skills = {"files", "os", "ui", "web", "meta"}, None, None
+    loop.messages, loop.on_event, loop._final_schema = [], None, {}
+    loop._emit = lambda *a, **k: None
+    loop._offered = loop._select_tools("Create a file called ideas.txt for Discord")
+    loop._offer_more(["open_app", "applescript", "ui_tree", "ui_act", "input_key", "input_type"])
+    names = {t.name for t in loop._offered}
+    assert {"fs_write", "fs_read", "fs_list", "ui_act"} <= names and len(names) <= 9

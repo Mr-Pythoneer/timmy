@@ -323,6 +323,8 @@ class Agent:
     def _select_tools(self, request: str) -> list[Any]:
         """At most 10 tools for this request, final_answer always among them. Web tools go first when picked."""
         cats = pick_categories(request, self.categories)
+        # a guess about the app may not push out what the words ask for ("create a file for Discord …")
+        self._keep = {"fs_write", "fs_read", "fs_list"} if "files" in cats else set()
         if self._injected_tools is not None:
             chosen = [t for t in self._injected_tools if getattr(t, "category", "os") in cats]
         else:
@@ -378,6 +380,7 @@ class Agent:
         # every step after a skill opened recompute ~1,000 prompt tokens). Make room by dropping from the end,
         # never the core browser tools.
         core = {"browser_open", "browser_snapshot", "browser_click", "browser_read", "browser_type"}
+        core |= getattr(self, "_keep", set())
         old = [t for t in self._offered if t not in ess]
         while len(old) + len(want) > room:
             drop = next((t for t in reversed(old) if t.name not in core), None)

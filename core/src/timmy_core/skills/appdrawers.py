@@ -236,6 +236,9 @@ def _tools_for(a: AppInfo) -> list[str]:
     return ["open_app", "applescript", "ui_tree", "ui_act", "input_key", "input_type"]
 
 
+OWN_BUNDLE = "io.github.mrpythoneer.timmy"
+
+
 def scan(dirs: Iterable[Path] = APP_DIRS) -> list[AppInfo]:
     seen: dict[str, AppInfo] = {}
     for d in dirs:
@@ -243,12 +246,14 @@ def scan(dirs: Iterable[Path] = APP_DIRS) -> list[AppInfo]:
             continue
         for app in sorted(d.glob("*.app")):
             info = inspect_app(app)
+            if info and info.bundle_id.startswith(OWN_BUNDLE):       # "hey Timmy, …" is not about the Timmy app
+                continue
             if info and slug(info.name) not in seen:
                 seen[slug(info.name)] = info
     return list(seen.values())
 
 
-SCAN_VERSION = 2       # bump when the drawers' text changes, so they are rewritten once
+SCAN_VERSION = 3       # bump when the drawers' text changes, so they are rewritten once
 
 
 def fingerprint(dirs: Iterable[Path] = APP_DIRS) -> str:

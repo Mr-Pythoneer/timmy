@@ -50,7 +50,8 @@ class CoreClient:
 
     @property
     def connected(self) -> bool:
-        return self._writer is not None and not self._writer.is_closing()
+        # When the core goes away, reading ends first. The writer alone would still look fine.
+        return self._writer is not None and not self._writer.is_closing() and not self.closed.is_set()
 
     async def connect(self) -> dict:
         """Connect and ``ping``; returns the ping result (its ``conn`` tags our own requests' events)."""

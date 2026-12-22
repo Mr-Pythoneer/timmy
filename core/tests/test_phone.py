@@ -222,6 +222,38 @@ async def test_unpairing_from_the_phone(phone):
     assert door.devices.all() == [] and (await browser.get("/state")).status_code == 401
 
 
+async def test_a_phone_finds_the_core_again_after_a_restart(phone, make_server, sock_path, monkeypatch):  # noqa: F811
+    """The core comes and goes all day (it closes when idle). A phone that stays open still has to get its cards."""
+    monkeypatch.setattr("timmy_core.phone.link.LOOK_EVERY_S", 0.05)
+
+    async def script(session, text, kw):
+        session.results.append(await session.broker.ask(confirm_request(), 5))
+        return await echo(session, text, kw)
+
+    first, _ = await make_server(script)
+    door, browser = await phone(core=False)
+    await paired(door, browser)
+
+    async def restart_and_ask():
+        while not door.link.connected:
+            await asyncio.sleep(0.02)
+        await first.shutdown("idle")
+        while door.link.connected:
+            await asyncio.sleep(0.02)
+        second, _ = await make_server(script)
+        from timmy_core.ipc.client import CoreClient
+        mac = CoreClient(sock_path)
+        await mac.connect()
+        running.append((mac, asyncio.create_task(mac.call("handle", timeout=None, text="from the Mac"))))
+
+    running = []
+    heard = await hear(browser, lambda e: e["kind"] == "ask", restart_and_ask)
+    assert (await browser.post("/confirm", json={"confirm_id": heard[-1]["confirm_id"], "allow": True})).status_code == 200
+    mac, task = running[0]
+    assert (await task)["text"] == "echo: from the Mac"
+    await mac.close()
+
+
 # ---- attacks
 
 async def test_another_website_cannot_use_your_phone(phone):

@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from browser_testsite import make_cfg
 
 from timmy_core.browser.challenge import classify
 from timmy_core.browser.session import is_local_host, url_problem
 from timmy_core.browser.snapshot import chunk_text, paginate, part_footer, render
+from timmy_core.safety.policy import Policy
 
 TREE = [{"role": "generic", "ref": "e1", "children": [
     {"role": "heading", "name": "Checkout", "level": 1, "ref": "e2"},
@@ -99,7 +102,8 @@ def test_url_guard(tmp_path: Path):
     assert "local-network" in url_problem("http://169.254.169.254/latest", cfg)
     assert "local-network" in url_problem("http://printer.local/", cfg)
     assert "local-network" in url_problem("http://[::1]/", cfg)
-    assert "local-network" in url_problem("http://2130706433/", cfg)               # 127.0.0.1 as an integer
+    assert "local-network" in url_problem("http://167772161/", cfg)                # 10.0.0.1 as an integer
+    assert url_problem("http://2130706433/", cfg) is None                          # the allow-listed 127.0.0.1
     assert "deny list" in url_problem("https://www.evil.example/", cfg)
     assert "deny list" in url_problem("https://a.tracker.test/", cfg)
     assert "blocked" in url_problem("javascript:alert(1)", cfg)
@@ -124,3 +128,33 @@ def test_off_switch_shows_unchecked():
     line_dark = next(l for l in text.splitlines() if "Dark mode" in l)
     line_rem = next(l for l in text.splitlines() if "Remember me" in l)
     assert "unchecked" in line_dark and "unchecked" in line_rem
+
+
+HOSTS = ["example.com", "127.0.0.1", "127.0.0.1.nip.io", "app.localtest.me", "router", "nas.local", "10.0.0.1",
+         "192-168-1-1.example.com", "8.8.8.8", "2130706433", "0x7f.1", "127.1", "[::1]", "[fd00::1]",
+         "[::ffff:10.0.0.1]", "[2606:4700::1111]", "169.254.169.254", "100.64.0.1", "1.2.3.4.5", "%31%30.0.0.1",
+         "\uff11\uff10.0.0.1", "user@10.0.0.1", "example.com\\@10.0.0.1", "ok.example", "sub.ok.example",
+         "a.wild.example", "evil.example", "www.evil.example", "localhost", "example.com.", "10.0.0.1."]
+
+
+@pytest.mark.parametrize("scheme", ["http", "https"])
+@pytest.mark.parametrize("port", ["", ":8080"])
+@pytest.mark.parametrize("block_local", [True, False])
+def test_url_guard_agrees_with_the_policy(tmp_path: Path, scheme, port, block_local):
+    """What the browser refuses and what the policy refuses are the same addresses."""
+    cfg = make_cfg(tmp_path, strict_allowlist=False)
+    cfg.data["safety"]["domains"] = {"allow": ["ok.example", "*.wild.example", "10.0.0.1:8080", "evil.example"],
+                                     "deny": ["evil.example"], "block_local_network": block_local}
+    policy = Policy(cfg, workspace=tmp_path)
+    for h in HOSTS:
+        url = f"{scheme}://{h}{port}/x"
+        assert (url_problem(url, cfg) is not None) == policy.web_url_finding(url).blocked, url
+        assert (url_problem(url.replace("http", "ws", 1), cfg) is None) == (url_problem(url, cfg) is None), url
+
+
+def test_url_guard_blocks_names_that_point_home(tmp_path: Path):
+    cfg = make_cfg(tmp_path, strict_allowlist=False)
+    for h in ("127.0.0.1.nip.io", "localtest.me", "x.localtest.me", "router", "10-0-0-1.example.com"):
+        assert url_problem(f"http://{h}/", cfg), h
+        assert is_local_host(h), h
+    assert url_problem("file://other-mac/x", cfg, workspace=tmp_path)

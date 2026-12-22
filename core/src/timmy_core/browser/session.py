@@ -17,10 +17,16 @@ Contract: docs/phase3-contracts.md, "BrowserSession".
   the page starts are refused (``accept_downloads=False``); ``download()``
   fetches a URL itself, into ``<workspace>/downloads``, and is only called after
   the policy and the user said yes.
-- Every request goes through a route guard: ``file://`` outside the workspace,
-  local-network hosts (unless in ``safety.domains.allow``) and deny-listed
-  domains are aborted, including redirects and subresources. This backs up the
-  policy's ``web.*`` rules, which only see the URL the model asked for.
+- Pages can't reach this machine or the local network (unless a host is in
+  ``safety.domains.allow``), nor deny-listed domains. This backs up the policy's
+  ``web.*`` rules, which only see the URL the model asked for. Two layers:
+  - the route guard (``_route``) aborts a request by its first URL, and is the
+    only check on ``file://``. Playwright does NOT call it for redirected requests,
+    WebSockets, shared workers, WebTransport or WebRTC.
+  - every connection leaves through the session's own filtering proxy
+    (``netproxy.py``), which applies the same host rule to each one, whatever
+    caused it, and to the addresses the name resolves to. ``NETWORK_ARGS`` closes
+    the ways around a proxy.
 - Rate limits: ``browser.max_actions_per_min`` (40) and
   ``browser.max_nav_per_site_per_min`` (10).
 
@@ -32,7 +38,6 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import ipaddress
 import os
 import re
 import time
@@ -41,14 +46,26 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import unquote, urlsplit
 
+from ..safety.policy import (_WEB_SCHEMES, _domain_entry, _entry_matches, _host_norm, _local_reason, _parse_web_url,
+                             _Url)
 from . import challenge as _challenge
 from . import extract as _extract
+from .netproxy import FilterProxy, Refused
 from .snapshot import Rendered, RefInfo, chunk_text, paginate, part_footer, render, text_refs
 
 DEFAULT_BROWSERS_PATH = "~/.timmy/ms-playwright"
 PARK_POS = (-32000, -32000)
 WINDOW_SIZE = (1280, 900)
 SHOW_BOUNDS = {"left": 80, "top": 60, "width": 1280, "height": 900}
+
+# What a proxy setting alone leaves open (measured on Chromium 161, tests/test_browser_network.py):
+# - WebRTC sends its own UDP to any address a page names. The full browser reads the first flag, the
+#   headless shell only the second.
+# - Chromium's own name lookups. With the rule it resolves nothing but the proxy, and since the rule also
+#   covers IP addresses, a connection that skipped the proxy would fail instead of getting out.
+NETWORK_ARGS = ("--webrtc-ip-handling-policy=disable_non_proxied_udp",
+                "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+                "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1")
 
 REF_RE = re.compile(r"^(?:\[?ref=)?(f\d+e\d+|e\d+)\]?$")
 
@@ -134,54 +151,33 @@ def _expand(p: Any) -> Path:
 
 # ---------------------------------------------------------------- URL guard
 
-def _host_matches(host: str, port: int | None, entries: list[str]) -> bool:
-    host = (host or "").lower().rstrip(".")
-    for raw in entries or []:
-        e = str(raw).strip().lower()
-        if not e:
-            continue
-        if "://" in e:
-            sp = urlsplit(e)
-            e = sp.netloc or e
-        e_host, _, e_port = e.rpartition(":") if re.search(r":\d+$", e) else (e, "", "")
-        e_host = e_host.strip("[]")
-        if e_port and port is not None and int(e_port) != port:
-            continue
-        if e_port and port is None:
-            continue
-        if e_host.startswith("*."):
-            e_host = e_host[2:]
-        if host == e_host or host.endswith("." + e_host):
-            return True
-    return False
-
-
 def is_local_host(host: str) -> bool:
-    h = (host or "").lower().strip("[]").rstrip(".")
-    if not h:
-        return False
-    if h == "localhost" or h.endswith((".localhost", ".local", ".internal", ".home.arpa", ".lan")):
-        return True
-    try:
-        ip = ipaddress.ip_address(h)
-    except ValueError:
-        # integer/hex IPv4 forms like http://2130706433/ or 0x7f.1
-        if re.fullmatch(r"(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+)){0,3}", h):
-            return True
-        return False
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
-        ip = ip.ipv4_mapped
-    return bool(ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast
-                or ip.is_unspecified or (isinstance(ip, ipaddress.IPv4Address) and ip in _CGNAT))
+    h = _host_norm((host or "").strip("[]"))
+    return bool(h) and _local_reason(h) is not None
 
 
-_CGNAT = ipaddress.ip_network("100.64.0.0/10")
+def host_verdict(u: _Url, cfg: Any) -> tuple[str | None, bool]:
+    """(why Timmy's browser must not connect to this host or None, may its name resolve to a local address).
+
+    The same rule, in the same order, as ``Policy.web_url_finding``, plus ``browser.strict_allowlist``."""
+    d = domains_cfg(cfg)
+
+    def listed(key: str, *, subdomains: bool) -> bool:
+        return any(_entry_matches(e, u, subdomains=subdomains) for e in map(_domain_entry, d.get(key) or []) if e)
+
+    if listed("deny", subdomains=True):
+        return f"{u.host} is on the deny list", False
+    if listed("allow", subdomains=False):
+        return None, True
+    if browser_cfg(cfg).get("strict_allowlist"):
+        return f"{u.host} is not on the allow list (strict mode)", False
+    if not d.get("block_local_network", True):
+        return None, True
+    return _local_reason(u.host), False
 
 
 def url_problem(url: str, cfg: Any, *, workspace: Path | None = None) -> str | None:
     """Why Timmy's browser must not load ``url`` (None when it may)."""
-    d = domains_cfg(cfg)
-    b = browser_cfg(cfg)
     try:
         sp = urlsplit(url)
     except ValueError:
@@ -190,7 +186,7 @@ def url_problem(url: str, cfg: Any, *, workspace: Path | None = None) -> str | N
     if scheme in ("about", "data", "blob"):
         return None
     if scheme == "file":
-        if workspace is None:
+        if workspace is None or sp.netloc not in ("", "localhost"):
             return "file:// pages are blocked"
         try:
             p = Path(unquote(sp.path)).resolve()
@@ -200,24 +196,12 @@ def url_problem(url: str, cfg: Any, *, workspace: Path | None = None) -> str | N
         if p == ws or ws in p.parents:
             return None
         return "file:// pages outside the workspace are blocked"
-    if scheme not in ("http", "https", "ws", "wss"):
-        return f"{scheme or 'that'}: URLs are blocked"
-    host = (sp.hostname or "").lower()
-    try:
-        port = sp.port
-    except ValueError:
-        return "the URL has a bad port"
-    if not host:
-        return "the URL has no host"
-    allow = list(d.get("allow") or [])
-    if _host_matches(host, port, list(d.get("deny") or [])):
-        return f"{host} is on the deny list"
-    allowed = _host_matches(host, port, allow)
-    if b.get("strict_allowlist") and not allowed:
-        return f"{host} is not on the allow list (strict mode)"
-    if not allowed and d.get("block_local_network", True) and is_local_host(host):
-        return f"{host} is a local-network address"
-    return None
+    u = _parse_web_url(re.sub(r"^(\s*)ws(s?):", r"\1http\2:", url, flags=re.I))      # ws(s): follows the http(s) rules
+    if isinstance(u, str):
+        return u
+    if u.scheme not in _WEB_SCHEMES:
+        return f"{u.scheme}: URLs are blocked"
+    return host_verdict(u, cfg)[0]
 
 
 # ---------------------------------------------------------------- rate limiting
@@ -291,6 +275,8 @@ class BrowserSession:
         self.launch_s: float | None = None
         self.frames_sent = 0
         self.blocked_requests: list[tuple[str, str]] = []
+        self._proxy: FilterProxy | None = None
+        self._nav_failure: tuple[str, Exception] | None = None   # last page load the proxy didn't connect
 
     # ------------------------------------------------------------ plumbing
     @property
@@ -358,7 +344,7 @@ class BrowserSession:
                 os.chmod(self.profile_dir, 0o700)
             except OSError:
                 pass
-            args: list[str] = []
+            args: list[str] = list(NETWORK_ARGS)
             kw: dict[str, Any] = {}
             if self.headless:
                 kw["viewport"] = {"width": WINDOW_SIZE[0], "height": WINDOW_SIZE[1]}
@@ -366,25 +352,34 @@ class BrowserSession:
                 args += [f"--window-position={PARK_POS[0]},{PARK_POS[1]}",
                          f"--window-size={WINDOW_SIZE[0]},{WINDOW_SIZE[1]}"]
                 kw["no_viewport"] = True
-            pw = await async_playwright().start()
+            proxy = FilterProxy(self._proxy_check, on_refused=self._on_refused)
+            await proxy.start()
+            pw = None
             try:
+                pw = await async_playwright().start()
                 ctx = await pw.chromium.launch_persistent_context(
                     str(self.profile_dir), headless=self.headless, args=args, accept_downloads=False,
-                    permissions=[], service_workers="block", timeout=30000, **kw)
-            except Exception as e:
-                await pw.stop()
+                    permissions=[], service_workers="block", timeout=30000,
+                    proxy={"server": proxy.server, "username": proxy.username, "password": proxy.password}, **kw)
+            except BaseException as e:
+                proxy.stop()
+                if pw is not None:
+                    await pw.stop()
+                if not isinstance(e, Exception):
+                    raise
                 msg = str(e)
                 if "Executable doesn't exist" in msg or "playwright install" in msg:
                     raise BrowserUnavailable(
                         "Timmy's Chromium isn't installed where PLAYWRIGHT_BROWSERS_PATH points "
                         f"({os.environ.get('PLAYWRIGHT_BROWSERS_PATH')}). Nothing was downloaded.") from e
                 raise BrowserUnavailable(f"the browser didn't start: {msg.splitlines()[0][:200]}") from e
-            self._pw, self._context = pw, ctx
+            self._pw, self._context, self._proxy = pw, ctx, proxy
             ctx.set_default_timeout(self.action_timeout_ms)
             ctx.set_default_navigation_timeout(self.nav_timeout_ms)
             await ctx.route("**/*", self._route)
             ctx.on("page", self._on_new_page)
             ctx.on("close", lambda *_: self._on_context_closed())
+            ctx.on("requestfailed", self._on_request_failed)
             for p in ctx.pages:
                 self._wire(p)
             self._active = ctx.pages[0] if ctx.pages else await ctx.new_page()
@@ -401,7 +396,13 @@ class BrowserSession:
             self._emit("browser_launched", {"headless": self.headless, "profile": str(self.profile_dir),
                                             "launch_s": self.launch_s})
 
+    def _stop_proxy(self) -> None:
+        proxy, self._proxy = self._proxy, None
+        if proxy is not None:
+            proxy.stop()
+
     def _on_context_closed(self) -> None:
+        self._stop_proxy()
         self._context = None
         self._active = None
         self._refs = {}
@@ -425,6 +426,7 @@ class BrowserSession:
                     await ctx.close()
                 except Exception:
                     pass
+            self._stop_proxy()
             if pw is not None:
                 try:
                     await pw.stop()
@@ -522,6 +524,37 @@ class BrowserSession:
             await route.continue_()
         except Exception:
             pass
+
+    def _proxy_check(self, scheme: str, host: str, port: int) -> tuple[str | None, bool]:
+        return host_verdict(_Url(scheme, _host_norm(host), port, ""), self.cfg)
+
+    def _on_refused(self, url: str, reason: str) -> None:
+        self.blocked_requests.append((url, reason))
+        self._emit("request_blocked", {"url": url, "reason": reason, "type": "connection"})
+
+    def _proxy_failure(self, url: str) -> Exception | None:
+        """Why the proxy didn't connect to ``url``'s host the last time, if it didn't."""
+        try:
+            sp = urlsplit(url)
+            key = (sp.hostname or "", sp.port or (443 if sp.scheme == "https" else 80))
+        except ValueError:
+            return None
+        return self._proxy.failures.get(key) if self._proxy is not None else None
+
+    def _on_request_failed(self, req: Any) -> None:
+        """A page (or frame) load that died in the proxy: say why, Chromium only says "empty response"."""
+        why = self._proxy_failure(req.url) if req.is_navigation_request() else None
+        if why is None:
+            return
+        try:
+            main = req.frame.parent_frame is None
+        except Exception:                        # a new tab's first load has no frame yet
+            main = True
+        if main:
+            where = f"it leads to {req.url[:120]}, and " if req.redirected_from is not None else ""
+            self._nav_failure = (where, why)
+        if isinstance(why, Refused):
+            self._note(f"Blocked loading {req.url[:120]}: {why}.")
 
     # ------------------------------------------------------------ guards
     def _invalidate(self) -> None:
@@ -633,6 +666,27 @@ class BrowserSession:
             return ""
 
     # ------------------------------------------------------------ navigation
+    async def _goto(self, page: Any, url: str) -> Any:
+        self._nav_failure = None
+        error_page = asyncio.Event()
+
+        def on_nav(frame: Any) -> None:
+            if frame.url.startswith("chrome-error:"):
+                error_page.set()
+        page.on("framenavigated", on_nav)
+        try:
+            return await page.goto(url, wait_until="domcontentloaded", timeout=self.nav_timeout_ms)
+        except Exception:
+            if self._nav_failure is not None:
+                # Chromium's error page arrives a moment later and would cancel the next load
+                try:
+                    await asyncio.wait_for(error_page.wait(), 1)
+                except asyncio.TimeoutError:
+                    pass
+            raise
+        finally:
+            page.remove_listener("framenavigated", on_nav)
+
     async def open(self, url: str) -> dict:
         await self._wait_takeover()
         u = str(url).strip()
@@ -645,9 +699,14 @@ class BrowserSession:
         page = await self._page()
         self._invalidate()
         try:
-            resp = await page.goto(u, wait_until="domcontentloaded", timeout=self.nav_timeout_ms)
+            resp = await self._goto(page, u)
         except Exception as e:
             msg = str(e).splitlines()[0][:200]
+            if self._nav_failure is not None:
+                where, why = self._nav_failure
+                if isinstance(why, Refused):
+                    raise Blocked(f"Not opening {u}: {where}{why}.") from e
+                raise BrowserError(f"Couldn't open {u}: {where}{why}.") from e
             if "ERR_BLOCKED_BY_CLIENT" in msg:
                 raise Blocked(f"Not opening {u}: {self.url_problem(u) or 'blocked by the domain policy'}.") from e
             raise BrowserError(f"Couldn't open {u}: {msg}") from e
@@ -980,7 +1039,13 @@ class BrowserSession:
             if problem:
                 raise Blocked(f"Not downloading from {cur}: {problem}.")
             fn = getattr(self._context.request, method)
-            resp = await fn(cur, max_redirects=0, timeout=timeout_s * 1000, fail_on_status_code=False)
+            try:
+                resp = await fn(cur, max_redirects=0, timeout=timeout_s * 1000, fail_on_status_code=False)
+            except Exception as e:
+                why = self._proxy_failure(cur)
+                if isinstance(why, Refused):
+                    raise Blocked(f"Not downloading from {cur}: {why}.") from e
+                raise
             if resp.status in (301, 302, 303, 307, 308) and resp.headers.get("location"):
                 from urllib.parse import urljoin
                 cur = urljoin(cur, resp.headers["location"])
@@ -1229,4 +1294,4 @@ class BrowserSession:
 
 
 __all__ = ["BrowserSession", "BrowserError", "StaleRef", "Blocked", "RateLimited", "TakeoverActive",
-           "SecretField", "BrowserUnavailable", "url_problem", "is_local_host", "browser_cfg"]
+           "SecretField", "BrowserUnavailable", "url_problem", "host_verdict", "is_local_host", "browser_cfg"]

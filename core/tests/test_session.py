@@ -87,6 +87,7 @@ class FakeAgent:
 
     def __init__(self, cfg, backend, manager, **kw):
         self.backend, self.manager, self.kw = backend, manager, kw
+        self.confirm_timeout_s = 20.0
         FakeAgent.runs.append(self)
         self.result = kw.pop("_result", None)
 
@@ -274,3 +275,19 @@ async def test_a_policy_that_cannot_be_told_stops_a_guest(tmp_path):
     s, _, _ = make(tmp_path)              # its policy is a bare object()
     with pytest.raises(AttributeError):
         await s.handle("hello", via="robot")
+
+
+async def test_questions_wait_longer_when_you_are_not_at_the_mac(tmp_path):
+    s, _, _ = make(tmp_path, clf_route="tool")
+    s._policy = type("P", (), {"guest": None})()
+    for via in (None, "phone", "robot"):
+        await s.handle("list my downloads", via=via)
+    assert [a.confirm_timeout_s for a in FakeAgent.runs] == [20.0, 120.0, 120.0]
+
+
+def test_a_no_is_not_tried_again_by_a_bigger_model():
+    said = FinalAnswer("I didn't do this", verified=[], not_verified=["not done: x"])
+    assert TimmySession._needs_escalation(said)
+    said.refused = True
+    assert TimmySession._needs_escalation(said) is None
+    assert TimmySession._needs_escalation(FinalAnswer("x", stopped="loop", refused=True)) is None

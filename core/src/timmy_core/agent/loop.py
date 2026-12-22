@@ -154,6 +154,7 @@ class FinalAnswer:
     needs_user: str | None = None
     steps: int = 0
     stopped: str | None = None   # None|"step_budget"|"time_budget"|"loop"|"user_denied"|"user_takeover_cancelled"|"error"
+    refused: bool = False        # you or the safety rules said no to a step, so part of it wasn't done
 
 
 LAST_WORDS_NOTE = ("You have no steps left, so no tool will run any more. In one to three short sentences, tell the user "
@@ -1138,6 +1139,7 @@ class Agent:
         fa.summary = f"{fact} {fa.summary}" if self._did or fa.stopped else fact
         fa.not_verified = [f"not done: {what}", *fa.verified, *fa.not_verified]
         fa.verified = []
+        fa.refused = True
         return fa
 
     def _finish(self, fa: FinalAnswer) -> FinalAnswer:

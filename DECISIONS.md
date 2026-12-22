@@ -703,7 +703,7 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 
 ## D-63 Other doors to Timmy: a robot and a phone *(your request, after Phase 9)*
 - A request can say which door it came through (`via`, `docs/ipc.md`).
-- **The robot is a guest.** Anyone in the room can say "Hey Timmy" to it. So trust mode and "always allow" don't count for it: whatever changes something outside Timmy's workspace asks on the Mac, and Tier 3 still needs its click. If the policy can't be told, the request doesn't run.
+- **The robot is a guest.** Anyone in the room can say "Hey Timmy" to it. So trust mode and "always allow" don't count for it: whatever changes something outside Timmy's workspace asks, on the Mac and on your paired phone, and Tier 3 still needs its click. If the policy can't be told, the request doesn't run.
 - What the robot can do without asking: chat, sums, looking things up, reading. A stranger could have your calendar read out loud, just like at a smart speaker. Turn its ear off when that matters.
 - **The app joins a core that someone else started**, so the question shows up on the Mac. It doesn't shut that core down while the request runs.
 - **The phone is a web page, not an app.** Nothing to install or sign, and it works on any phone. The server is `timmy-core phone serve`; the app starts it, and it stops when the app does.

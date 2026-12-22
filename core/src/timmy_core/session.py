@@ -51,7 +51,7 @@ async def cloud_escalate(*_a: Any, **_k: Any) -> None:
 
 VIA = (None, "phone", "robot")
 GUESTS = {"robot": "the robot"}          # the doors a stranger can use: safety/policy.py asks for more there
-ASK_PHONE_S = 120.0                      # how long a question waits when you're not at the Mac to see it
+ASK_AWAY_S = 120.0                       # how long a question waits when you're not at the Mac to see it
 
 @dataclass
 class Reply:
@@ -570,6 +570,8 @@ class TimmySession:
 
     @staticmethod
     def _needs_escalation(fa: FinalAnswer) -> str | None:
+        if fa.refused:                   # a no is an answer, not a failure for a bigger model to try again
+            return None
         if fa.stopped in ("loop", "error"):
             return f"the agent stopped ({fa.stopped})"
         if fa.stopped is None and not fa.verified and fa.not_verified and not fa.needs_user:
@@ -589,8 +591,8 @@ class TimmySession:
         else:
             from .agent.loop import Agent
             agent = Agent(self.cfg, self.backend, manager, **kw)
-            if self.via == "phone":
-                agent.confirm_timeout_s = max(agent.confirm_timeout_s, ASK_PHONE_S)
+        if self.via:
+            agent.confirm_timeout_s = max(agent.confirm_timeout_s, ASK_AWAY_S)
         return await agent.run(request)
 
     def _metrics(self, first_call: int, t0: float) -> dict:

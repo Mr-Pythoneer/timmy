@@ -224,7 +224,7 @@ async def test_after_a_no_the_answer_says_it_did_not_happen():
     fa = await agent.run("move x")
     assert w.runs == [] and fa.verified == []
     assert fa.summary.startswith("I didn't do this, because it needed a yes and got none: fs_move") and "requested" not in fa.summary
-    assert "File moved successfully" in fa.not_verified
+    assert "File moved successfully" in fa.not_verified and fa.refused
     assert ev(events, "final")[0].data["summary"] == fa.summary
     assert [r["summary"] for r in agent.audit.records if r["kind"] == "final"] == [fa.summary]
 

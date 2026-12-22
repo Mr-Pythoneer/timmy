@@ -119,8 +119,9 @@ Params:
 - `image`: optional. It must be an absolute path to a file that exists.
 - `muted`: optional bool (default false). A muted voice request is shown, not spoken (Phase 6).
 - `via`: optional, `"phone"` or `"robot"`: the request came through another door than this Mac (D-63).
-  - `"robot"` could be anyone in the room, so trust mode and "always allow" don't count: every Tier 2 action asks on the Mac.
-  - `"phone"` is your own paired phone. Questions wait 120 s, not 20 s.
+  - `"robot"` could be anyone in the room, so trust mode and "always allow" don't count: every Tier 2 action asks, on the Mac and on a paired phone.
+  - `"phone"` is your own paired phone.
+  - For both, questions wait 120 s, not 20 s: you may have to walk to the Mac.
 
 Unknown params are a `bad_request`.
 

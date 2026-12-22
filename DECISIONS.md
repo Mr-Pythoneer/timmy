@@ -710,3 +710,9 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - **Bound to 127.0.0.1, reached through Tailscale.** Rejected: opening a port on the Wi-Fi (everyone at school could knock) and a public tunnel such as Cloudflare's (a public address, and their machine sees the traffic).
 - **A phone counts as you:** trust mode holds, and a tap on the card is Tier 3's click. It never gets the "Always allow" tick; that stays on the Mac.
 - **Tailscale's headers** aren't in its docs. Read in its source on 2026-12-22 (`ipn/ipnlocal/serve.go`): it keeps `Host` and always sets `X-Forwarded-Proto` itself, so a visitor can't claim to be encrypted.
+
+## D-64 After a "no", the program says what didn't happen, not the model
+- Seen live on 2026-12-22: a file move was refused, nothing moved, and the model still answered "Moved robot-test.txt … as requested", with "File moved successfully" under verified.
+- The loop now writes that part itself (`_honest` in `agent/loop.py`). What was refused comes first. If nothing else worked, the model's own text is dropped.
+- *Why not a better prompt?* The model had been told "The user said no" in plain words. A prompt makes a small model better on average. Code makes it certain.
+- What this doesn't cover: other false claims, such as a step that ran but didn't do what was hoped. For those there are `verified` and `not_verified`, which are the model's word.

@@ -508,6 +508,8 @@ class Agent:
 
     # ---------- model calls ----------
     def _answer_token(self, text: str) -> None:
+        if self._undone:             # _honest may rewrite it, so it isn't shown while it's being written
+            return
         self._shown += text
         self._emit("answer_token", text=text)
 
@@ -572,6 +574,8 @@ class Agent:
         self._t0 = self.clock()
         self.steps = 0
         self.denials = 0
+        self._undone: list[tuple[str, str]] = []   # (what, why) of steps that were refused, for the last answer
+        self._did = 0                             # steps that worked, not counting skills and tool lookups
         self.malformed = 0
         self.nudges = 0
         self.after_untrusted = False
@@ -838,6 +842,7 @@ class Agent:
             self._emit("tool_result", id=cid, tool=name, ok=False, output=f"blocked: {why}")
             self._had_error = self._think_next = True
             self._blocked_paths += blocked_targets(name, args, self.workspace)
+            self._undone.append((plain or name, "blocked"))
             return (f"BLOCKED by Timmy's safety policy ({getattr(decision, 'rule', '')}): {why}. "
                     "Do not try this again or work around it. Pick a safer way, or call final_answer and explain."), False
 
@@ -854,6 +859,7 @@ class Agent:
             self._emit("confirm", id=cid, tool=name, approved=yes, plain=plain)
             if not yes:
                 self.denials += 1
+                self._undone.append((plain or name, "no"))
                 self._audit("result", call_id=cid, tool=name, ok=False, summary="user said no")
                 self._emit("tool_result", id=cid, tool=name, ok=False, output="the user said no")
                 if self.denials >= 2:
@@ -894,6 +900,7 @@ class Agent:
 
         needs = data.get("needs_user") if isinstance(data, dict) else None
         note = None
+        self._did += ok and name not in _META
         if needs:   # login / CAPTCHA / bot wall: hand the page to the user (raises _Stop on cancel)
             note = await self._takeover(cid, name, args, needs, output)
             ok = True
@@ -1116,7 +1123,25 @@ class Agent:
                          steps=self.steps, stopped=why)
         return self._finish(fa)
 
+    def _honest(self, fa: FinalAnswer) -> FinalAnswer:
+        """After a refused step the model sometimes says it did it anyway (seen 2026-12-22: "Moved robot-test.txt … as
+        requested", right after a no). So what didn't happen is written here, by code, and comes first. If nothing else
+        worked either, the model's own story has nothing true to add, and goes. A blocked step only counts then: when
+        other steps worked, it was often just a detour."""
+        said_no = [what for what, why in self._undone if why == "no"]
+        blocked = [what for what, why in self._undone if why == "blocked"]
+        undone = said_no or ([] if self._did else blocked)
+        if not undone or fa.stopped == "user_denied":
+            return fa
+        what = "; ".join(dict.fromkeys(w.strip().rstrip(".") for w in undone))
+        fact = f"I didn't do this, because {'it needed a yes and got none' if said_no else 'my safety rules forbid it'}: {what}."
+        fa.summary = f"{fact} {fa.summary}" if self._did or fa.stopped else fact
+        fa.not_verified = [f"not done: {what}", *fa.verified, *fa.not_verified]
+        fa.verified = []
+        return fa
+
     def _finish(self, fa: FinalAnswer) -> FinalAnswer:
+        fa = self._honest(fa)
         if self._shown.strip() != fa.summary.strip():
             self._answer_reset(fa.stopped or "the final answer reads differently")
         try:

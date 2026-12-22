@@ -209,6 +209,50 @@ async def test_ask_denied_is_reported_to_model():
     assert conf[0]["approved"] is False
 
 
+LIE = json.dumps({"summary": "Moved it as requested.", "verified": ["File moved successfully"], "not_verified": []})
+
+
+def lie():
+    return reply(tc("final_answer", json.loads(LIE), cid="end"))
+
+
+async def test_after_a_no_the_answer_says_it_did_not_happen():
+    """The real model did this on 2026-12-22: told "the user said no", it answered "Moved … as requested"."""
+    w = FakeTool("fs_move")
+    agent, _, events = make([reply(tc("fs_move", {"path": "/x"})), lie()], tools=[w], policy=FakePolicy({"fs_move": "ask"}),
+                            broker=RecordingBroker([False]))
+    fa = await agent.run("move x")
+    assert w.runs == [] and fa.verified == []
+    assert fa.summary.startswith("I didn't do this, because it needed a yes and got none: fs_move") and "requested" not in fa.summary
+    assert "File moved successfully" in fa.not_verified
+    assert ev(events, "final")[0].data["summary"] == fa.summary
+    assert [r["summary"] for r in agent.audit.records if r["kind"] == "final"] == [fa.summary]
+
+
+async def test_after_a_no_other_work_is_still_told_but_second():
+    tools = [FakeTool("fs_read", output="notes"), FakeTool("fs_move")]
+    told = reply(tc("final_answer", {"summary": "Your notes say hello.", "verified": ["read"], "not_verified": []}, cid="end"))
+    agent, _, _ = make([reply(tc("fs_read", {"path": "/n"})), reply(tc("fs_move", {"path": "/x"}, cid="b")), told], tools=tools,
+                       policy=FakePolicy({"fs_move": "ask"}), broker=RecordingBroker([False]))
+    fa = await agent.run("read my notes, then move x")
+    assert fa.summary.startswith("I didn't do this") and fa.summary.endswith("Your notes say hello.") and fa.verified == []
+
+
+async def test_a_blocked_step_is_not_claimed_either():
+    agent, _, _ = make([reply(tc("run_shell", {"path": "sudo x"})), lie()], tools=[FakeTool("run_shell", "os")],
+                       policy=FakePolicy({"run_shell": "block"}))
+    fa = await agent.run("run sudo x")
+    assert fa.summary.startswith("I didn't do this, because my safety rules forbid it") and "requested" not in fa.summary
+
+
+async def test_a_blocked_detour_does_not_spoil_a_good_answer():
+    tools = [FakeTool("run_shell", "os"), FakeTool("fs_read", output="notes")]
+    agent, _, _ = make([reply(tc("run_shell", {"path": "x"})), reply(tc("fs_read", {"path": "/n"}, cid="b")), final()], tools=tools,
+                       policy=FakePolicy({"run_shell": "block"}))
+    fa = await agent.run("read my notes")
+    assert "didn't do this" not in fa.summary
+
+
 async def test_ask_allowed_runs_tool():
     w = FakeTool("fs_write", output="written")
     agent, be, events = make([reply(tc("fs_write", {"path": "/x"})), final()], tools=[w],

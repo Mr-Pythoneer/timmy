@@ -17,12 +17,21 @@ public struct SpeechFollower {
     public mutating func next(_ sentence: String) -> Range<Int>? {
         let spoken = SpeechFollower.split(sentence).map(\.word)
         guard !spoken.isEmpty, cursor < words.count else { return nil }
-        var at = cursor, hits = 0
+        if let r = match(spoken, from: cursor) { return r }
+        // Lost the place (a sentence was skipped): pick it up again where this one starts.
+        for i in words.indices where i > cursor && words[i].word == spoken[0] {
+            if let r = match(spoken, from: i) { return r }
+        }
+        return nil
+    }
+
+    private mutating func match(_ spoken: [String], from first: Int) -> Range<Int>? {
+        var at = first, hits = 0
         for w in spoken {
             if let i = words[at..<min(at + 6, words.count)].firstIndex(where: { $0.word == w }) { at = i + 1; hits += 1 }
         }
         guard hits > 0, hits * 3 >= spoken.count else { return nil }
-        let start = words[cursor].range.lowerBound
+        let start = words[first].range.lowerBound
         var end = words[at - 1].range.upperBound
         while end < text.count, let u = Unicode.Scalar(text[end]), ".!?…,;:)\"'”’%".unicodeScalars.contains(u) { end += 1 }
         cursor = at

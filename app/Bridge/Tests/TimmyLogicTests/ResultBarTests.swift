@@ -91,6 +91,8 @@ final class SpeechFollowerTests: XCTestCase {
         XCTAssertNil(f.next("Zebra umbrella quartz."))
         XCTAssertEqual(sub(shown, f.next("First one.")), "First one.")
         XCTAssertEqual(sub(shown, f.next("Second one here.")), "Second one here.")
+        var g = SpeechFollower("One is here. A long list of things that is never read out loud at all. The end is near.")
+        XCTAssertEqual(g.next("The end is near."), 71..<87)
     }
 }
 

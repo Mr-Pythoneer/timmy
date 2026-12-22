@@ -1,6 +1,6 @@
 #!/bin/bash
 # Hidden UI tests of the built app. Every copy runs isolated (own socket and log, no hotkeys, transparent), beside the
-# installed Timmy, and only the copies started here are stopped.   tools/ui_test.sh [bar|calm|panel|confirm|drag|shots]…
+# installed Timmy, and only the copies started here are stopped.   tools/ui_test.sh [bar|calm|panel|confirm|drag|shots|glass|solid|film-text|film-voice]…
 cd "$(dirname "$0")/.." || exit 1
 OUT="${TIMMY_UI_OUT:-$(mktemp -d /tmp/timmy-ui.XXXX)}"; mkdir -p "$OUT"
 APP=build/Timmy.app/Contents/MacOS/Timmy
@@ -17,6 +17,12 @@ one() {
             args+=(-debugAsk "$ask" -debugPanelShots "$OUT/$name" -debugSelfTest "$name") ;;
         drag) args+=(-debugShow drag-test) ;;
         shots) args+=(-debugShow bar-shots -debugSnapshot "$OUT/shots"); done_re="shots done" ;;
+        glass|solid) args+=(-debugShow glass -debugSnapshot "$OUT/$name"); done_re="shots done"
+            [ "$name" = solid ] && args+=(-debugReduceTransparency YES) ;;
+        film-text|film-voice) local quiet=; [ "$name" = film-text ] && quiet=--silent      # film one at a time
+            python3 tools/fake_core.py --socket "$sock" --scenario answer --step 0.9 $quiet >"$OUT/$name.core" 2>&1 & fc=$!
+            args+=(-debugRecord "$OUT/$name.mp4" -debugRecordSeconds 11 -voiceDryRun YES); done_re="stage: rec.*ed"
+            [ "$name" = film-text ] && args+=(-debugStageInput YES) || args+=(-debugStageVoice YES) ;;
         *) echo "unknown test $name"; return 1 ;;
     esac
     sleep 0.7
@@ -25,7 +31,7 @@ one() {
     local ended=no; grep -q "$done_re" "$log" 2>/dev/null && ended=yes
     kill $app $fc 2>/dev/null; wait $app $fc 2>/dev/null; rm -f "$sock"
     echo "$name: $(grep -c 'selftest: PASS' "$log") pass, $(grep -c 'selftest: FAIL' "$log") fail, finished=$ended"
-    grep -E "selftest: FAIL|bar stats" "$log" | cut -c 1-300
+    grep -E "selftest: FAIL|bar stats|glass:" "$log" | cut -c 1-300
     return 0
 }
 for t in "${@:-bar}"; do one "$t" & done

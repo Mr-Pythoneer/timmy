@@ -4,22 +4,26 @@ import TimmyLogic
 /// A panel that can become key (for the text field) without activating Timmy,
 /// so typing to Timmy never pulls the user out of their app.
 final class KeyablePanel: NSPanel {
-    override var canBecomeKey: Bool { true }
+    override var canBecomeKey: Bool { !DebugFlags.isolated }
     override var canBecomeMain: Bool { false }
 }
 
-/// Remembers where the user dragged one kind of pop-up (UserDefaults; a hidden test run uses its own keys).
+/// Remembers where the user dragged one kind of pop-up (UserDefaults; a hidden test run uses its own keys,
+/// and an isolated one only its own memory, so copies running side by side can't move each other's bar).
 struct PopupPlacer {
     static let bar = PopupPlacer("bar"), card = PopupPlacer("card")
+    private static var isolatedSpots: [String: PopupSpot] = [:]
     private let key: String
     private init(_ name: String) { key = (DebugFlags.offscreen ? "debugPopupSpot." : "popupSpot.") + name }
 
     var spot: PopupSpot? {
         get {
+            if DebugFlags.isolated { return Self.isolatedSpots[key] }
             guard let v = UserDefaults.standard.array(forKey: key) as? [Double], v.count == 2 else { return nil }
             return PopupSpot(dx: v[0], dy: v[1])
         }
         nonmutating set {
+            if DebugFlags.isolated { Self.isolatedSpots[key] = newValue; return }
             if let s = newValue { UserDefaults.standard.set([Double(s.dx), Double(s.dy)], forKey: key) }
             else { UserDefaults.standard.removeObject(forKey: key) }
         }
@@ -64,7 +68,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     private let fx: PopupSurface
     private let dot = DotView(frame: NSRect(x: 0, y: 0, width: 22, height: 22))
     private let body = AnswerText()
-    private let hint = makeLabel("", size: 11, color: .secondaryLabelColor, wraps: false)
+    private let hint = makeLabel("", size: 11, color: Look.soft, wraps: false)
     private let field = NSTextField()
     private var copyButton: NSButton!
     private var expandButton: NSButton!
@@ -126,7 +130,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
                                  target: self, action: action)
         b.isBordered = false
         b.symbolConfiguration = .init(pointSize: 12, weight: .medium)
-        b.contentTintColor = .secondaryLabelColor
+        b.contentTintColor = Look.soft
         b.toolTip = label
         b.setAccessibilityLabel(label)
         return b
@@ -154,6 +158,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         hint.stringValue = "return sends  ·  esc cancels"
         layout()
         if !DebugFlags.offscreen { panel.alphaValue = 1 }
+        guard !DebugFlags.isolated else { return panel.orderFrontRegardless() }   // a test never takes the user's keyboard
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(field)
     }
@@ -166,6 +171,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         hint.stringValue = heard
         layout()
         show()
+        debugOnStatus?(body.string)
     }
 
     /// The answer so far, exactly as the model has written it.
@@ -176,9 +182,10 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         source = text
         hint.stringValue = ""
         layout()
-        body.scrollToEnd()
+        body.follow()
         show()
         stats.token(CACurrentMediaTime() - t)
+        debugOnWords?(body.string)
     }
 
     /// The finished answer. `announce`: read it to VoiceOver (not when Timmy says it aloud).
@@ -308,7 +315,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         } else {
             let soft = mode == .status || source == "Listening…"
             let need = body.set(source, streaming: mode == .streaming || mode == .listening,
-                                color: soft ? .secondaryLabelColor : .labelColor, width: inner)
+                                color: soft ? Look.soft : .labelColor, width: inner)
             let textH = min(TopBar.maxText, need.height)
             let hintW = hint.isHidden ? 0 : min(inner, ceil(hint.frame.width))
             width = max(floorWidth, min(TopBar.maxWidth, TopBar.left + max(need.width, hintW, 24) + trailing + 2))
@@ -316,7 +323,7 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
             height = max(floorHeight, TopBar.pill, textH + hintH + 22)
             let y = need.height < 24 && hintH == 0 ? (TopBar.pill - need.height) / 2 : 11
             body.frame = NSRect(x: TopBar.left, y: y, width: inner, height: textH)
-            hint.frame = NSRect(x: TopBar.left, y: y + textH + 3, width: hintW, height: 14)
+            hint.frame = NSRect(x: TopBar.left - 2, y: y + textH + 3, width: hintW, height: 14)   // labels inset their text by 2
             if mode == .streaming || mode == .listening { floorWidth = width; floorHeight = height }
         }
         dot.frame = NSRect(x: 12, y: 9, width: 22, height: 22)
@@ -335,7 +342,9 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         fx.cornerRadius = PillShape.cornerRadius(height: size.height)
         let old = fx.content.bounds.width
         panel.setFrame(target(size), display: false)
-        // Buttons ride on the right edge while it moves; everything else keeps its place.
+        // Buttons ride on the right edge while it moves, and the text is cut off before them.
+        let shown = [copyButton!, expandButton!].filter { !$0.isHidden }.count
+        body.frame.size.width = max(0, size.width - TopBar.left - TopBar.right - (shown == 0 ? 0 : CGFloat(shown) * TopBar.button))
         for b in [copyButton!, expandButton!] where !b.isHidden {
             let i: CGFloat = b === copyButton ? 2 : 1
             b.frame.origin.x = size.width - TopBar.right + 4 - i * TopBar.button
@@ -389,6 +398,14 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         return target(NSSize(width: w.target, height: h.target))
     }
     var debugFx: PopupSurface { fx }
+    var debugOnWords: ((String) -> Void)?
+    var debugOnStatus: ((String) -> Void)?
+    func debugType(_ text: String, at i: Int = 0) {
+        guard mode == .input else { return }
+        guard i < text.count else { submit(); return }
+        field.stringValue = String(text.prefix(i + 1))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.07) { [weak self] in self?.debugType(text, at: i + 1) }
+    }
     var debugText: String { mode == .input ? field.stringValue : body.string }
     var debugSpoken: String? { body.spokenText }
     func snapshot(to path: String) { fx.snapshot(to: path) }
@@ -492,16 +509,22 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
 /// What the bar cost to draw (docs/measurements): kept in memory, logged with `-debugBarStats YES`.
 struct BarStats {
     private(set) var tokens = 0, frames = 0
+    private(set) var clumped = 0, lastToken = 0.0      // tokens that came within 3 ms of the one before
     private(set) var tokenWork = 0.0, tokenMax = 0.0, frameWork = 0.0, frameMax = 0.0, gapMax = 0.0
 
-    mutating func token(_ s: Double) { tokens += 1; tokenWork += s; tokenMax = max(tokenMax, s) }
+    mutating func token(_ s: Double) {
+        let now = CACurrentMediaTime()
+        if now - s - lastToken < 0.003 { clumped += 1 }
+        lastToken = now
+        tokens += 1; tokenWork += s; tokenMax = max(tokenMax, s)
+    }
     mutating func frame(gap: Double, work: Double) {
         frames += 1; frameWork += work; frameMax = max(frameMax, work); gapMax = max(gapMax, gap)
     }
 
     var line: String {
-        String(format: "tokens=%d avg=%.2fms max=%.2fms · frames=%d avg=%.2fms max=%.2fms longest gap=%.1fms",
-               tokens, 1000 * tokenWork / Double(max(1, tokens)), 1000 * tokenMax,
+        String(format: "tokens=%d clumped=%d avg=%.2fms max=%.2fms · frames=%d avg=%.2fms max=%.2fms longest gap=%.1fms",
+               tokens, clumped, 1000 * tokenWork / Double(max(1, tokens)), 1000 * tokenMax,
                frames, 1000 * frameWork / Double(max(1, frames)), 1000 * frameMax, 1000 * gapMax)
     }
 }

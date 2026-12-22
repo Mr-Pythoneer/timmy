@@ -273,6 +273,8 @@ class FakeCore:
         ev("final", {"summary": text, "verified": [], "not_verified": [], "steps": 1, "stopped": None})
         c.send({"id": rid, "ok": True, "result": {"text": text, "summary": text, "route": {"route": "tool"}, "spoken": True,
                                                   "final": {"summary": text}}})
+        if self.args.silent:
+            return
         await asyncio.sleep(step)
         ev("speech_start", {"text": " ".join(said), "req": rid})
         for i, s in enumerate(said):
@@ -399,6 +401,7 @@ def main() -> None:
     ap.add_argument("--fps", type=float, default=2.0)
     ap.add_argument("--step", type=float, default=0.6, help="seconds between scripted events")
     ap.add_argument("--auto-handback", type=float, default=0, help="hand back by itself after S seconds (0 = wait)")
+    ap.add_argument("--silent", action="store_true", help="answer scenario: no speech, as for a typed request")
     ap.add_argument("--old", action="store_true", help="answer the Phase 7 methods with unknown_method")
     args = ap.parse_args()
     if len(args.socket.encode()) >= 104:

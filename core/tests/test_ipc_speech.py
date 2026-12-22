@@ -67,13 +67,8 @@ async def test_voice_reply_then_speech_events(make_server, sock_path):
 
 
 async def test_each_sentence_is_announced_when_it_plays(make_server, sock_path):
-    made, heard = [], []
-
-    def make():
-        sp = factory(0.2, made)()
-        sp.on_event = lambda k, d: heard.append(k)
-        return sp
-    srv, _ = await make_server(speaker_factory=make)
+    made = []
+    srv, _ = await make_server(speaker_factory=factory(0.2, made))
     send, recv, w = await _open(sock_path)
     srv._start_speech("One. Two two. Three.", 7, 3)
     t0, at, msgs = asyncio.get_running_loop().time(), [], []
@@ -85,7 +80,21 @@ async def test_each_sentence_is_announced_when_it_plays(make_server, sock_path):
                                               for i, t in enumerate(["One.", "Two two.", "Three."])]
     assert all((m["req"], m["origin"]) == (7, 3) for m in msgs)
     assert at[2] - at[1] > 0.15 and at[3] - at[2] > 0.15          # as each one starts, not all up front
-    assert heard[0] == "speak_start" and made[0].on_event("x", {}) is None and heard[-1] == "x"     # its own listener stays
+    assert made[0].on_event is None
+    w.close()
+
+
+async def test_an_answer_that_cuts_in_keeps_its_own_sentences(make_server, sock_path):
+    """The real factory hands out one speaker, so the old speech's clean-up must not unhook the new one."""
+    one = factory(0.15)()
+    srv, _ = await make_server(speaker_factory=lambda: one)
+    send, recv, w = await _open(sock_path)
+    srv._start_speech("Old one. Old two. Old three.", 1, 3)
+    await _collect_until(recv, lambda m: m.get("event") == "speech_sentence")
+    srv._start_speech("New one. New two.", 2, 3)
+    msgs = await _collect_until(recv, lambda m: m.get("event") == "speech_end" and m["data"]["req"] == 2)
+    new = [m["data"]["text"] for m in msgs if m.get("event") == "speech_sentence" and m["data"]["req"] == 2]
+    assert new == ["New one.", "New two."]
     w.close()
 
 

@@ -23,6 +23,7 @@ final class AppController: NSObject {
     private var heard = ""
     /// The request whose answer the bar shows (its speech follows the reply).
     private var shownReq: Int?
+    private var stage: Stage?
     private var deadlineTimer: Timer?
     private var idleDisconnect: DispatchWorkItem?
     private lazy var onboarding = OnboardingWindow(settings: settings, hotkeys: { [weak self] in self?.hotkeys.config ?? .defaults })
@@ -113,6 +114,17 @@ final class AppController: NSObject {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.debugShow(show) }
         } else if !settings.onboardingDone {
             onboarding.show()
+        }
+        if DebugFlags.staged, let path = UserDefaults.standard.string(forKey: "debugRecord") {
+            let st = Stage()
+            stage = st
+            Task { @MainActor in await st.record(to: Paths.expand(path), seconds: max(3, UserDefaults.standard.double(forKey: "debugRecordSeconds"))) }
+        }
+        if UserDefaults.standard.bool(forKey: "debugStageInput") {      // type a request into the bar, as double-tap ⌘ would
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.bar.showInput(); self.bar.debugType("what is on today") }
+        }
+        if UserDefaults.standard.bool(forKey: "debugStageVoice") {      // the dry-run voice: partial words, then send
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.startListening() }
         }
         if let ask = UserDefaults.standard.string(forKey: "debugAsk"), !ask.isEmpty {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
@@ -663,6 +675,7 @@ final class AppController: NSObject {
             card.present(avoiding: nil)
         case "drag-test": dragSelfTest()
         case "bar-shots": barShots()
+        case "glass": glassShots()
         default:
             alog("debug: unknown -debugShow '\(what)'")
         }
@@ -683,6 +696,12 @@ final class AppController: NSObject {
         bar.showStatus("Working…")
         let home = bar.frame ?? .zero, fx = bar.debugFx
         check("the bar starts top center", abs(home.midX - screen.frame.midX) < 1)
+        for s in NSScreen.screens {
+            let f = PopupPlacer.bar.frame(size: NSSize(width: TopBar.maxWidth, height: 300), on: s)
+            let notch = s.safeAreaInsets.top, menu = s.frame.maxY - s.visibleFrame.maxY
+            check("display \(Int(s.frame.width))x\(Int(s.frame.height)), notch \(Int(notch)), menu bar \(Int(menu)): clear of both, on that display",
+                  s.frame.contains(f) && f.maxY <= s.frame.maxY - max(notch, menu) - 8 && abs(f.midX - s.frame.midX) < 1)
+        }
         bar.debugSettle()
         let mid = fx.convert(NSPoint(x: 60, y: fx.bounds.midY), to: fx.superview)
         check("the text is part of the draggable background", fx.hitTest(mid) === fx)
@@ -758,29 +777,53 @@ final class AppController: NSObject {
         run(0)
     }
 
+    private func glassShots() {
+        guard DebugFlags.offscreen, let dir = UserDefaults.standard.string(forKey: "debugSnapshot").map(Paths.expand) else { return }
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        Task { @MainActor in
+            let t = GlassTest(dir: dir)
+            bar.showStatus("Checking your calendar…", heard: "“what's on today”")
+            bar.debugSettle()
+            await t.shoot(bar.debugFx, name: "status")
+            bar.showAnswer("You have **two** events today:\n- Standup at 9:30 with the `core` team\n- Gym at 7 in the evening, "
+                           + "see [the plan](https://example.com/plan)", seconds: 600)
+            bar.debugSettle()
+            await t.shoot(bar.debugFx, name: "answer")
+            debugShow("confirm3")
+            if let c = confirmCards["debug"] { c.panel.layoutIfNeeded(); await t.shoot(c.fx, name: "confirm") }
+            t.close()
+            alog("selftest: shots done")
+        }
+    }
+
     /// `-debugAsk … -debugSelfTest bar` against tools/fake_core.py --scenario answer: the whole path from core
     /// events to the bar, sampled every 10 ms.
     private func barSelfTest() {
         func check(_ what: String, _ ok: Bool) { alog("selftest: \(ok ? "PASS" : "FAIL") \(what)") }
-        guard DebugFlags.offscreen, let screen = activeScreen() else { return }
+        guard DebugFlags.offscreen else { return }
         PopupPlacer.bar.spot = nil
         let t0 = uptime()
         var modes: [TopBar.Mode] = [], texts: [String] = [], widths: [CGFloat] = [], heights: [CGFloat] = [], spoken: [String] = []
         var statuses: [String] = [], animated = false, offCenter = false, underMenu = true, shrank = false, reset = false
         var markers = false, heldWhileSpeaking = true, wasSpeaking = false
+        bar.debugOnWords = { text in      // every update, not samples: macOS throttles timers while a game runs
+            if let last = texts.last, text.count < last.count { reset = true; texts = [] }
+            texts.append(text)
+            if text.contains("**") { markers = true }
+        }
+        bar.debugOnStatus = { if statuses.last != $0 { statuses.append($0) } }
         let timer = Timer(timeInterval: 0.01, repeats: true) { timer in
-            let m = self.bar.mode, text = self.bar.debugText
+            let m = self.bar.mode
             if modes.last != m { modes.append(m); widths = []; heights = [] }
             if let f = self.bar.debugFx.window?.frame, m != .hidden {
+                // The display the bar is on: the mouse may have moved to another one since the test began.
+                guard let screen = NSScreen.screens.first(where: { $0.frame.contains(NSPoint(x: f.midX, y: f.midY)) }) else { offCenter = true; return }
                 if abs(f.midX - screen.frame.midX) > 1 { offCenter = true }
                 if f.maxY > transientTop(on: screen) { underMenu = false }
                 if m == .streaming, let w = widths.last, let h = heights.last, f.width < w - 4 || f.height < h - 4 { shrank = true }
                 widths.append(f.width); heights.append(f.height)
             }
             if self.bar.isAnimating { animated = true }
-            if m == .status, statuses.last != text { statuses.append(text) }
-            if m == .status && !texts.isEmpty { reset = true; texts = [] }
-            if m == .streaming, texts.last != text { texts.append(text); if text.contains("**") { markers = true } }
             if let s = self.bar.debugSpoken, spoken.last != s { spoken.append(s) }
             if self.sm.speaking { wasSpeaking = true; if self.bar.willDismiss { heldWhileSpeaking = false } }
             guard (wasSpeaking && !self.sm.speaking && m == .answer) || uptime() - t0 > 20 else { return }
@@ -788,7 +831,7 @@ final class AppController: NSObject {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                 check("status, words arriving, answer: \(modes)", Array(modes.suffix(3)) == [.status, .streaming, .answer])
                 check("plain-word statuses: \(statuses)", statuses.contains("Checking your calendar…"))
-                check("the words arrive in many steps (\(texts.count))", texts.count >= 12)
+                check("the words arrive in many steps (\(texts.count))", texts.count >= 25)
                 check("each step extends the last one", zip(texts, texts.dropFirst()).allSatisfy { $1.hasPrefix($0) })
                 check("no Markdown marks flash by", !markers)
                 check("a taken-back answer is cleared", reset)

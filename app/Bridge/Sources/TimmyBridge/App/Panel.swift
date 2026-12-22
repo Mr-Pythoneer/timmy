@@ -11,8 +11,16 @@ enum DebugFlags {
     /// (`-debugLog`), and no hotkeys, bridge socket, login item or menu-bar dot.
     static let isolated = offscreen && AppPaths.coreSocketOverridden && UserDefaults.standard.bool(forKey: "debugIsolated")
 
+    /// `-debugRecord FILE.mp4`: pop-ups draw for real, but behind the wallpaper, and are recorded there (Stage).
+    static let staged = isolated && UserDefaults.standard.string(forKey: "debugRecord") != nil
+
     static func conceal(_ w: NSWindow) {
         guard offscreen else { return }
+        if staged && w is KeyablePanel {
+            w.level = Stage.level(1)
+            w.ignoresMouseEvents = true
+            return
+        }
         w.alphaValue = 0
         w.ignoresMouseEvents = true
         w.hasShadow = false

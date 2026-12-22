@@ -704,8 +704,9 @@ class IpcServer:
         say = spoken_text(text)
         if not say:
             return
+        last = self._speech.task if self._speech is not None else None
         self._halt_speech_now()
-        task = asyncio.create_task(self._speak(say, req, origin), name="ipc-speech")
+        task = asyncio.create_task(self._speak(say, req, origin, last), name="ipc-speech")
         self._speech = _Speech(req, origin, task)
         task.add_done_callback(lambda t, s=self._speech: self._speech_done(s))
 
@@ -714,23 +715,22 @@ class IpcServer:
             self._speech = None
             self.last_activity = time.monotonic()
 
-    async def _speak(self, say: str, req: Any, origin: int | None) -> None:
+    async def _speak(self, say: str, req: Any, origin: int | None, last: asyncio.Task | None = None) -> None:
         sp = self._speech
         end: dict[str, Any] = {"req": req, "stopped": False, "stop_latency_s": None, "first_audio_s": None}
         started = False
-        speaker = heard = None
+        speaker = None
 
         def progress(kind: str, data: dict) -> None:
-            if heard:
-                heard(kind, data)
             if kind == "sentence":
                 self._broadcast(self._event_msg("speech_sentence", {**data, "req": req}, req, origin))
 
         try:
             speaker = await asyncio.to_thread(self.speaker_factory)   # the first call loads the voice (~1.7 s)
+            if last is not None:      # one shared speaker: starting before the old answer has stopped would un-stop it
+                await asyncio.wait({last}, timeout=2)
             if sp is not None:
                 sp.speaker = speaker
-            heard = getattr(speaker, "on_event", None)
             speaker.on_event = progress
             self._broadcast(self._event_msg("speech_start", {"text": say, "req": req}, req, origin))
             started = True
@@ -744,8 +744,8 @@ class IpcServer:
             log.warning("speech failed: %r", e)
             end["error"] = f"{type(e).__name__}: {e}"
         finally:
-            if speaker is not None:
-                speaker.on_event = heard
+            if getattr(speaker, "on_event", None) is progress:   # the next answer may already have taken over
+                speaker.on_event = None
             if started or "error" in end:
                 self._broadcast(self._event_msg("speech_end", jsonable(end), req, origin))
 

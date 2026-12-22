@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Log.shared.open(path: path)
             appLogger.open(path: path)
             alog("isolated test copy pid=\(getpid())")
+            _ = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "timing tests")   // no App Nap while transparent
             installSignalHandlers()
             let c = AppController()
             controller = c

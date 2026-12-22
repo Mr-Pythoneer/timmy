@@ -20,6 +20,7 @@ class Card: NSObject {
         stack.edgeInsets = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
         stack.translatesAutoresizingMaskIntoConstraints = false
         fx.cornerRadius = 24
+        fx.content.scrimStrength = 0.58
         fx.content.addSubview(stack)
         fx.humanDragOnly = true
         fx.onDropped = { [weak self] in if let self { PopupPlacer.card.dropped(self.panel) } }
@@ -92,7 +93,7 @@ final class ConfirmCard: Card {
     /// (allow, remember). `remember` is only ever true with allow and a ticked "Always allow" box.
     var onAnswer: ((Bool, Bool) -> Void)?
     private var rememberBox: NSButton?
-    private let countdown = makeLabel("", size: 11, weight: .medium, color: .secondaryLabelColor, wraps: false)
+    private let countdown = makeLabel("", size: 11, weight: .medium, color: Look.soft, wraps: false)
     private var deadline: Date
     private var timer: Timer?
     private var allowButton: NSButton!
@@ -109,7 +110,7 @@ final class ConfirmCard: Card {
         let alwaysAsk = (data["always_ask"] as? Bool) ?? false
         var head = "Timmy needs your OK"
         if let tier { head += " · Tier \(tier)" }
-        addRow(makeLabel(head.uppercased(), size: 11, weight: .semibold, color: .secondaryLabelColor, wraps: false))
+        addRow(makeLabel(head.uppercased(), size: 11, weight: .semibold, color: Look.soft, wraps: false))
         addPlain(data["plain"] as? String ?? "Allow this step?")
 
         if let tool = data["tool"] as? String {
@@ -117,21 +118,21 @@ final class ConfirmCard: Card {
             if let args = data["args"] as? JSONDict, !args.isEmpty {
                 detail += "  " + args.keys.sorted().map { "\($0)=\(EventText.clip("\(args[$0] ?? "")", 60))" }.joined(separator: "  ")
             }
-            let l = makeLabel(EventText.clip(detail, 300), size: 11, color: .secondaryLabelColor)
+            let l = makeLabel(EventText.clip(detail, 300), size: 11, color: Look.soft)
             l.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
             addRow(l)
         }
         if let reason = data["reason"] as? String, !reason.isEmpty {
-            addRow(makeLabel("Why: " + EventText.clip(reason, 240), size: 12, color: .secondaryLabelColor))
+            addRow(makeLabel("Why: " + EventText.clip(reason, 240), size: 12, color: Look.soft))
         }
         if let source = data["source"] as? String, !source.isEmpty {
             addRow(makeLabel("⚠︎ This step follows content from \(EventText.clip(source, 120)), which Timmy doesn't trust. "
-                             + "Only allow it if you asked for exactly this.", size: 12, weight: .medium, color: .systemOrange))
+                             + "Only allow it if you asked for exactly this.", size: 12, weight: .medium, color: Look.warning))
         }
         if requireClick {
-            addRow(makeLabel("Tier 3: this needs a click. Voice and keyboard can't approve it.", size: 12, color: .secondaryLabelColor))
+            addRow(makeLabel("Tier 3: this needs a click. Voice and keyboard can't approve it.", size: 12, color: Look.soft))
         } else if alwaysAsk {
-            addRow(makeLabel("Timmy always asks before this kind of step.", size: 12, color: .secondaryLabelColor))
+            addRow(makeLabel("Timmy always asks before this kind of step.", size: 12, color: Look.soft))
         }
         denyButton = button("Deny", action: #selector(deny))
         allowButton = button("Allow", primary: true, humanOnly: true, action: #selector(allow))
@@ -148,7 +149,7 @@ final class ConfirmCard: Card {
             rememberBox = box
             addRow(box)
             let what = (data["reason"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (data["rule"] as? String ?? "this kind of step")
-            addRow(makeLabel("Timmy won't ask again for: " + EventText.clip(what, 200), size: 11, color: .secondaryLabelColor))
+            addRow(makeLabel("Timmy won't ask again for: " + EventText.clip(what, 200), size: 11, color: Look.soft))
         }
         tick()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
@@ -234,14 +235,14 @@ final class TakeoverCard: Card {
     init(data: JSONDict) {
         takeoverID = data["takeover_id"] as? String
         super.init()
-        addRow(makeLabel("TIMMY NEEDS YOU IN THE BROWSER", size: 11, weight: .semibold, color: .secondaryLabelColor, wraps: false))
+        addRow(makeLabel("TIMMY NEEDS YOU IN THE BROWSER", size: 11, weight: .semibold, color: Look.soft, wraps: false))
         addRow(makeLabel(data["reason"] as? String ?? "This page needs you.", size: 15, weight: .semibold))
         if let url = data["url"] as? String, !url.isEmpty {
-            let l = makeLabel(EventText.clip(url, 120), size: 11, color: .secondaryLabelColor)
+            let l = makeLabel(EventText.clip(url, 120), size: 11, color: Look.soft)
             l.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
             addRow(l)
         }
-        addRow(makeLabel("Do it in the browser window, then tell Timmy you're done.", size: 12, color: .secondaryLabelColor))
+        addRow(makeLabel("Do it in the browser window, then tell Timmy you're done.", size: 12, color: Look.soft))
         giveUpButton = button("Give up", action: #selector(giveUp))
         doneButton = button("I'm done", primary: true, humanOnly: true, action: #selector(done))
         addRow(buttonRow([giveUpButton, doneButton]))

@@ -7,6 +7,7 @@ final class AnswerText: NSScrollView {
     private let tv = NSTextView()
     private var follower: SpeechFollower?
     private var spoken: NSRange?
+    private var plain: NSAttributedString?      // the text without the mark
     static let size: CGFloat = 15
 
     init() {
@@ -24,7 +25,7 @@ final class AnswerText: NSScrollView {
         tv.textContainer?.lineFragmentPadding = 0
         tv.textContainer?.widthTracksTextView = false
         tv.isVerticallyResizable = false
-        tv.linkTextAttributes = [.foregroundColor: NSColor.linkColor, .underlineStyle: NSUnderlineStyle.single.rawValue]
+        tv.linkTextAttributes = [.foregroundColor: Look.link, .underlineStyle: NSUnderlineStyle.single.rawValue]
         documentView = tv
     }
 
@@ -56,20 +57,24 @@ final class AnswerText: NSScrollView {
         clearSpoken()
         let range = NSRange(r)
         guard NSMaxRange(range) <= (tv.string as NSString).length else { return nil }
-        tv.layoutManager?.addTemporaryAttribute(.backgroundColor, value: NSColor.controlAccentColor.withAlphaComponent(0.22),
-                                                forCharacterRange: range)
+        plain = tv.attributedString().copy() as? NSAttributedString
+        tv.textStorage?.addAttribute(.backgroundColor, value: NSColor.controlAccentColor.withAlphaComponent(0.28), range: range)
         spoken = range
         tv.scrollRangeToVisible(range)
         return range
     }
 
     func clearSpoken() {
-        if let r = spoken { tv.layoutManager?.removeTemporaryAttribute(.backgroundColor, forCharacterRange: r) }
+        if spoken != nil, let plain { tv.textStorage?.setAttributedString(plain) }
         spoken = nil
     }
 
-    func scrollToEnd() { tv.scrollRangeToVisible(NSRange(location: (tv.string as NSString).length, length: 0)) }
-    func scrollToStart() { tv.scroll(.zero) }
+    /// Keep the newest line in view once the text is taller than the bar.
+    func follow() {
+        let over = tv.frame.height - contentView.bounds.height
+        contentView.scroll(to: NSPoint(x: 0, y: max(0, over)))
+        reflectScrolledClipView(contentView)
+    }
 
     /// The link under a point given in `view` coordinates.
     func link(at p: NSPoint, in view: NSView) -> URL? {

@@ -596,3 +596,19 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - The router no longer treats "…my calendar today?" as live web data, which had also loaded the browser tools.
 - Measured: reading 1, 7 and 30 days took 0.03-0.05 s once allowed. Four spoken-style questions took 6-27 s end to end.
 - Adding events still uses AppleScript (not re-tested here, to leave the real calendar alone).
+
+## D-44 The result bar *(Phase 8)*
+- **Glass:** AppKit's `NSGlassEffectView` (macOS 26 SDK header), for the bar and the cards alike. The app already requires macOS 26, so there is no older-system fallback. With Reduce Transparency the surface is opaque.
+- **Legibility:** the glass's `tintColor` changes hue, not strength (62% and 84% looked the same), so a translucent layer sits between glass and text: 42% in the bar, 58% in cards. The system's secondary, orange and link colors were too weak on glass (down to 1.7:1) and are replaced. Weakest measured now: 4.8:1 over white, black, stripes and a photo, in light and dark.
+- **Growth:** the window itself follows two springs (width, height), pinned to its top center or the user's spot. It never shrinks while words arrive. Reduce Motion: no springs, cross-fades.
+- **Markdown:** bold, italic, lists, inline code, links; half-arrived marks are held back. Links are http(s) only, and a link whose text hides its address shows the host, because answers can quote web pages.
+- **Confirmations** keep their own click-only cards in the same glass and place; the working pill steps aside for them. They are not merged into the bar's window, so the click rules (D-41, HumanOnlyButton) stay in one small class.
+- **Dismissal:** proportional to length, times a setting (Short, Normal, Long, Until I close it). While Timmy speaks, it waits.
+
+## D-45 Answers stream on the tool route too *(Phase 8, docs/phase8-contracts.md)*
+- `answer_token` carries `final_answer.summary` as the model writes it; `answer_reset` takes it back when it wasn't the answer. The reply stays the authority. No artificial delay: an answer that can't stream appears at once.
+- Plain-text answers stream too: they were 12 of 26 finished runs, and text before a tool call was rare.
+- `speech_sentence` marks the sentence being spoken. A new answer waits for the old speech to stop first; before, it could un-stop it and both would talk.
+
+## D-46 UI tests run beside the user's Timmy *(Phase 8)*
+- `tools/ui_test.sh` starts isolated copies: own socket and log, no hotkeys, bridge, login item or dot, never the keyboard focus. Glass is captured and filmed in windows behind the wallpaper, so nothing appears on screen.

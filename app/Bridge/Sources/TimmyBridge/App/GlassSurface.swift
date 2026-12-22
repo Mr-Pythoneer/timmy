@@ -11,16 +11,34 @@ enum Look {
     }
     static var increaseContrast: Bool { NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast }
 
-    /// Laid into the glass so text stays readable over any wallpaper; the glass still refracts around it.
-    static let glassTint = NSColor(name: nil) { a in
-        let dark = a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        return dark ? NSColor(white: 0.10, alpha: 0.62) : NSColor(white: 0.98, alpha: 0.62)
+    /// Between the glass and the text, so it stays readable over any wallpaper. (`tintColor` can't do this: the glass
+    /// takes its hue but looks the same at 62% and 84%.)
+    static let scrim = dynamic(dark: NSColor(white: 0.06, alpha: 1), light: NSColor(white: 1, alpha: 1))
+
+    // Colors for text on glass. The system's secondary, orange and link colors measured as low as 1.7:1 there
+    // (GlassTest); these keep 4.5:1 or better over white, black, stripes and a photo.
+    static let soft = dynamic(dark: NSColor(white: 1, alpha: 0.86), light: NSColor(white: 0, alpha: 0.78))
+    static let warning = dynamic(dark: NSColor(srgbRed: 1, green: 0.76, blue: 0.42, alpha: 1), light: NSColor(srgbRed: 0.55, green: 0.22, blue: 0, alpha: 1))
+    static let link = dynamic(dark: NSColor(srgbRed: 0.62, green: 0.82, blue: 1, alpha: 1), light: NSColor(srgbRed: 0, green: 0.27, blue: 0.68, alpha: 1))
+
+    private static func dynamic(dark: NSColor, light: NSColor) -> NSColor {
+        NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light }
     }
 }
 
 /// Top-left origin, clipped: contents keep their place while the pill grows around them.
 final class PopupContent: NSView {
+    /// Radius of the scrim behind the text; nil on an opaque surface.
+    var scrimRadius: CGFloat? { didSet { if scrimRadius != oldValue { needsDisplay = true } } }
+    /// Thin under the bar's 15 pt text; cards have small print and colored warnings.
+    var scrimStrength: CGFloat = 0.42
     override var isFlipped: Bool { true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let r = scrimRadius else { return }
+        Look.scrim.withAlphaComponent(scrimStrength).setFill()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: r - 1, yRadius: r - 1).fill()
+    }
 }
 
 /// The opaque surface for Reduce Transparency.
@@ -58,6 +76,7 @@ final class PopupSurface: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         content.clipsToBounds = true
+        content.layerContentsRedrawPolicy = .duringViewResize      // the scrim is redrawn, never stretched
         rebuild()
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(displayOptionsChanged),
@@ -82,7 +101,6 @@ final class PopupSurface: NSView {
         if isGlass {
             let g = NSGlassEffectView(frame: bounds)
             g.style = .regular
-            g.tintColor = Look.glassTint
             g.contentView = content
             v = g
         } else {
@@ -98,6 +116,7 @@ final class PopupSurface: NSView {
     private func applyRadius() {
         (backing as? NSGlassEffectView)?.cornerRadius = cornerRadius
         (backing as? SolidSurface)?.radius = cornerRadius
+        content.scrimRadius = isGlass ? cornerRadius : nil
         window?.invalidateShadow()
     }
 

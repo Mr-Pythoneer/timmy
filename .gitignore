@@ -8,3 +8,5 @@ app/Bridge/build/
 .claude/
 .local-samples/
 .build/
+# recordings of real runs: they can hold file names, clipboard text and the Mac's name. The .md summaries are kept.
+docs/measurements/*os-eval*.json

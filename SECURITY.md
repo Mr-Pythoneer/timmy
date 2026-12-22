@@ -220,6 +220,6 @@ None of these three was tested for this page.
 
 ## Reporting a problem
 
-This project has no public address yet, so tell the person who gave you this copy. Say what you asked Timmy, what it did and what you expected. The lines around that time in `~/.timmy/audit/` help a lot, but read them first: they contain your requests.
+For a security hole, use [Report a vulnerability](https://github.com/Mr-Pythoneer/timmy/security/advisories/new), which is private. For anything else, open an [issue](https://github.com/Mr-Pythoneer/timmy/issues), which everyone can read. Say what you asked Timmy, what it did and what you expected. The lines around that time in `~/.timmy/audit/` help a lot, but read them first: they contain your requests.
 
 If Timmy is doing something wrong right now: press Ctrl+Option+Esc, then right-click the dot and choose Quit.

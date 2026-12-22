@@ -36,7 +36,9 @@ Optional: `brew install whisper.cpp`. Only the command-line voice tools use it, 
 
 Put the repo at `~/timmy`. The app looks for the core in `~/timmy/core`. If you keep it somewhere else, change it later in Timmy's Settings, under **Core folder › Choose…**.
 
-This copy of the repo has no download address set (no git remote), so there is no `git clone` line here. Use the copy you were given.
+```sh
+git clone https://github.com/Mr-Pythoneer/timmy.git ~/timmy
+```
 
 ## 4. The core
 

@@ -15,6 +15,8 @@ Timmy has two parts:
 
 *Sixteen frames of one voice request. The core was scripted for this recording, so the answer (calendar events for a battery question) is sample text. The bar and the glass are the real app.*
 
+> **Early and experimental.** Timmy can run commands, move files and click things on your Mac. It asks before risky steps, but a small model makes mistakes. Read [SECURITY.md](SECURITY.md) before you give it permissions.
+
 ## Set it up
 
 Follow [SETUP.md](SETUP.md). You need an Apple Silicon Mac with macOS 26, Xcode, and several GB of disk for the models.
@@ -170,3 +172,7 @@ Known gaps, from [PHASE8-REPORT](docs/measurements/2026-12-21-PHASE8-REPORT.md):
 - [DECISIONS.md](DECISIONS.md): why things are the way they are
 - [docs/ipc.md](docs/ipc.md): how the app and the core talk
 - [PROVENANCE.md](PROVENANCE.md) and [LICENSES.md](LICENSES.md): what came from where
+
+## License
+
+Timmy's own code is [MIT](LICENSE). The models and libraries it downloads have their own licenses, and some have limits: see [LICENSES.md](LICENSES.md).

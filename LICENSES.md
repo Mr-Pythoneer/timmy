@@ -23,7 +23,7 @@ Using Timmy yourself is fine under all of these licenses. Sharing it needs more 
 
 1. **The voice brings GPL code.** `phonemizer` says GPL-3.0-or-later, and `espeakng-loader` contains the espeak-ng library, which is GPL-3.0. If you give someone a Timmy with these inside, the GPL's rules apply: for one, they must be able to get the source code.
 2. **The Liquid AI models have a money limit.** Companies with $10 million or more in yearly revenue may not use them commercially. Keep their notice file with them.
-3. **This repo has no license file of its own.** Until there is one, other people have no clear right to copy Timmy's own code.
+3. **Timmy's own code is MIT** (see [LICENSE](LICENSE)). That covers the code in this repo, not the models and libraries below. None of those are in the repo; the setup steps download them, and each keeps its own license.
 
 This is a summary, not legal advice.
 

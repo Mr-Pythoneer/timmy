@@ -296,10 +296,14 @@ class _Printer:
 
     def event(self, msg: dict, mine: bool) -> None:
         kind, d = msg.get("event"), msg.get("data") or {}
-        if kind == "chat_token":
+        if kind in ("chat_token", "answer_token"):
             self.err.write(str(d.get("text", d.get("token", ""))))
             self.err.flush()
             self.mid_line = True
+            return
+        if kind == "answer_reset":
+            if self.mid_line:                        # nothing on screen: nothing to take back
+                self.line(f"  [not the answer] {d.get('why', '')}")
             return
         if kind == "confirm" and "confirm_id" in d:
             if not mine:

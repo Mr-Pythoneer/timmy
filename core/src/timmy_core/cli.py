@@ -128,7 +128,7 @@ def print_event(ev) -> None:
         out = f"[budget] {d.get('which')}: {d.get('detail')}"
     elif k == "error":
         out = f"[error] {d.get('where', '')}: {_short(d.get('error', ''), 160)}"
-    elif k == "final":
+    elif k in ("final", "answer_token", "answer_reset"):
         return  # printed to stdout by cmd_run
     else:
         out = f"[{k}] {_short(d, 160)}"

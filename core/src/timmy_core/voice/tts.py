@@ -205,7 +205,8 @@ class Speaker:
     """Speaks sentences in order. Synthesis of sentence n+1 overlaps playback of sentence n.
 
     speak(text) / feed(delta)+end(): queue text. stop(): barge-in, silences within one audio block and drops
-    the queue. on_event(kind, data): speak_start, sentence, speak_end, barge_in."""
+    the queue. on_event(kind, data): speak_start, sentence (it plays now), speak_end,
+    barge_in."""
 
     def __init__(self, engine: Engine, sink: Sink | None = None, *, gap_s: float = 0.12,
                  on_event: Callable[[str, dict], None] | None = None):
@@ -270,7 +271,8 @@ class Speaker:
                     break
                 if rep.first_audio_s is None:
                     rep.first_audio_s = time.monotonic() - t0
-                self._emit("sentence", text=text)
+                self._emit("sentence", text=text, index=rep.sentences,
+                           audio_s=round(len(audio) / self.engine.sample_rate, 3))
                 rep.sentences += 1
                 rep.audio_s += len(audio) / self.engine.sample_rate
                 play = loop.run_in_executor(None, self.sink.play, audio, self.engine.sample_rate, self._stop)

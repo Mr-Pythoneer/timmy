@@ -39,6 +39,10 @@ Phase 4 (docs/phase4-contracts.md §4, skills and MCP drawers):
   to a tool of a built-in skill that isn't open yet (``calc``) opens it first.
 - ``ctx.extras["skills"]`` holds the manager; its MCP servers stop when the run ends.
 
+Phase 8 (docs/phase8-contracts.md §1): with a backend that streams, the answer goes out as
+``answer_token`` events while it is written (agent/stream.py). ``answer_reset`` takes it back whenever
+the text shown isn't the answer the run ends with. Neither is audited.
+
 The safety and tools modules are written in parallel. Their names are imported
 from the contract; if they can't be imported, small stand-ins with the same shape
 are used so the loop stays testable. The CLI refuses to run without the real ones
@@ -52,6 +56,7 @@ import json
 import re
 import time
 import uuid
+from contextlib import aclosing
 from dataclasses import dataclass, field
 from enum import IntEnum, StrEnum
 from pathlib import Path
@@ -61,6 +66,7 @@ from typing import Any, Callable
 from .prompt import (ACT_PROMPT, CHARS_PER_TOKEN, FINAL_ANSWER_SCHEMA, LOOP_NOTE, NUDGE_NOTE, PLAN_PROMPT,
                      REPLAN_NOTE, SYSTEM_PROMPT_LIMIT, build_system_prompt, estimate_tokens, is_multi_step,
                      pick_categories, system_tokens)
+from .stream import TurnStream
 
 # ---------- contract imports (with stand-ins) ----------
 try:
@@ -481,7 +487,31 @@ class Agent:
             big["content"] = truncate(big["content"], len(big["content"]) // 2)
 
     # ---------- model calls ----------
-    async def _chat(self, thinking: bool, **extra: Any) -> dict:
+    def _answer_token(self, text: str) -> None:
+        self._shown += text
+        self._emit("answer_token", text=text)
+
+    def _answer_reset(self, why: str) -> None:
+        if self._shown:
+            self._shown = ""
+            self._emit("answer_reset", why=why)
+
+    async def _stream(self, body: dict) -> dict:
+        """One turn, streamed: the same message `backend.chat` would have returned."""
+        from ..models.llamacpp import StreamBroken
+        turn = TurnStream(self._answer_token, self._answer_reset)
+        opts = {"stream_options": {"include_usage": True}}    # keeps the token metering
+        try:
+            async with aclosing(self.backend.chat_stream(self.model, {**body, **opts})) as chunks:
+                async for chunk in chunks:
+                    turn.feed(chunk)
+            return turn.message()
+        except StreamBroken:         # e.g. the server couldn't parse its own tool call: chat() tries those twice too
+            self._answer_reset("the model's reply broke off")
+            return _message(await self.backend.chat(self.model, body))
+
+    async def _chat(self, thinking: bool, answer: bool = False, **extra: Any) -> dict:
+        """`answer`: this turn may write the user's answer, so stream it if the backend can."""
         from ..cli import chat_body  # lazy: cli imports this module
         full = chat_body(self.cfg, self.model, self.messages, thinking, **extra)
         remaining = self._remaining()
@@ -489,6 +519,8 @@ class Agent:
             raise _Stop("time_budget", f"ran past {self.time_budget_s:.0f} s")
         try:
             async with self.manager.use(self.model):
+                if answer and self.on_event and getattr(self.backend, "streams", hasattr(self.backend, "chat_stream")):
+                    return await asyncio.wait_for(self._stream(full), timeout=remaining)
                 r = await asyncio.wait_for(self.backend.chat(self.model, full), timeout=remaining)
         except asyncio.TimeoutError:
             raise _Stop("time_budget", f"model call ran past {self.time_budget_s:.0f} s") from None
@@ -498,7 +530,7 @@ class Agent:
             self._audit("error", summary=f"model call failed: {e!r}"[:500])
             self._emit("error", where="model", error=repr(e))
             raise _Stop("error", f"model call failed: {e}") from None
-        return (r.get("choices") or [{}])[0].get("message") or {}
+        return _message(r)
 
     async def _plan(self) -> str | None:
         self.messages[1]["content"] = self._request_text + "\n\n" + PLAN_PROMPT
@@ -531,6 +563,7 @@ class Agent:
         self._request_text = request
         self._think_next = False
         self._had_error = False
+        self._shown = ""             # the answer text streamed since the last reset
         self.plan: str | None = None
 
     async def run(self, request: str) -> FinalAnswer:
@@ -540,6 +573,9 @@ class Agent:
             return await self._run(request)
         except _Stop as s:
             return self._stopped(s.why, s.detail)
+        except asyncio.CancelledError:
+            self._answer_reset("stopped")
+            raise
         except Exception as e:  # last resort: never leave without a final record
             self._emit("error", where="loop", error=repr(e))
             try:
@@ -589,7 +625,8 @@ class Agent:
             think = self.thinking or (self._think_next and self.think_on_error)
             self._had_error = self._think_next = False
             self._fit()
-            msg = await self._chat(think, tools=self._schemas(), max_tokens=4096 if think else self.max_tokens)
+            msg = await self._chat(think, answer=True, tools=self._schemas(),
+                                   max_tokens=4096 if think else self.max_tokens)
             reasoning = (msg.get("reasoning_content") or "").strip()
             content = _THINK.sub("", msg.get("content") or "").strip()
             if reasoning:
@@ -598,6 +635,7 @@ class Agent:
 
             if not calls:
                 if "<tool_call>" in content or "<function=" in content:   # a call the server couldn't parse
+                    self._answer_reset("the tool call could not be read")
                     self.messages.append({"role": "assistant", "content": content})
                     self._malformed(None, "tool call text could not be parsed")
                     self.messages.append({"role": "user", "content":
@@ -657,6 +695,7 @@ class Agent:
             if final_id is not None:
                 if len(norm) == 1 or others_ok:
                     return self._final(final_args)
+                self._answer_reset("some calls in the same turn failed")
                 self.messages.append({"role": "tool", "tool_call_id": final_id, "content":
                                       "Not finished: some calls in this turn failed. Look at their results first, "
                                       "then call final_answer on its own."})
@@ -1003,6 +1042,8 @@ class Agent:
         return self._finish(fa)
 
     def _finish(self, fa: FinalAnswer) -> FinalAnswer:
+        if self._shown.strip() != fa.summary.strip():
+            self._answer_reset(fa.stopped or "the final answer reads differently")
         try:
             self._audit("final", summary=fa.summary, verified=fa.verified, not_verified=fa.not_verified,
                         needs_user=fa.needs_user, steps=fa.steps, stopped=fa.stopped)
@@ -1011,6 +1052,10 @@ class Agent:
         self._emit("final", summary=fa.summary, verified=fa.verified, not_verified=fa.not_verified,
                    needs_user=fa.needs_user, steps=fa.steps, stopped=fa.stopped)
         return fa
+
+
+def _message(r: dict) -> dict:
+    return (r.get("choices") or [{}])[0].get("message") or {}
 
 
 async def maybe_await(x: Any) -> Any:

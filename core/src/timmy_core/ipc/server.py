@@ -718,10 +718,20 @@ class IpcServer:
         sp = self._speech
         end: dict[str, Any] = {"req": req, "stopped": False, "stop_latency_s": None, "first_audio_s": None}
         started = False
+        speaker = heard = None
+
+        def progress(kind: str, data: dict) -> None:
+            if heard:
+                heard(kind, data)
+            if kind == "sentence":
+                self._broadcast(self._event_msg("speech_sentence", {**data, "req": req}, req, origin))
+
         try:
             speaker = await asyncio.to_thread(self.speaker_factory)   # the first call loads the voice (~1.7 s)
             if sp is not None:
                 sp.speaker = speaker
+            heard = getattr(speaker, "on_event", None)
+            speaker.on_event = progress
             self._broadcast(self._event_msg("speech_start", {"text": say, "req": req}, req, origin))
             started = True
             rep = await speaker.speak(say)
@@ -734,6 +744,8 @@ class IpcServer:
             log.warning("speech failed: %r", e)
             end["error"] = f"{type(e).__name__}: {e}"
         finally:
+            if speaker is not None:
+                speaker.on_event = heard
             if started or "error" in end:
                 self._broadcast(self._event_msg("speech_end", jsonable(end), req, origin))
 

@@ -11,7 +11,7 @@ Flow (docs/phase4-contracts.md §3):
    hands off (`[[DO]]`, or it claims to have done something), the request goes to the
    tool path and a second `route` event says so.
 3. Tool: the agent loop with the router's categories. Its events are forwarded as they
-   are (plan, tool_call, decision, confirm, tool_result, needs_user, final, …).
+   are (plan, tool_call, decision, confirm, tool_result, needs_user, answer_token, final, …).
 4. Escalation: if the agent stops with loop/error, or verified nothing and left
    everything unverified, an `escalation` event is always emitted. With
    `router.escalation.local_big_model` set, the request is retried once on that model.
@@ -29,6 +29,7 @@ import asyncio
 import inspect
 import time
 import uuid
+from contextlib import aclosing
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Literal
@@ -105,10 +106,11 @@ class MeteredBackend:
     async def chat_stream(self, model: str, body: dict):
         t0 = time.monotonic()
         last: dict = {}
-        async for chunk in self.inner.chat_stream(model, body):
-            if chunk.get("usage") or chunk.get("timings"):
-                last = {**last, **{k: chunk[k] for k in ("usage", "timings") if chunk.get(k)}}
-            yield chunk
+        async with aclosing(self.inner.chat_stream(model, body)) as chunks:   # a stop closes the request at once
+            async for chunk in chunks:
+                if chunk.get("usage") or chunk.get("timings"):
+                    last = {**last, **{k: chunk[k] for k in ("usage", "timings") if chunk.get(k)}}
+                yield chunk
         self._record(model, body, last, (time.monotonic() - t0) * 1000, True)
 
 
@@ -233,6 +235,8 @@ class TimmySession:
             self.focus.note_call(str(d.get("tool", "")), d.get("args"))
         elif getattr(ev, "kind", None) == "tool_result" and hasattr(self, "focus"):
             self.focus.after_call()
+        elif getattr(ev, "kind", None) in ("answer_token", "answer_reset"):
+            self._answer_shown = ev.kind == "answer_token"
         if self.on_event is None:
             return
         try:
@@ -411,6 +415,7 @@ class TimmySession:
     async def _handle(self, text: str, modality: str, image: Path | None) -> Reply:
         t0 = time.monotonic()
         first_call = len(self.backend.calls)
+        self._answer_shown = False
         route = await self.router.route(text, has_image=image is not None)
         self.last_route = route
         self._emit("route", **route.as_dict())
@@ -460,6 +465,8 @@ class TimmySession:
                        note=None if big else "no local escalation model is configured")
             if big:
                 extra["escalated"] = big
+                if self._answer_shown:
+                    self._emit("answer_reset", why="trying again with a bigger model")
                 fa = await self._run_agent(request, cats, model=big)
             elif cloud:
                 try:

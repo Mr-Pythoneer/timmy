@@ -708,6 +708,10 @@ final class AppController: NSObject {
         case "settings":
             settingsWindow.show()
             if let p = LaunchArgs.string("debugSnapshot") { settingsWindow.snapshot(to: Paths.expand(p)) }
+        case "settings-apps":           // drawn, never shown
+            settingsWindow.select(tab: 1)
+            guard let p = LaunchArgs.string("debugSnapshot") else { return }
+            settingsWindow.drawHidden(to: Paths.expand(p)) { [settingsWindow] in settingsWindow.defaultApps.selfTest(); alog("shots done") }
         case "bar-input": bar.showInput()
         case "bar-listening": bar.showListening("what's my battery")
         case "bar-status": bar.showStatus("Checking your Mac…", heard: "“what's my battery at”")

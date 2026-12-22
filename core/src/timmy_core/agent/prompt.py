@@ -58,7 +58,7 @@ _ARITH_CALC = "- Don't do arithmetic in your head: use calc from the math skill.
 
 def build_system_prompt(*, workspace: Path, tool_names: list[str], home: Path | None = None,
                         now: dt.datetime | None = None, persona: str = "Timmy", dry_run: bool = False,
-                        skills_text: str = "") -> str:
+                        skills_text: str = "", defaults_text: str = "") -> str:
     """``skills_text`` is the skill catalog (skills/catalog.py), already within its own token budget."""
     now = now or dt.datetime.now().astimezone()
     home = home or Path.home()
@@ -74,7 +74,7 @@ Rules:
 - After you change something, check it (read the file back, list the folder, look at the window) before saying it worked.
 - If a call is blocked or the user says no, don't retry it. Find another way or stop and say why.
 - Always finish with final_answer: a short summary, what you verified, what you didn't, and needs_user if you need something.
-{_WEB_RULE if any(n.startswith("browser_") or n == "web_search" for n in tool_names) else ""}{skills_text + chr(10) if skills_text else ""}Tools this turn: {", ".join(tool_names)}.""" + ("\nDRY RUN: reads are real; anything that would change something is only described, not done. "
+{defaults_text}{_WEB_RULE if any(n.startswith("browser_") or n == "web_search" for n in tool_names) else ""}{skills_text + chr(10) if skills_text else ""}Tools this turn: {", ".join(tool_names)}.""" + ("\nDRY RUN: reads are real; anything that would change something is only described, not done. "
                                                  "Changes don't count as verified." if dry_run else "")
 
 

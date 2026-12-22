@@ -100,8 +100,8 @@ elapsed time, the state and **Stop**.
 | `-voiceDryRun YES` | voice key never opens the mic; fake transcript "what's my battery at" after 1 s; voice requests are sent `muted` |
 | `-debugDotState <idle\|listening\|thinking\|acting\|speaking\|needs_you\|error>` | pin the dot (also: ⌥-right-click → Debug) |
 | `-debugMenu YES` | always show the Debug submenu |
-| `-debugShow <confirm\|confirm3\|confirm-list\|takeover\|bar-input\|bar-listening\|bar-status\|bar-answer\|panel\|panel-<tab>\|onboarding\|settings>` | show one piece of UI with sample data (nothing is sent); `panel-browser` etc. opens the panel on a tab |
-| `-debugSnapshot <png>` | with `-debugShow onboarding\|settings`: draw that window into a PNG |
+| `-debugShow <confirm\|confirm3\|confirm-list\|takeover\|bar-input\|bar-listening\|bar-status\|bar-answer\|panel\|panel-<tab>\|onboarding\|settings\|settings-apps>` | show one piece of UI with sample data (nothing is sent); `panel-browser` etc. opens the panel on a tab |
+| `-debugSnapshot <png>` | with `-debugShow onboarding\|settings\|settings-apps`: draw that window into a PNG (`settings-apps` draws the Default apps tab in both looks, never shows it, and checks that changes are saved) |
 | `-debugRenderDots <png>` | draw all 7 dot states (dark and light menu bar) into a PNG |
 | `-debugInput YES` | log the text field's length (never its text) |
 | `-coreServeArgs "--dry-run"` | extra args when the app spawns `timmy-core serve` |

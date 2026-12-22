@@ -85,11 +85,16 @@ class Focus:
         self.target: str | None = None               # the app Timmy is working in, by name
         self.calls: list[str] = []
         self.hold = False                            # typing needs an app in front until the task ends
+        self.kept: set[str] = set()                  # apps opened for the user to look at, by lower-case name
         self._watch: asyncio.Task | None = None
 
     def wants(self, name: str) -> bool:
         """Should this app come to the front?"""
-        return not self.enabled or asked_to_see(self.request, name)
+        return not self.enabled or name.casefold() in self.kept or asked_to_see(self.request, name)
+
+    def keep(self, name: str) -> None:
+        """The user goes on in this app: don't send it back, and don't quit it after the task."""
+        self.kept.add(name.casefold())
 
     def note_call(self, tool: str, args: Any) -> None:
         """Before a tool runs: remember which app the user is in, and which app the call names."""

@@ -204,6 +204,19 @@ If something fails, right-click the dot and choose **Open Logs**. The files are 
 
 Defaults are in `config/timmy.example.yaml`, with comments. Your own file is `~/.timmy/config.yaml`; it is laid over the defaults, so keep it short. Restart the core after a change: quit Timmy and open it again.
 
+### Default apps
+
+Right-click the dot, then **Settings… › Default apps**. You choose there:
+
+- **Calendar:** Apple Calendar, or Ledger (a calendar app by Timmy's author) if it is installed. With Ledger, Timmy also knows your classes and homework. In Ledger's settings, the Ledger calendar under **For Other Apps** must be on. New events still go into Apple Calendar, which Ledger shows too.
+- **"Tell Claude …":** a new chat, a Claude Code session or a Cowork session in the Claude app. Timmy fills in the message. You press Return there to send it.
+- **Links, notes, email, to-do list, messages and music:** another app instead of the Mac's own. Timmy works those through their buttons and menus, which is slower and goes wrong more often.
+- **Your own names:** "homework site" can mean a link and "my game" an app. Then say "open my homework site".
+
+A change counts from the next request. The choices are in `~/.timmy/defaults.json`.
+
+### Everything else
+
 Voice requests get a spoken answer and typed ones don't. That is a rule, not a setting. `modality.always_silent: true` turns speech off completely.
 
 ## 13. How web search works
@@ -222,6 +235,7 @@ What you search for goes to DuckDuckGo, and the sites Timmy opens see a visit, a
 | Place | What is in it |
 |---|---|
 | `~/.timmy/config.yaml` | your settings |
+| `~/.timmy/defaults.json` | your default apps and names, written by the Settings window |
 | `~/.timmy/models` | the models |
 | `~/.timmy/browser` | Timmy's browser profile, with any site you signed in to |
 | `~/.timmy/ms-playwright` | Chromium |

@@ -688,3 +688,15 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 ## D-60 Idle models really unload *(Phase 9)*
 - `idle_unload_min` did nothing, because the timer was never started. It starts with the first model now.
 - A task that waited for you longer than that (a login, say) loads its model again instead of failing.
+
+## D-61 Default apps, and what "tell Claude" does *(after Phase 9)*
+- Settings has a **Default apps** tab. Only the app writes `~/.timmy/defaults.json`; the core reads it for every request. The agent can neither read nor change it, because a planted name ("my bank" = a bad site) would work like a trap.
+- **"Tell Claude …" opens the Claude app, not a web page.** It uses the links Anthropic documents ("Open Claude Desktop with a link", support.claude.com, read 2026-12-22). They fill in the message and never send it, so you press Return yourself. That fits the rule that Timmy asks before sending.
+- "Tell Claude to …" and "open my *name*" need no model, so they are instant. "Tell Claude what's on my calendar" does need one, because Timmy has to look first.
+- **Ledger** is read through the calendar feed it offers other apps on this Mac (`127.0.0.1` only). Your other events come from Apple Calendar, limited to the calendars you picked in Ledger. The feed reaches about three weeks ahead, and Timmy says so when you ask for more.
+- If Ledger doesn't answer, Timmy opens it in the background. If that doesn't help, it uses Apple Calendar and says that classes and homework are missing.
+- The evals ignore your own choices (`TIMMY_STANDARD_APPS`), so results stay comparable.
+
+## D-62 Two failures from the default-apps test run *(after Phase 9)*
+- **A button with no name could be Send.** In a mail or chat app, pressing one now always asks (`ui.mail`, see SECURITY.md).
+- **Folders that were really files.** Asked to sort files into folders, the model made empty files called `images` and `text`, then moved photos on top of them. `fs_write` now refuses an empty file that looks like a folder and says how to make one. `fs_move` never replaces a file when the target ends in `/`, not even with `overwrite`.

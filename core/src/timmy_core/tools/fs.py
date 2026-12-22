@@ -71,7 +71,7 @@ def _builtin_blocklist(ctx: ToolContext) -> list[Path]:
            Path("/private/var/db"), lib / "Cookies", lib / "Safari", lib / "Mail", lib / "Messages",
            lib / "Containers/com.apple.Safari", sup / "Google/Chrome", sup / "Firefox",
            sup / "BraveSoftware", sup / "Microsoft Edge", sup / "Arc", sup / "zen",
-           home / ".timmy/audit", home / ".timmy/config.yaml",
+           home / ".timmy/audit", home / ".timmy/config.yaml", home / ".timmy/defaults.json", cfg_home(ctx.cfg) / "defaults.json",
            cfg_home(ctx.cfg) / "audit", cfg_home(ctx.cfg) / "config.yaml",
            REPO_ROOT / "config", REPO_ROOT / "core/src/timmy_core/safety"]
     for item in (cfg_data(ctx.cfg).get("safety") or {}).get("read_blocklist") or []:
@@ -407,6 +407,11 @@ class FsWrite(Tool):
         if exists and mode == "create":
             return ToolResult(ok=False, output=f"{p} already exists (mode=create). Use mode=overwrite or append.",
                               data={"error": "exists"})
+        if not content and not exists and (str(args["path"]).endswith("/") or not (p.suffix or p.name.startswith("."))):
+            # The model wanted a folder, made an empty file, and then moved photos on top of it (eval f07).
+            return ToolResult(ok=False, output=f"That would make an empty file called {p.name}, not a folder. Folders make "
+                              f"themselves: fs_move a file to \"{p.name}/\" and the folder is created around it.",
+                              data={"error": "not_a_folder"})
         created_dirs: list[str] = []
         d = p.parent
         missing = []
@@ -500,6 +505,9 @@ class FsMove(Tool):
         raw_dst = str(args["dst"])
         looks_like_folder = (raw_dst.endswith("/") or
                              (not os.path.lexists(dst) and not dst.suffix and src.suffix and src.is_file()))
+        if raw_dst.endswith("/") and os.path.lexists(dst) and not dst.is_dir():
+            return ToolResult(ok=False, output=f"{dst} is a file, not a folder, so nothing can go inside it. Pick another "
+                              "folder name.", data={"error": "not_a_folder"})      # overwrite=true must not eat the file either
         if looks_like_folder and not os.path.lexists(dst):
             if not ctx.dry_run:
                 dst.mkdir(parents=True, exist_ok=True)

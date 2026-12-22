@@ -272,6 +272,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private let coreField = NSTextField()
     private let otherKeys = makeLabel("", size: 11, color: .secondaryLabelColor)
 
+    private let tabs = NSSegmentedControl(labels: ["General", "Default apps"], trackingMode: .selectOne, target: nil, action: nil)
+    private var general = NSStackView()
+    let defaultApps = DefaultAppsView()
+
     static let voiceChoices = ["cmd+f4", "ctrl+opt+space", "cmd+f5"]
 
     var onHotkeysChanged: (() -> Void)?
@@ -327,7 +331,13 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             hstack([coreField, choose]),
             onboarding,
         ]
-        let stack = vstack(views, spacing: 8)
+        general = vstack(views, spacing: 8)
+        tabs.target = self
+        tabs.action = #selector(tabChanged)
+        tabs.selectedSegment = 0
+        defaultApps.view.isHidden = true
+        defaultApps.onResize = { [weak self] in self?.fit() }
+        let stack = vstack([tabs, general, defaultApps.view], spacing: 14)
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 24, bottom: 20, right: 24)
         stack.translatesAutoresizingMaskIntoConstraints = false
         let content = NSView()
@@ -342,10 +352,51 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         window.contentView = content
     }
 
+    /// For automated checks: laid out and drawn on an invisible window, in both looks.
+    func drawHidden(to path: String, done: @escaping () -> Void) {
+        refresh()
+        defaultApps.reload()
+        fit()
+        window.alphaValue = 0
+        window.ignoresMouseEvents = true
+        window.orderFrontRegardless()
+        window.contentView?.wantsLayer = true
+        func shoot(_ look: NSAppearance.Name, _ file: String, _ next: @escaping () -> Void) {
+            window.appearance = NSAppearance(named: look)
+            window.effectiveAppearance.performAsCurrentDrawingAppearance {
+                window.contentView?.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [self] in snapshotWindow(window, to: file); next() }
+        }
+        shoot(.aqua, path) { shoot(.darkAqua, path.replacingOccurrences(of: ".png", with: "-dark.png")) { [self] in window.orderOut(nil); done() } }
+    }
+
+    /// Keep the top edge where it is while the window grows or shrinks.
+    private func fit() {
+        window.layoutIfNeeded()
+        let size = window.contentView?.fittingSize ?? NSSize(width: 520, height: 420), top = window.frame.maxY
+        window.setContentSize(size)
+        if window.isVisible { window.setFrameTopLeftPoint(NSPoint(x: window.frame.minX, y: top)) }
+    }
+
+    @objc private func tabChanged() {
+        general.isHidden = tabs.selectedSegment != 0
+        defaultApps.view.isHidden = tabs.selectedSegment != 1
+        fit()
+    }
+
+    /// 0 = General, 1 = Default apps.
+    func select(tab: Int) { tabs.selectedSegment = tab; tabChanged() }
+
+    func windowWillClose(_ notification: Notification) {
+        window.makeFirstResponder(nil)
+        defaultApps.saveNames()
+    }
+
     func show() {
         refresh()
-        window.layoutIfNeeded()
-        window.setContentSize(window.contentView?.fittingSize ?? NSSize(width: 520, height: 420))
+        if !window.isVisible { defaultApps.reload() }
+        fit()
         if !window.isVisible { centerOnActiveScreen(window) }
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)

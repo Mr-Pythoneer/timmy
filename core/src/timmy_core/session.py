@@ -215,6 +215,7 @@ class TimmySession:
         self.app_cleanup = AppCleanup(cfg, self._emit, audit)      # quit the apps a task opened (D-37)
         from .agent.focus import Focus
         self.focus = Focus(cfg)                                    # Timmy's apps stay in the background (D-39)
+        self.app_cleanup.kept = lambda: self.focus.kept
         self._refresh_app_drawers()
 
     def _refresh_app_drawers(self) -> None:
@@ -444,6 +445,9 @@ class TimmySession:
             self._emit("final", summary=sum_, verified=[], not_verified=[], needs_user=None, steps=0, stopped=None, chat=True)
             return Reply(sum_, sum_, route, None, self._spoken(modality),
                          {"handoff": False, "escalated": False, "metrics": self._metrics(first_call, t0)})
+        quick = await self._quick_action(text, modality, t0, first_call) if image is None else None
+        if quick is not None:
+            return quick
         route = await self.router.route(text, has_image=image is not None)
         self.last_route = route
         self._emit("route", **route.as_dict())
@@ -505,6 +509,50 @@ class TimmySession:
         self._remember(text, fa.summary)
         extra["metrics"] = self._metrics(first_call, t0)
         return Reply(out, fa.summary, route, fa, self._spoken(modality), extra)
+
+    async def _quick_action(self, text: str, modality: str, t0: float, first_call: int) -> Reply | None:
+        """"Tell Claude to …" and "open <a name from Settings>" need no model: the user's own words say it all (D-61).
+        Same policy, same log as any other step. If the policy wants to ask, or it fails, the agent does it."""
+        from .defaults import Defaults, for_claude
+        from .safety.policy import Action, Proposal
+        from .tools.claude import TellClaude
+        from .tools.system import OpenApp
+        if "os" not in self.allow_categories:
+            return None
+        msg = for_claude(text)
+        if msg:
+            tool, args = TellClaude(), {"text": msg[0], **({"where": msg[1]} if msg[1] else {})}
+        else:
+            name = Defaults.load(getattr(self.cfg, "home", None)).opens(text)
+            if name is None:
+                return None
+            tool, args = OpenApp(), {"name": name}
+        ctx = self._tool_ctx(self._bridge)
+        try:
+            hint = tool.tier_hint(args, ctx)
+            d = self.policy.decide(Proposal(tool=tool.name, args=args, tier_hint=hint, user_text=text))
+        except Exception as e:
+            self._emit("error", where="quick_action", error=repr(e)[:200])
+            return None
+        if d.action != Action.ALLOW:
+            return None
+        self.focus.begin(text)
+        cid = f"call_quick_{uuid.uuid4().hex[:8]}"
+        self.audit.write(kind="call", call_id=cid, tool=tool.name, args=args, tier=int(d.tier), decision="allow",
+                         rule=d.rule, dry_run=self.dry_run, session=self.session_id)
+        self._emit("tool_call", id=cid, tool=tool.name, args=args, plain=tool.plain(args))
+        res = await tool.run(args, ctx)
+        self.audit.write(kind="result", call_id=cid, tool=tool.name, ok=res.ok, summary=res.output[:300],
+                         session=self.session_id)
+        self._emit("tool_result", id=cid, tool=tool.name, ok=res.ok, output=res.output[:500], untrusted=False)
+        if not res.ok:
+            return None
+        route = self.last_route = Route("tool", {"os"}, False, False, 1.0, "rules", "one clear action, no model needed", 0.0)
+        self._emit("route", **route.as_dict())
+        self._remember(text, res.output)
+        self._emit("final", summary=res.output, verified=[], not_verified=[], needs_user=None, steps=1, stopped=None)
+        return Reply(res.output, res.output, route, None, self._spoken(modality),
+                     {"handoff": False, "escalated": False, "metrics": self._metrics(first_call, t0)})
 
     @staticmethod
     def _needs_escalation(fa: FinalAnswer) -> str | None:

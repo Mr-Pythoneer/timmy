@@ -891,7 +891,7 @@ _PROTECTED_HOME = [
     "Library/Application Support/Arc", "Library/Application Support/Firefox",
     "Library/Application Support/zen", "Library/Application Support/Vivaldi",
     "Library/Application Support/com.operasoftware.Opera", "Library/Application Support/com.apple.TCC",
-    "Library/Mail", "Library/Messages", ".timmy/audit", ".timmy/config.yaml",
+    "Library/Mail", "Library/Messages", ".timmy/audit", ".timmy/config.yaml", ".timmy/defaults.json",
     # Timmy's own browser profile (cookies), conversation state, logs and quarantined downloads
     ".timmy/browser", ".timmy/state", ".timmy/logs", ".timmy/quarantine",
     # tokens and keys that command-line tools keep in files
@@ -1379,7 +1379,7 @@ class Policy:
         # neither write them (a skill it planted would run without asking) nor read around in them.
         from .remembered import Remembered
         self.remembered = Remembered(timmy_home / "state" / "always-allow.json")
-        for p in (timmy_home / "audit", timmy_home / "config.yaml", REPO_ROOT / "config", self.remembered.path,
+        for p in (timmy_home / "audit", timmy_home / "config.yaml", timmy_home / "defaults.json", REPO_ROOT / "config", self.remembered.path,
                   REPO_ROOT / "core" / "src" / "timmy_core" / "safety", timmy_home / "skills", REPO_ROOT / "skills"):
             prot.append((self._display(p), _variants(p)))
         for a in _PROTECTED_ABS:
@@ -1391,7 +1391,7 @@ class Policy:
         self.self_paths = own
         self.run_dir = timmy_home / "run"
         self.protected_paths = [self.home / r for r in _PROTECTED_HOME] + [Path(a) for a in _PROTECTED_ABS] + [
-            timmy_home / r for r in ("audit", "config.yaml", "skills", "browser", "state", "logs", "quarantine")] + [
+            timmy_home / r for r in ("audit", "config.yaml", "defaults.json", "skills", "browser", "state", "logs", "quarantine")] + [
             expand(i) for i in (sc.get("read_blocklist") or [])]
         for item in sc.get("read_blocklist") or []:
             p = expand(item)
@@ -1741,6 +1741,10 @@ class Policy:
             # Opening a drawer only shows instructions and tools; each of those tools is decided on its own.
             # A user skill that starts code says so through its tier hint (Tier 1).
             return [_F(Tier.READ, f"skills.{t}", "it opens or searches Timmy's skill drawers")]
+        if t == "tell_claude":        # it only fills in the message; the user reads it and sends it
+            if p.steered:
+                return [_F(Tier.WIDE, "claude.after_orders", "it writes to Claude right after a page gave orders")]
+            return [_F(Tier.CONTAINED, "tool.tell_claude", "it writes a message for you to send")]
         if t == "calc":
             return [_F(Tier.READ, "tool.calc", "it only does arithmetic")]
         if t in ("set_timer", "cancel_timer"):
@@ -1796,6 +1800,11 @@ class Policy:
             if hit:
                 fs.append(_F(Tier.DANGEROUS, "ui.outward", f"the control says {hit!r}: it may buy, send, post or "
                                                            "delete something"))
+            elif not any(re.search(r"\w", x) for x in labels) and \
+                    {app, _app_key(a.get("app"))} & set(_MSG_APPS):
+                # A send button is often a bare icon. The model's own `app` counts here because it can only add risk.
+                fs.append(_F(Tier.DANGEROUS, "ui.mail", "it presses a button with no name in a mail or chat app, "
+                                                        "and that could be Send"))
         if app in _SETTINGS_APPS and action in ("press", "set_value") and \
                 not re.search(r"\bAX(Row|Cell|StaticText|Outline|SearchField|Link|Image|Group)\b", line):
             fs.append(_F(Tier.DANGEROUS, "ui.system_settings", "it changes something in System Settings"))

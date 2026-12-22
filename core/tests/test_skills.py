@@ -27,7 +27,7 @@ from timmy_core.skills.mcp_bridge import content_text
 
 STARTERS = {"math", "window-management", "clipboard", "notifications", "shortcuts", "system-info", "file-search",
             "apple-notes", "calendar", "reminders", "mail-read", "messages", "app-control", "mcp-builder", "disk-cleanup", "timers", "screen-control", "web-research", "downloads",
-            "notes-memory", "mcp-demo"}
+            "notes-memory", "mcp-demo", "claude"}
 
 
 def write_skill(root: Path, folder: str, front: str | dict, body: str = "# Body\nDo the thing.") -> Path:
@@ -211,7 +211,8 @@ def test_math_and_mcp_demo_declare_their_tools(builtins):
 def test_builtin_catalog_fits_the_budget_with_every_description(builtins):
     text = builtins.catalog_text(CATALOG_TOKENS)
     assert estimate_tokens(text) <= CATALOG_TOKENS
-    for s in builtins.skills.values():
+    assert [s.name for s in builtins.skills.values() if not s.listed] == ["claude"]      # opened by its own wording
+    for s in (s for s in builtins.skills.values() if s.listed):
         assert f"- {s.name}: {s.summary()}" in text       # full first sentences, not cut
     assert "activate_skill" in text and "find_tools" in text
 
@@ -326,7 +327,10 @@ async def test_python_tool_name_clash_and_bad_path_are_skipped(tmp_path):
 async def test_meta_tool_schemas_and_find_tools_output(builtins):
     m = SkillManager(builtins)
     act, find = m.meta_tools()["activate_skill"], m.meta_tools()["find_tools"]
-    assert act.schema()["function"]["parameters"]["properties"]["name"]["enum"] == builtins.names()
+    assert "enum" not in act.schema()["function"]["parameters"]["properties"]["name"]     # unlisted ones open too
+    listed = SkillManager(Catalog(s for s in builtins.skills.values() if s.listed))
+    name = listed.meta_tools()["activate_skill"].schema()["function"]["parameters"]["properties"]["name"]
+    assert name["enum"] == builtins.listed_names()
     m.offered = lambda: {"browser_download"}
     res = await find.run({"query": "download a file"}, SimpleNamespace(dry_run=False))
     assert res.ok and "skill downloads" in res.output and "activate_skill(name='downloads')" in res.output

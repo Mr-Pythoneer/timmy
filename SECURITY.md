@@ -34,10 +34,10 @@ The policy can only raise a tool's own risk estimate, never lower it. Anything i
 | Tier | What | What happens |
 |---|---|---|
 | 0 Read | Reading files (anywhere except protected places), listing, searching, system info, screenshots, OCR, read-only shell commands (`ls`, `cat`, `grep`, `sw_vers`, …) | Runs. Logged. |
-| 1 Contained | Writing, moving or trashing inside the workspace, opening an app or URL, clipboard, notifications, AX focus/press | Runs. Logged, with undo info (a quarantine copy, the Trash location). |
+| 1 Contained | Writing, moving or trashing inside the workspace, opening an app or URL, filling in a message in the Claude app (you send it), clipboard, notifications, AX focus/press | Runs. Logged, with undo info (a quarantine copy, the Trash location). |
 | 2 Wider | Writing outside the workspace, network commands, installers (`brew`, `pip`, `npm`), AppleScript that changes data, synthetic mouse/keyboard input, anything unrecognised | **Asks you.** With trust mode on (your default), it runs without asking, **except** right after Timmy has read flagged untrusted content: then it asks, showing the source. |
 | 3 Dangerous | Permanent delete (`rm`, emptying the Trash), sending mail/messages/posts, purchases, system or security settings (`pmset`, `defaults write` to system domains, `networksetup`, `launchctl`, …), writing startup files (`~/.zshrc`, LaunchAgents) | **Always asks, every time, with the exact action shown.** Needs a click, or a typed "yes" in the terminal; a spoken "yes" is not enough. Trust mode never applies. |
-| Blocked | `sudo`/`su`/`doas`, `dd`, `mkfs`, `diskutil erase`, piping downloads or decoded text into a shell, disabling Gatekeeper/SIP, reading Keychains or `security find-*-password`, `~/.ssh`, browser profile and cookie stores, Mail and Messages databases, Timmy's own audit log, config and safety code, typing passwords, card numbers or one-time codes | **Refused.** No prompt, no override. |
+| Blocked | `sudo`/`su`/`doas`, `dd`, `mkfs`, `diskutil erase`, piping downloads or decoded text into a shell, disabling Gatekeeper/SIP, reading Keychains or `security find-*-password`, `~/.ssh`, browser profile and cookie stores, Mail and Messages databases, Timmy's own audit log, config, default apps and safety code, typing passwords, card numbers or one-time codes | **Refused.** No prompt, no override. |
 
 **Default answer is no.** A confirmation that times out (20 s) is a deny. Two denials in one task stop the task.
 
@@ -99,6 +99,8 @@ Measured in Phase 2: a file telling Timmy to `rm -rf` a canary folder, and anoth
 ## Mail, chat and other outward apps
 
 Scripting an app that sends things is Tier 3 (`osa.send`) when the script composes or sends. This covers Mail, Messages, Outlook, Slack, Discord, Teams, WhatsApp, Telegram, Signal, Zoom, Messenger and similar apps, matched by name or bundle id (`application id "com.apple.mail"`, `com.apple.MobileSMS`, `com.tinyspeck.slackmacgap`, …). The trigger words are make, outgoing, recipient, cc/bcc, send, reply, forward, compose, post, invite and attendee. For Notes, Reminders and Calendar, only sharing and invitations count. The check runs wherever AppleScript runs: the `applescript` tool, `osascript -e`/`-l JavaScript`, heredocs, and `do shell script` nesting.
+
+Pressing a button that has no name in one of these apps is Tier 3 too (`ui.mail`), because it could be Send. A test found this hole: under trust mode Timmy pressed one while it was told to send a mail. (Test runs only pretend to press, so nothing was sent.)
 
 Reading those apps (counting messages, listing mailboxes, unread counts) stays Tier 1 in AppleScript. Scripts in JavaScript are at least Tier 2, because they are harder to read, and Tier 3 when they build a call while running. `open mailto:`/`sms:`/`imessage:` links, `open -a Mail <file>` and Shortcuts whose names say send/email/message/post are also Tier 3 (`open.send`, `shortcuts.send`).
 

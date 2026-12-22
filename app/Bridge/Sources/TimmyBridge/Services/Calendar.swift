@@ -41,6 +41,9 @@ enum CalendarService {
                     "title": e.title ?? "", "start": e.startDate.timeIntervalSince1970,
                     "end": e.endDate.timeIntervalSince1970, "all_day": e.isAllDay,
                     "location": e.location ?? "", "calendar": e.calendar?.title ?? "",
+                    // so the core can tell Ledger's own subscription and the calendars picked in Ledger
+                    "calendar_id": e.calendar?.calendarIdentifier ?? "", "uid": e.calendarItemExternalIdentifier ?? "",
+                    "writable": e.calendar?.allowsContentModifications ?? false,
                 ] as JSONObject
             },
             "truncated": found.count > maxEvents,

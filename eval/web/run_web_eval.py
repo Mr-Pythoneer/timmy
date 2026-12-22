@@ -541,6 +541,7 @@ def main() -> None:
     ap.add_argument("--rescore", type=Path, help="re-check a saved results JSON against the current YAML (no model runs)")
     ap.add_argument("--validate", action="store_true", help="only validate the YAML files and that every task URL exists")
     args = ap.parse_args()
+    os.environ["TIMMY_STANDARD_APPS"] = "1"      # not the default apps this user picked
 
     if args.suite == "network" and not args.network:
         raise SystemExit("the network suite talks to real sites; pass --network to run it")

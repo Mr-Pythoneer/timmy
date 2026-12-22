@@ -13,7 +13,8 @@ from urllib.parse import unquote, urlparse
 
 import psutil
 
-from .base import Tier, Tool, ToolContext, ToolResult, params, short
+from ..defaults import Defaults, is_link
+from .base import Tier, Tool, ToolContext, ToolResult, cfg_home, params, short
 from .fs import in_workspace, is_blocked
 from .shell import run_process, scrubbed_env
 
@@ -46,6 +47,17 @@ class OpenApp(Tool):
         from ..agent.focus import focus_of
         fo = focus_of(ctx)
         bg = fo is not None and not fo.wants(name)
+        # the user's own names and default apps (Settings → Default apps); only this file's targets, never the model's
+        asked, name = name, Defaults.load(cfg_home(ctx.cfg)).resolve(name, fo.request if fo else "")
+        if fo is not None and name != asked:
+            bg = bg and not fo.wants(name)
+            if not bg:
+                fo.keep(name)
+        if is_link(name):
+            r = await _run(["/usr/bin/open", *(["-g"] if bg else []), name], timeout_s=self.timeout_s)
+            ok = r["exit_code"] == 0 and not r["timed_out"]
+            return ToolResult(ok=ok, output=f"Opened {asked} ({short(name, 120)})." if ok else f"couldn't open {name}",
+                              data={"exit_code": r["exit_code"]})
         r = await _run(["/usr/bin/open", *(["-g"] if bg else []), "-a", name], timeout_s=self.timeout_s)
         ok = r["exit_code"] == 0 and not r["timed_out"]
         if ok and fo is not None:
@@ -91,7 +103,11 @@ class OpenUrl(Tool):
         from ..agent.focus import asked_to_open_something, focus_of
         fo = focus_of(ctx)
         bg = fo is not None and not asked_to_open_something(fo.request)
-        r = await _run(["/usr/bin/open", *(["-g"] if bg else []), url], timeout_s=self.timeout_s)
+        browser = Defaults.load(cfg_home(ctx.cfg)).links if url.lower().startswith("http") else ""
+        go = ["/usr/bin/open", *(["-g"] if bg else [])]
+        r = await _run([*go, *(["-a", browser] if browser else []), url], timeout_s=self.timeout_s)
+        if browser and r["exit_code"] != 0:          # that browser is gone: the Mac's default one still works
+            r = await _run([*go, url], timeout_s=self.timeout_s)
         ok = r["exit_code"] == 0 and not r["timed_out"]
         return ToolResult(ok=ok, output=f"Opened {url}." if ok else (r["output"].strip() or "open failed"),
                           data={"exit_code": r["exit_code"]})

@@ -107,7 +107,10 @@ _LIVE = _rx(r"\b(weather|forecast|temperature outside|rain(ing)? (today|tomorrow
 _CALENDAR = _rx(r"\bmy (calendar|schedule|day|agenda|(next|first|last) (meeting|appointment|class|event)|"
                 r"meetings?|appointments?)\b|\bam i (free|busy)\b|"
                 r"\bdo i have (any |a |an )?(meetings?|appointments?|events?|anything (on|scheduled|planned))\b|"
-                r"\bon (the|my) calendar\b")
+                r"\bon (the|my) calendar\b|\b(what|which) class(es)? (do|am) i\b|"
+                r"\b(what|which|any|is there)\b[^.?!]{0,30}\b(homework|assignments?)\b[^.?!]{0,30}"
+                r"\b(do i have|due|today|tonight|tomorrow|this week|left)\b|\bdo i have (any |more )?(homework|assignments?)\b|"
+                r"\bmy (homework|assignments)\b.{0,20}\bdue\b|\b(what'?s|what is|anything) due\b")
 _LIVE_TOPIC = _rx(r"\b(weather|forecast|rain|snow|news|headlines|price|score|economic calendar)\b")
 
 # Things the user's own apps or files hold.
@@ -174,7 +177,7 @@ _DO_ANYWHERE = _rx(r"\b(remind me|set (a|an) (timer|alarm|reminder)|turn (on|off
                    r"(text|email|message|tell|ping|dm) (\w+ )?(that|saying|i'?ll|im|i'm|i am|to)\b|"
                    r"and (send|email|text|save|put|move|open|play|remind)\b|"
                    r"in (my )?(reminders|notes|calendar|finder)\b|on youtube\b)")
-_TELL_PERSON = _rx(r"^tell (?!me\b|us\b|a\b|an\b|the\b|some\b|him a\b|her a\b)\w+ ")
+_TELL_PERSON = _rx(r"^(?:ask|message) claude\b|^tell (?!me\b|us\b|a\b|an\b|the\b|some\b|him a\b|her a\b)\w+ ")
 _FOLLOWUP_TOOL = _rx(r"^(do (it|that|this) again|try (that|it|again)|again|undo( that| it)?|redo|retry|"
                      r"yes,? (go ahead|do it)|go ahead|do it|ok do it|same (for|with)|now do|do the same)\b|"
                      r"\bdo the same (for|with|to)\b")

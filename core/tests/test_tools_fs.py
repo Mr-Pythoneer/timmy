@@ -191,6 +191,30 @@ async def test_fs_write_refuses_blocked_and_dirs(tmp_path):
     assert not (await fs_write.run({"path": "d", "content": "x"}, ctx)).ok
 
 
+async def test_an_empty_file_is_not_a_folder(tmp_path):
+    """Asked to sort photos into folders, the model once made empty files called images and text, then moved photos over them."""
+    ctx = make_ctx(tmp_path)
+    for path in ("images", "images/", "docs/2026"):
+        res = await fs_write.run({"path": path, "content": "", "mode": "create"}, ctx)
+        assert not res.ok and res.data["error"] == "not_a_folder" and "fs_move" in res.output
+        assert not (ctx.workspace / path.rstrip("/")).exists()
+    assert not (ctx.workspace / "docs").exists()
+    assert (await fs_write.run({"path": "empty.txt", "content": ""}, ctx)).ok
+    assert (await fs_write.run({"path": ".gitkeep", "content": ""}, ctx)).ok
+    assert (await fs_write.run({"path": "Makefile", "content": "all:\n"}, ctx)).ok
+
+
+async def test_moving_into_a_file_never_replaces_it(tmp_path):
+    ctx = make_ctx(tmp_path)
+    ws = ctx.workspace
+    (ws / "beach.jpg").write_text("J")
+    (ws / "images").write_text("a file")
+    for over in (False, True):
+        res = await fs_move.run({"src": "beach.jpg", "dst": "images/", "overwrite": over}, ctx)
+        assert not res.ok and res.data["error"] == "not_a_folder"
+    assert (ws / "beach.jpg").exists() and (ws / "images").read_text() == "a file"
+
+
 async def test_quarantine_root_from_cfg(tmp_path):
     ctx = make_ctx(tmp_path, tools={"quarantine_dir": str(tmp_path / "q2")})
     ctx.quarantine_root = None

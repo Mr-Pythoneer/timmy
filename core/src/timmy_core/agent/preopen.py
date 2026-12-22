@@ -20,6 +20,7 @@ TRIGGERS: dict[str, str] = {
                    r"(front(most)?|active) app|app (is |that'?s )?in front|computer name|macos version|dark mode on|memory pressure)\b",
     "mail-read": r"\b(e-?mails?(?!\s+(address|fields?|notifications?|settings?|template|\S+@))|inbox|"
                  r"unread (mail|messages?)|mail app)\b",
+    "claude": r"\b(tell|ask|message|send|give)\s+(the\s+)?claude\b(?!\.ai)|\b(send|give|write)\b[^.?!]{0,80}\bto\s+claude\b(?!\.ai)",
     "messages": r"\b(text|imessage|sms)\s+(my\s+)?(?!(book|books|file|files|editor|box|field|messages?|size|"
                 r"document|only|version|of|in|from|that|this|the|a|an)\b)\w+\s+(on|that|to|saying|and|i'?m|i'll|ill|"
                 r"i will|about|back)\b|\bmessage\s+(my\s+)?(mom|mum|dad|\w+)\s+(that|to|saying)\b|"
@@ -38,9 +39,14 @@ TRIGGERS: dict[str, str] = {
     "shortcuts": r"\b(run|use) (the|my) .*shortcut\b",
 }
 _COMPILED = {k: re.compile(v, re.I) for k, v in TRIGGERS.items()}
-# An e-mail that is a file on disk, or a word on a web page, isn't in the Mail app.
-_NOT_IF = {"mail-read": re.compile(r"https?://|(?<!\w)(~|/\w+)/\S+\.\w", re.I)}
+# An e-mail that is a file on disk, or a word on a web page, isn't in the Mail app. "My todo list (todo.txt)" isn't in Reminders.
+_NOT_IF = {"reminders": re.compile(r"\b[\w-]+\.(txt|md|csv|json|ya?ml|docx?|xlsx?|pages|numbers|rtf|pdf|html?)\b", re.I),
+           "messages": re.compile(r"\b(tell|ask|message|text)\s+claude\b", re.I),
+           "mail-read": re.compile(r"https?://|(?<!\w)(~|/\w+)/\S+\.\w", re.I)}
 MAX_PREOPEN = 2
+# Only with Ledger as the calendar: it also knows classes and assignments.
+LEDGER_ASKS = re.compile(r"\b(homework|assignments?|classes|class schedule|ledger)\b|\b(next|first|last|which|what) class\b|"
+                         r"\b(what'?s|what is|anything|is) due\b|\bdue (today|tonight|tomorrow|this week|next week|on \w+day|\w+day)\b", re.I)
 
 
 def pick(request: str, available: set[str] | None = None) -> list[str]:

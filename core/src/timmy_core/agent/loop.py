@@ -426,7 +426,8 @@ class Agent:
         while True:
             names = [t.name for t in self._offered] + ["final_answer"]
             prompt = build_system_prompt(workspace=self.workspace, tool_names=names, persona=persona,
-                                         dry_run=self.dry_run, skills_text=skills_text)
+                                         dry_run=self.dry_run, skills_text=skills_text,
+                                         defaults_text=self._defaults().prompt_line(self._user_text))
             core = [t for t in self._offered if t not in ess]
             if system_tokens(prompt, self._schemas()) < limit or len(core) <= 3:
                 return prompt
@@ -917,6 +918,10 @@ class Agent:
             text = f"{text}\n{note}"
         return text, ok
 
+    def _defaults(self) -> Any:
+        from ..defaults import Defaults
+        return Defaults.load(getattr(self.cfg, "home", None))
+
     async def _preopen(self, request: str) -> None:
         """Open an unmistakable skill drawer before the first model turn (agent/preopen.py says why). It goes
         through the normal activate_skill call path (policy, audit, events), recorded as if the model had
@@ -924,12 +929,21 @@ class Agent:
         if self.skills is None or "activate_skill" not in self._all_tools():
             return
         try:
-            from .preopen import pick, pick_apps
+            from .preopen import LEDGER_ASKS, pick, pick_apps
             cat = self.skills.catalog
             builtin = {n for n in cat.names() if getattr(cat.get(n), "builtin", False)}
             names = pick(request, builtin)
             drawers = {n: _app_title(cat.get(n)) for n in builtin if n.startswith("app-")}
-            names += [d for d in pick_apps(request, drawers) if d not in names]
+            mine = self._defaults()
+            if mine.calendar == "ledger" and LEDGER_ASKS.search(request) and "calendar" in builtin and "calendar" not in names:
+                names.insert(0, "calendar")
+            swaps = mine.swaps(request)          # "my notes" with Trilium as the notes app: its drawer, not Apple Notes'
+            names = [n for n in names if n not in swaps]
+            by_app = {title.casefold(): n for n, title in drawers.items()}
+            own = [by_app[a.casefold()] for a in mine.apps_for(request) if a.casefold() in by_app]
+            names += [d for d in dict.fromkeys(own + pick_apps(request, drawers)) if d not in names]
+            if "claude" in names:                # its own tool beats clicking around in the app
+                names = [n for n in names if n != "app-claude"]
         except Exception as e:
             self._emit("error", where="preopen", error=repr(e))
             return

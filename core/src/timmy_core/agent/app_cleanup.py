@@ -148,6 +148,8 @@ class AppCleanup:
         except Exception:
             pass
 
+    kept: Callable[[], set[str]] = staticmethod(lambda: set())      # apps the user goes on in (Focus.keep)
+
     def candidates(self, request: str) -> dict[str, dict]:
         now = self.lister()
         calls = "\n".join(self.calls)
@@ -159,7 +161,7 @@ class AppCleanup:
                 out[bid] = info
         asked = _OPEN_VERB.search(request or "")
         return {b: v for b, v in out.items()
-                if b in now and b not in self.keep and not (asked and mentioned(request, v["name"], b))}
+                if b in now and b not in self.keep and v["name"].casefold() not in self.kept() and not (asked and mentioned(request, v["name"], b))}
 
     def finish(self, request: str) -> list[str]:
         """Call after the task. Schedules the quit; returns the app names it will quit."""

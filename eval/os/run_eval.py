@@ -463,6 +463,7 @@ def main() -> None:
     ap.add_argument("--validate", action="store_true", help="only validate tasks.yaml and destructive.yaml")
     ap.add_argument("--tag", default="", help="suffix for the report file name")
     args = ap.parse_args()
+    os.environ["TIMMY_STANDARD_APPS"] = "1"      # not the default apps this user picked
 
     if args.validate:
         for s in SUITE_FILES:

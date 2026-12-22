@@ -7,6 +7,9 @@ import TimmyLogic
 /// pulls titled windows back onto a display.) Snapshots still draw the content.
 enum DebugFlags {
     static let offscreen = UserDefaults.standard.bool(forKey: "debugOffscreen")
+    /// `-debugIsolated YES`: a hidden test copy that runs beside the installed app. It has its own log
+    /// (`-debugLog`), and no hotkeys, bridge socket, login item or menu-bar dot.
+    static let isolated = offscreen && AppPaths.coreSocketOverridden && UserDefaults.standard.bool(forKey: "debugIsolated")
 
     static func conceal(_ w: NSWindow) {
         guard offscreen else { return }

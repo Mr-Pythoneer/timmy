@@ -15,6 +15,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if DebugFlags.isolated {
+            let path = UserDefaults.standard.string(forKey: "debugLog") ?? NSTemporaryDirectory() + "timmy-test.log"
+            Log.shared.open(path: path)
+            appLogger.open(path: path)
+            alog("isolated test copy pid=\(getpid())")
+            installSignalHandlers()
+            let c = AppController()
+            controller = c
+            c.start()
+            return
+        }
         Log.shared.open(path: Paths.logFile)
         appLogger.open(path: AppPaths.appLog)
         let idle = idleQuitSeconds.map { "\(Int($0))s" } ?? "off"

@@ -9,6 +9,17 @@ final class DotView: NSView {
     private let ring = CAShapeLayer()
     private(set) var state: DotState = .idle
     private var built = false
+    /// How loud the microphone is right now (0...1): the bar's dot follows the voice instead of pulsing.
+    var level: CGFloat? {
+        didSet {
+            guard let level else { return }
+            CATransaction.begin()
+            CATransaction.setAnimationDuration(0.08)
+            dot.removeAnimation(forKey: "pulse")
+            dot.transform = CATransform3DMakeScale(1 + level * 1.1, 1 + level * 1.1, 1)
+            CATransaction.commit()
+        }
+    }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -145,6 +156,18 @@ final class DotView: NSView {
             dot.strokeColor = color(.systemRed)
             dot.lineWidth = 1.8
         }
+        if Look.reduceMotion && hasAnimations {      // a slow fade instead of anything that moves
+            dot.removeAllAnimations()
+            ring.removeAllAnimations()
+            ring.opacity = 0
+            let f = CABasicAnimation(keyPath: "opacity")
+            f.fromValue = 1.0
+            f.toValue = 0.45
+            f.duration = 1.3
+            f.autoreverses = true
+            f.repeatCount = .infinity
+            dot.add(f, forKey: "breathe")
+        }
     }
 
     private func pulse(from: CGFloat, to: CGFloat, duration: CFTimeInterval) -> CABasicAnimation {
@@ -182,7 +205,8 @@ final class StatusItemController: NSObject {
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             button.setAccessibilityTitle("Timmy")
         }
-        item.autosaveName = "TimmyDot"
+        item.autosaveName = DebugFlags.isolated ? "TimmyTestDot" : "TimmyDot"
+        if DebugFlags.isolated { item.isVisible = false }
         set(.idle)
     }
 

@@ -233,6 +233,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private let voiceNote = makeLabel("", size: 11, color: .secondaryLabelColor)
     private let muteBox = NSButton(checkboxWithTitle: "Mute (show answers, don't speak them)", target: nil, action: nil)
     private let silentBox = NSButton(checkboxWithTitle: "Always silent (every voice request is sent muted)", target: nil, action: nil)
+    private let holdPopup = NSPopUpButton()
     private let launchBox = NSButton(checkboxWithTitle: "Start Timmy when I log in", target: nil, action: nil)
     private let launchStatus = makeLabel("", size: 11, color: .secondaryLabelColor, wraps: false)
     private let coreField = NSTextField()
@@ -254,6 +255,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     private func build() {
         for c in Self.voiceChoices { voicePopup.addItem(withTitle: KeyCombo.parse(c)!.symbol + "   (\(c))") }
+        for c in AnswerTiming.choices { holdPopup.addItem(withTitle: c.title) }
+        holdPopup.target = self
+        holdPopup.action = #selector(holdChanged)
+        holdPopup.setAccessibilityLabel("How long answers stay on screen")
         voicePopup.target = self
         voicePopup.action = #selector(voiceChanged)
         voiceNote.preferredMaxLayoutWidth = 460
@@ -278,6 +283,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             voicePopup, voiceNote, otherKeys,
             sectionTitle("Speech"),
             muteBox, silentBox,
+            sectionTitle("Answers stay on screen"),
+            holdPopup,
             sectionTitle("Start up"),
             hstack([launchBox, launchStatus]),
             sectionTitle("Always-allowed actions"),
@@ -329,6 +336,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         otherKeys.stringValue = "Type to Timmy: \(text). Stop everything: \(c.stop.symbol). Change these in ~/.timmy/config.yaml under hotkeys:."
         muteBox.state = settings.mute ? .on : .off
         silentBox.state = settings.alwaysSilent ? .on : .off
+        holdPopup.selectItem(at: AnswerTiming.choices.firstIndex { $0.factor == settings.answerHold } ?? 1)
         launchBox.state = settings.launchAtLogin ? .on : .off
         launchStatus.stringValue = LoginItem.statusText
         coreField.stringValue = settings.coreDir
@@ -349,6 +357,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
 
     @objc private func silentChanged() { settings.alwaysSilent = silentBox.state == .on }
+
+    @objc private func holdChanged() {
+        settings.answerHold = AnswerTiming.choices[max(0, holdPopup.indexOfSelectedItem)].factor
+    }
 
     @objc private func launchChanged() {
         settings.launchAtLogin = launchBox.state == .on

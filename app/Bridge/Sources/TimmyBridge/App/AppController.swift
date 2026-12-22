@@ -17,8 +17,12 @@ final class AppController: NSObject {
     private var panelKey = false
     private var currentHandle: Int?
     private var streamed = ""
-    private var confirmCards: [String: ConfirmCard] = [:]
-    private var takeoverCards: [String: TakeoverCard] = [:]
+    private var confirmCards: [String: ConfirmCard] = [:] { didSet { coverBar() } }
+    private var takeoverCards: [String: TakeoverCard] = [:] { didSet { coverBar() } }
+    /// The voice request being worked on, kept in view so the user sees what was heard.
+    private var heard = ""
+    /// The request whose answer the bar shows (its speech follows the reply).
+    private var shownReq: Int?
     private var deadlineTimer: Timer?
     private var idleDisconnect: DispatchWorkItem?
     private lazy var onboarding = OnboardingWindow(settings: settings, hotkeys: { [weak self] in self?.hotkeys.config ?? .defaults })
@@ -60,7 +64,9 @@ final class AppController: NSObject {
             self.barInputKey = key
             self.updateTextFieldKey()
         }
-        bar.onShowDetails = { [weak self] in self?.panel.show(tab: .thinking) }
+        bar.onExpand = { [weak self] answered in self?.panel.show(tab: answered ? .chat : .thinking) }
+        bar.voiceKey = { [weak self] in self?.hotkeys.config.voice.symbol ?? "The voice key" }
+        bar.holdFactor = { [weak self] in self?.settings.answerHold ?? 1 }
 
         panel.onStop = { [weak self] in self?.stopEverything(source: "panel") }
         panel.onSend = { [weak self] text in self?.send(text, modality: "text") }
@@ -77,7 +83,7 @@ final class AppController: NSObject {
         panel.debugCardCount = { [weak self] in self?.takeoverCards.count ?? 0 }
 
         hotkeys.onAction = { [weak self] a in self?.hotkey(a) }
-        hotkeys.start()
+        if !DebugFlags.isolated { hotkeys.start() }
 
         if let name = settings.debugDotState {
             if let s = DotState.named(name) {
@@ -91,7 +97,7 @@ final class AppController: NSObject {
         if !voiceKitLinked && !settings.voiceDryRun { alog("voice: VoiceKit not linked in this build") }
         refreshDot()
 
-        if settings.launchAtLogin {
+        if settings.launchAtLogin && !DebugFlags.isolated {
             if LoginItem.bundleIsInstalled {
                 if let err = LoginItem.set(true) { alog("launch at login: \(err)") }
                 alog("launch at login: \(LoginItem.statusText)")
@@ -111,7 +117,8 @@ final class AppController: NSObject {
         if let ask = UserDefaults.standard.string(forKey: "debugAsk"), !ask.isEmpty {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 alog("debug: sending a text request (-debugAsk)")
-                self.send(ask, modality: "text")
+                self.send(ask, modality: UserDefaults.standard.string(forKey: "debugAskModality") == "voice" ? "voice" : "text")
+                if UserDefaults.standard.string(forKey: "debugSelfTest") == "bar" { self.barSelfTest() }
             }
         }
         if let dir = UserDefaults.standard.string(forKey: "debugPanelShots") {
@@ -172,8 +179,9 @@ final class AppController: NSObject {
             if sm.micOpen {
                 alog("esc: listening discarded")
                 voice?.cancel()
-            } else if bar.mode == .answer {
-                bar.hide()
+            } else {
+                if sm.speaking { client.call("stop_speech", autoConnect: false) }
+                if bar.mode == .answer { bar.hide() }
             }
         }
     }
@@ -274,13 +282,14 @@ final class AppController: NSObject {
         var params: JSONDict = ["text": text, "modality": modality]
         if modality == "voice" && withMuted { params["muted"] = muted }
         streamed = ""
-        bar.showStatus(modality == "voice" ? "“\(EventText.clip(text, 120))”" : "Thinking…",
-                       caption: "TIMMY · WORKING")
+        heard = modality == "voice" ? "“\(EventText.clip(text, 120))”" : ""
+        bar.showStatus("Thinking…", heard: heard)
         var id = 0
         id = client.call("handle", params, timeout: nil) { [weak self] result in
             self?.handleReply(id: id, result: result, text: text, modality: modality, sentMuted: withMuted)
         }
         currentHandle = id
+        shownReq = id
         sm.handleSent(id: id)
         if !retry { panel.requestStarted(text, modality: modality, req: id) } else { panel.requestRetried(req: id) }
         alog("handle id=\(id) modality=\(modality) chars=\(text.count)\(modality == "voice" ? " muted=\(muted)" : "")")
@@ -295,7 +304,8 @@ final class AppController: NSObject {
             let answer = (r["text"] as? String) ?? (r["summary"] as? String) ?? ""
             alog("handle id=\(id) ok route=\(ReplyRoute.name(r["route"])) spoken=\(r["spoken"] as? Bool ?? false) chars=\(answer.count)")
             if currentHandle == id {
-                bar.showAnswer(answer.isEmpty ? "Done." : answer)
+                bar.showAnswer(answer.isEmpty ? "Done." : answer, announce: !(r["spoken"] as? Bool ?? false))
+                if UserDefaults.standard.bool(forKey: "debugBarStats") { alog("bar stats: \(bar.stats.line)") }
                 panel.requestFinished(answer: answer, error: nil)
             }
         case .failure(let e):
@@ -342,7 +352,7 @@ final class AppController: NSObject {
         sm.myConn = client.conn
         sm.event(name, data: data, req: req, origin: origin, now: uptime())
         let mine = origin != nil && origin == client.conn && req != nil && req == currentHandle
-        if name != "chat_token" && name != "page" { alog("event \(name)\(mine ? "" : " (origin \(origin.map(String.init) ?? "-"))")") }
+        if !["chat_token", "answer_token", "speech_sentence", "page"].contains(name) { alog("event \(name)\(mine ? "" : " (origin \(origin.map(String.init) ?? "-"))")") }
         panel.coreEvent(name, data, req: req, origin: origin)
 
         switch name {
@@ -364,20 +374,36 @@ final class AppController: NSObject {
                 alog("speech started while listening; closing the mic")
                 voice?.cancel()
             }
-        case "chat_token" where mine:
+            if spokenHere(req, origin) { bar.speechStarted() }
+        case "speech_sentence" where spokenHere(req, origin):
+            bar.speechSentence(data["text"] as? String ?? "")
+        case "speech_end" where spokenHere(req, origin):
+            bar.speechEnded()
+        case "chat_token" where mine, "answer_token" where mine:
             streamed += data["text"] as? String ?? ""
-            bar.showStatus(EventText.clip(streamed, 600), caption: "TIMMY")
+            if !streamed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { bar.showStreaming(streamed) }
+        case "answer_reset" where mine:
+            streamed = ""
+            bar.showStatus("Working on it…", heard: heard)
         case "shutdown":
             closeAllCards()
         default:
-            if mine, let s = EventText.status(event: name, data: data) { bar.showStatus(s, caption: "TIMMY · WORKING") }
+            if mine, let s = EventText.status(event: name, data: data) { bar.showStatus(s, heard: heard) }
         }
         refreshDot()
         touch()
     }
 
+    /// Speech belongs to the answer on the bar: our connection, and the last request it answered.
+    private func spokenHere(_ req: Int?, _ origin: Int?) -> Bool {
+        origin != nil && origin == client.conn && req != nil && req == shownReq
+    }
+
+    private func coverBar() { bar.covered = !(confirmCards.isEmpty && takeoverCards.isEmpty) }
+
     private func connectionChanged(_ up: Bool) {
         if !up {
+            bar.speechEnded()
             sm.disconnected(now: uptime())
             closeAllCards()
             refreshDot()
@@ -600,7 +626,7 @@ final class AppController: NSObject {
             if let p = UserDefaults.standard.string(forKey: "debugSnapshot") { settingsWindow.snapshot(to: Paths.expand(p)) }
         case "bar-input": bar.showInput()
         case "bar-listening": bar.showListening("what's my battery")
-        case "bar-status": bar.showStatus("Using battery status…", caption: "TIMMY · WORKING")
+        case "bar-status": bar.showStatus("Checking your Mac…", heard: "“what's my battery at”")
         case "bar-answer": bar.showAnswer("Your battery is at 84% and charging. About 40 minutes to full.", seconds: 600)
         case "activity", "panel":
             panel.show(tab: nil)
@@ -636,6 +662,7 @@ final class AppController: NSObject {
             takeoverCards["debug"] = card
             card.present(avoiding: nil)
         case "drag-test": dragSelfTest()
+        case "bar-shots": barShots()
         default:
             alog("debug: unknown -debugShow '\(what)'")
         }
@@ -644,7 +671,7 @@ final class AppController: NSObject {
     /// `-debugShow drag-test` (with -debugOffscreen YES): drag the bar and a card in-process.
     private func dragSelfTest() {
         func check(_ what: String, _ ok: Bool) { alog("selftest: \(ok ? "PASS" : "FAIL") \(what)") }
-        func drag(_ fx: HoverEffectView, by d: NSPoint, movable: Bool = true) {
+        func drag(_ fx: PopupSurface, by d: NSPoint, movable: Bool = true) {
             fx.press(at: NSPoint(x: 500, y: 500), movable: movable)
             fx.move(to: NSPoint(x: 500 + d.x / 2, y: 500 + d.y / 2))
             fx.move(to: NSPoint(x: 500 + d.x, y: 500 + d.y))
@@ -656,23 +683,24 @@ final class AppController: NSObject {
         bar.showStatus("Working…")
         let home = bar.frame ?? .zero, fx = bar.debugFx
         check("the bar starts top center", abs(home.midX - screen.frame.midX) < 1)
-        let mid = fx.convert(NSPoint(x: fx.bounds.midX, y: fx.bounds.midY), to: fx.superview)
+        bar.debugSettle()
+        let mid = fx.convert(NSPoint(x: 60, y: fx.bounds.midY), to: fx.superview)
         check("the text is part of the draggable background", fx.hitTest(mid) === fx)
         drag(fx, by: NSPoint(x: -300, y: -400))
         let moved = bar.frame ?? .zero
-        check("dragging moves the bar", moved.origin == NSPoint(x: home.minX - 300, y: home.minY - 400))
+        check("dragging moves the bar", abs(moved.midX - home.midX + 300) <= 1 && abs(moved.maxY - home.maxY + 400) <= 1)
         bar.showStatus("Working on something with a much longer status line that needs more than one row of text to show it all, so it grows.")
-        check("a new status keeps the spot", bar.frame?.minX == moved.minX && bar.frame?.maxY == moved.maxY)
+        check("a new status keeps the spot", abs((bar.frame?.midX ?? 0) - moved.midX) <= 1 && bar.frame?.maxY == moved.maxY)
         fx.press(at: NSPoint(x: 500, y: 500), movable: true)
         fx.move(to: NSPoint(x: 540, y: 520))
         let held = bar.frame ?? .zero
         bar.showStatus("Short again")
-        check("a status change mid-drag doesn't pull it away", bar.frame?.minX == held.minX && bar.frame?.maxY == held.maxY)
+        check("a status change mid-drag doesn't pull it away", abs((bar.frame?.midX ?? 0) - held.midX) <= 1 && bar.frame?.maxY == held.maxY)
         fx.move(to: NSPoint(x: 500, y: 500))
         fx.release()
         bar.hide()
         bar.showAnswer("Done.", seconds: 600)
-        check("the spot is remembered after hiding", bar.frame?.minX == moved.minX && bar.frame?.maxY == moved.maxY)
+        check("the spot is remembered after hiding", abs((bar.frame?.midX ?? 0) - moved.midX) <= 1 && bar.frame?.maxY == moved.maxY)
         drag(fx, by: NSPoint(x: 0, y: -40))
         check("dragging an answer doesn't dismiss it", bar.mode == .answer)
         let card = TakeoverCard(data: ["takeover_id": "debug", "reason": "Log in to example.test"])
@@ -695,5 +723,93 @@ final class AppController: NSObject {
         PopupPlacer.bar.spot = nil
         PopupPlacer.card.spot = nil
         alog("selftest: done")
+    }
+
+    // MARK: bar self-tests (hidden copy only)
+
+    /// `-debugShow bar-shots -debugSnapshot DIR`: draw every state of the bar and the cards into DIR.
+    private func barShots() {
+        guard DebugFlags.offscreen, let dir = UserDefaults.standard.string(forKey: "debugSnapshot").map(Paths.expand) else { return }
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        let long = "**Today** you have 3 events:\n- *9:30* Standup with the `core` team\n- 1:00 Lunch, see [the menu](https://example.com/menu)\n"
+            + "- 7:00 PM Gym\n\nThe rest of the day is free, so that is a good time to finish the write-up you mentioned."
+        let steps: [(String, () -> Void)] = [
+            ("listening-empty", { self.bar.showListening("") }), ("listening", { self.bar.showListening("what's my battery at") }),
+            ("status-voice", { self.bar.showStatus("Checking your Mac…", heard: "“what's my battery at”") }),
+            ("status", { self.bar.showStatus("Opening Notes…") }),
+            ("streaming", { self.bar.showStreaming(String(long.prefix(120))) }), ("answer", { self.bar.showAnswer(long, seconds: 600) }),
+            ("speaking", { self.bar.speechStarted(); self.bar.speechSentence("The rest of the day is free, so that is a good time to finish the write-up you mentioned.") }),
+            ("short", { self.bar.hide(); self.bar.showAnswer("Your battery is at 84% and charging.", seconds: 600) }),
+            ("error", { self.bar.showAnswer("Couldn't reach Timmy's core: connection refused", isError: true, seconds: 600) }),
+            ("input", { self.bar.showInput() }),
+            ("confirm", { self.bar.hide(); self.debugShow("confirm") }), ("confirm3", { self.closeAllCards(); self.debugShow("confirm3") }),
+            ("confirm-list", { self.closeAllCards(); self.debugShow("confirm-list") }),
+            ("takeover", { self.closeAllCards(); self.debugShow("takeover") }),
+        ]
+        func run(_ i: Int) {
+            guard i < steps.count else { alog("selftest: shots done"); return }
+            steps[i].1()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                let card: Card? = self.confirmCards.values.first ?? self.takeoverCards.values.first
+                (card?.fx ?? self.bar.debugFx).snapshot(to: dir + "/\(steps[i].0).png")
+                run(i + 1)
+            }
+        }
+        run(0)
+    }
+
+    /// `-debugAsk … -debugSelfTest bar` against tools/fake_core.py --scenario answer: the whole path from core
+    /// events to the bar, sampled every 10 ms.
+    private func barSelfTest() {
+        func check(_ what: String, _ ok: Bool) { alog("selftest: \(ok ? "PASS" : "FAIL") \(what)") }
+        guard DebugFlags.offscreen, let screen = activeScreen() else { return }
+        PopupPlacer.bar.spot = nil
+        let t0 = uptime()
+        var modes: [TopBar.Mode] = [], texts: [String] = [], widths: [CGFloat] = [], heights: [CGFloat] = [], spoken: [String] = []
+        var statuses: [String] = [], animated = false, offCenter = false, underMenu = true, shrank = false, reset = false
+        var markers = false, heldWhileSpeaking = true, wasSpeaking = false
+        let timer = Timer(timeInterval: 0.01, repeats: true) { timer in
+            let m = self.bar.mode, text = self.bar.debugText
+            if modes.last != m { modes.append(m); widths = []; heights = [] }
+            if let f = self.bar.debugFx.window?.frame, m != .hidden {
+                if abs(f.midX - screen.frame.midX) > 1 { offCenter = true }
+                if f.maxY > transientTop(on: screen) { underMenu = false }
+                if m == .streaming, let w = widths.last, let h = heights.last, f.width < w - 4 || f.height < h - 4 { shrank = true }
+                widths.append(f.width); heights.append(f.height)
+            }
+            if self.bar.isAnimating { animated = true }
+            if m == .status, statuses.last != text { statuses.append(text) }
+            if m == .status && !texts.isEmpty { reset = true; texts = [] }
+            if m == .streaming, texts.last != text { texts.append(text); if text.contains("**") { markers = true } }
+            if let s = self.bar.debugSpoken, spoken.last != s { spoken.append(s) }
+            if self.sm.speaking { wasSpeaking = true; if self.bar.willDismiss { heldWhileSpeaking = false } }
+            guard (wasSpeaking && !self.sm.speaking && m == .answer) || uptime() - t0 > 20 else { return }
+            timer.invalidate()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                check("status, words arriving, answer: \(modes)", Array(modes.suffix(3)) == [.status, .streaming, .answer])
+                check("plain-word statuses: \(statuses)", statuses.contains("Checking your calendar…"))
+                check("the words arrive in many steps (\(texts.count))", texts.count >= 12)
+                check("each step extends the last one", zip(texts, texts.dropFirst()).allSatisfy { $1.hasPrefix($0) })
+                check("no Markdown marks flash by", !markers)
+                check("a taken-back answer is cleared", reset)
+                check("the bar only grows while words arrive", !shrank)
+                check(Look.reduceMotion ? "Reduce Motion: nothing springs" : "it springs open", animated == !Look.reduceMotion)
+                check(Look.reduceTransparency ? "Reduce Transparency: opaque" : "it is glass", self.bar.debugFx.isGlass == !Look.reduceTransparency)
+                check("it stays centered below the menu bar", !offCenter && underMenu)
+                check("the spoken sentence is marked, in order: \(spoken.count)", spoken.count == 3 && spoken.first?.hasPrefix("You have two events") == true)
+                check("it waits while Timmy talks", wasSpeaking && heldWhileSpeaking)
+                check("then the dismiss clock runs, and the mark is gone", self.bar.willDismiss && self.bar.debugSpoken == nil)
+                let card = TakeoverCard(data: ["takeover_id": "t", "reason": "Log in to example.test"])
+                self.bar.showStatus("Working on it…")
+                self.takeoverCards["t"] = card
+                check("the working pill steps aside for a card", self.bar.frame == nil && self.bar.debugFx.window?.isVisible == false)
+                self.closeAllCards()
+                check("and comes back after it", self.bar.frame != nil && self.bar.debugFx.window?.isVisible == true)
+                self.bar.hide()
+                alog("bar stats: \(self.bar.stats.line)")
+                alog("selftest: done")
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
     }
 }

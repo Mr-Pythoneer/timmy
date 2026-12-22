@@ -59,7 +59,7 @@ public struct AgentStateMachine {
 
     public init() {}
 
-    static let thinkingEvents: Set<String> = ["route", "plan", "thinking", "chat_token", "tool_result",
+    static let thinkingEvents: Set<String> = ["route", "plan", "thinking", "chat_token", "answer_token", "tool_result",
                                               "decision", "escalation", "budget", "injection_flag"]
 
     // MARK: inputs

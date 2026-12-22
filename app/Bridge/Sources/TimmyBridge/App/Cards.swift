@@ -5,7 +5,7 @@ import TimmyLogic
 /// the top bar with a vertical stack of rows and a button row.
 class Card: NSObject {
     let panel: KeyablePanel
-    let fx: HoverEffectView
+    let fx: PopupSurface
     let stack = NSStackView()
     let width: CGFloat = 440
     var onClosed: (() -> Void)?
@@ -19,13 +19,13 @@ class Card: NSObject {
         stack.spacing = 6
         stack.edgeInsets = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
         stack.translatesAutoresizingMaskIntoConstraints = false
-        fx.addSubview(stack)
+        fx.cornerRadius = 24
+        fx.content.addSubview(stack)
         fx.humanDragOnly = true
         fx.onDropped = { [weak self] in if let self { PopupPlacer.card.dropped(self.panel) } }
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: fx.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: fx.trailingAnchor),
-            stack.topAnchor.constraint(equalTo: fx.topAnchor),
+            stack.leadingAnchor.constraint(equalTo: fx.content.leadingAnchor),
+            stack.topAnchor.constraint(equalTo: fx.content.topAnchor),
             stack.widthAnchor.constraint(equalToConstant: width),
         ])
     }
@@ -71,13 +71,13 @@ class Card: NSObject {
         f = PopupSpot.avoid(f, bar: bar, visible: screen.visibleFrame)
         if f.minY - offset >= screen.visibleFrame.minY { f.origin.y -= offset }
         panel.setFrame(f, display: true)
-        panel.orderFrontRegardless()
+        Popup.fadeIn(panel)
         let now = Date()
         for b in humanButtons { b.shownAt = now }
     }
 
     func close() {
-        panel.orderOut(nil)
+        Popup.fadeOut(panel)
         onClosed?()
         onClosed = nil
     }

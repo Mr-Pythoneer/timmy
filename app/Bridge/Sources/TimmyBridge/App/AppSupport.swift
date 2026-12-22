@@ -1,4 +1,5 @@
 import AppKit
+import TimmyLogic
 import ServiceManagement
 
 /// Paths the menu-bar side uses (the bridge's own paths stay in `Paths`).
@@ -40,6 +41,7 @@ final class AppSettings {
             "alwaysSilent": false,
             "onboardingDone": false,
             "coreDir": "~/timmy/core",
+            "answerHold": 1.0,
         ])
     }
 
@@ -47,6 +49,9 @@ final class AppSettings {
     var alwaysSilent: Bool { get { d.bool(forKey: "alwaysSilent") } set { d.set(newValue, forKey: "alwaysSilent") } }
     var launchAtLogin: Bool { get { d.bool(forKey: "launchAtLogin") } set { d.set(newValue, forKey: "launchAtLogin") } }
     var onboardingDone: Bool { get { d.bool(forKey: "onboardingDone") } set { d.set(newValue, forKey: "onboardingDone") } }
+
+    /// How long answers stay on screen (AnswerTiming.choices; 0 = until closed).
+    var answerHold: Double { get { d.double(forKey: "answerHold") } set { d.set(newValue, forKey: "answerHold") } }
 
     var coreDir: String {
         get { Paths.expand(d.string(forKey: "coreDir") ?? "~/timmy/core") }
@@ -182,8 +187,7 @@ func activeScreen() -> NSScreen? {
 /// Top edge for transient UI: below the menu bar and clear of the notch.
 func transientTop(on screen: NSScreen) -> CGFloat {
     let menuBar = screen.frame.maxY - screen.visibleFrame.maxY
-    let inset = max(menuBar, screen.safeAreaInsets.top, 24)
-    return screen.frame.maxY - inset - 8
+    return screen.frame.maxY - PillShape.topInset(menuBar: menuBar, notch: screen.safeAreaInsets.top)
 }
 
 /// Buttons in non-activating panels must work on the first click.

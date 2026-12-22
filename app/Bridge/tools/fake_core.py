@@ -12,6 +12,7 @@ the app sends `handle`:
 - `browser` scenario: route, plan, browser_open (+ decision), browser_launched, page,
   needs_user + takeover_request (waits for `takeover_done`, or --auto-handback S),
   takeover_end, browser_read with an injection flag, final, reply.
+- `answer` scenario: calendar_events, a taken-back answer (answer_reset), a streamed answer, then speech by sentence.
 - `confirm` scenario: fs_trash asks a Tier 2 confirmation and waits for `confirm_reply`.
 - While a browser "page" exists, subscribers of `frames {on:true}` get `browser_frame`
   events at --fps (JPEGs from --frames: login*.jpg before the hand-back, others after).
@@ -252,6 +253,33 @@ class FakeCore:
                 c.send({"event": "browser_frame", "data": data, "req": self.req, "origin": self.origin})
 
     # ------------------------------------------------------------ scripted runs
+    async def answer_run(self, c: Conn, rid) -> None:
+        ev, step = self.broadcast, self.args.step
+        ev("route", {"route": "tool", "categories": ["calendar"], "confidence": 0.95, "source": "rules", "ms": 0.8})
+        await asyncio.sleep(step)
+        ev("tool_call", {"id": "c1", "tool": "calendar_events", "args": {"when": "today"}})
+        await asyncio.sleep(step)
+        ev("tool_result", {"id": "c1", "tool": "calendar_events", "ok": True, "output": "2 events"})
+        for piece in ("Let ", "me ", "check."):
+            ev("answer_token", {"text": piece})
+            await asyncio.sleep(0.03)
+        ev("answer_reset", {"why": "a tool call followed"})
+        await asyncio.sleep(step)
+        said = ["You have two events today.", "Standup is at 9:30 with the core team.", "Gym is at 7 in the evening, and 212 gigabytes are free."]
+        text = "You have **two** events today.\n- Standup is at 9:30 with the `core` team.\n- Gym is at 7 in the evening, and 212 GB are free."
+        for i in range(0, len(text), 4):
+            ev("answer_token", {"text": text[i:i + 4]})
+            await asyncio.sleep(0.02)
+        ev("final", {"summary": text, "verified": [], "not_verified": [], "steps": 1, "stopped": None})
+        c.send({"id": rid, "ok": True, "result": {"text": text, "summary": text, "route": {"route": "tool"}, "spoken": True,
+                                                  "final": {"summary": text}}})
+        await asyncio.sleep(step)
+        ev("speech_start", {"text": " ".join(said), "req": rid})
+        for i, s in enumerate(said):
+            ev("speech_sentence", {"text": s, "index": i, "audio_s": 0.4, "req": rid})
+            await asyncio.sleep(0.4)
+        ev("speech_end", {"req": rid, "stopped": False, "stop_latency_s": None, "first_audio_s": 0.2})
+
     async def run(self, c: Conn, rid) -> None:
         step = self.args.step
         ev = self.broadcast
@@ -291,6 +319,10 @@ class FakeCore:
                 c.send({"id": rid, "ok": True, "result": {"text": summary, "summary": summary,
                                                           "route": {"route": "tool", "categories": ["files"]},
                                                           "spoken": False, "final": {"summary": summary}}})
+                return
+
+            if self.args.scenario == "answer":
+                await self.answer_run(c, rid)
                 return
 
             ev("route", {"route": "tool", "categories": ["web"], "needs_vision": False, "needs_browser": True,
@@ -363,7 +395,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--socket", required=True)
     ap.add_argument("--frames", help="directory of .jpg frames (login*.jpg first)")
-    ap.add_argument("--scenario", choices=["browser", "confirm"], default="browser")
+    ap.add_argument("--scenario", choices=["browser", "confirm", "answer"], default="browser")
     ap.add_argument("--fps", type=float, default=2.0)
     ap.add_argument("--step", type=float, default=0.6, help="seconds between scripted events")
     ap.add_argument("--auto-handback", type=float, default=0, help="hand back by itself after S seconds (0 = wait)")

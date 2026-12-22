@@ -40,123 +40,57 @@ struct PopupPlacer {
     }
 }
 
-/// Material view that reports hover and clicks (answer: hover pauses, click dismisses), and that
-/// drags its window from anywhere except a button or the text field.
-final class HoverEffectView: NSVisualEffectView {
-    var onHover: ((Bool) -> Void)?
-    var onClick: (() -> Void)?
-    /// Set to make the window draggable; called when the user lets go.
-    var onDropped: (() -> Void)?
-    /// Cards only move for a real mouse, so nothing scripted can slide Allow under the pointer.
-    var humanDragOnly = false
-    private(set) var dragging = false
-    private var grab: (mouse: NSPoint, topLeft: NSPoint)?
-    private var area: NSTrackingArea?
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let area { removeTrackingArea(area) }
-        let a = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-                               owner: self, userInfo: nil)
-        addTrackingArea(a)
-        area = a
-    }
-
-    override func mouseEntered(with event: NSEvent) { onHover?(true) }
-    override func mouseExited(with event: NSEvent) { onHover?(false) }
-    override func mouseDown(with event: NSEvent) {
-        press(at: NSEvent.mouseLocation, movable: !humanDragOnly || HumanOnlyButton.isHardware(event))
-    }
-    override func mouseDragged(with event: NSEvent) { move(to: NSEvent.mouseLocation) }
-    override func mouseUp(with event: NSEvent) { release() }
-
-    /// Labels and empty space belong to the background, so the whole surface can be grabbed.
-    override func hitTest(_ point: NSPoint) -> NSView? {
-        guard let v = super.hitTest(point) else { return nil }
-        if let t = v as? NSTextField, !t.isEditable, !t.isSelectable, t.isDescendant(of: self), t.enclosingScrollView == nil { return self }
-        return v
-    }
-
-    func press(at p: NSPoint, movable: Bool) {
-        dragging = false
-        grab = movable ? window.map { (p, NSPoint(x: $0.frame.minX, y: $0.frame.maxY)) } : nil
-    }
-
-    func move(to p: NSPoint) {
-        guard onDropped != nil, let g = grab, let w = window else { return }
-        let dx = p.x - g.mouse.x, dy = p.y - g.mouse.y
-        if !dragging && hypot(dx, dy) < 4 { return }      // a click with a shaky hand is still a click
-        dragging = true
-        w.setFrameTopLeftPoint(NSPoint(x: g.topLeft.x + dx, y: g.topLeft.y + dy))
-    }
-
-    func release() {
-        grab = nil
-        guard dragging else { onClick?(); return }
-        dragging = false
-        onDropped?()
-    }
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-}
-
-func makeTransientPanel(size: NSSize) -> (KeyablePanel, HoverEffectView) {
-    let panel = KeyablePanel(contentRect: NSRect(origin: .zero, size: size),
-                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-    panel.isFloatingPanel = true
-    panel.level = .statusBar
-    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-    panel.hidesOnDeactivate = false
-    panel.becomesKeyOnlyIfNeeded = true
-    panel.isOpaque = false
-    panel.backgroundColor = .clear
-    panel.hasShadow = true
-    panel.isMovable = false
-    panel.animationBehavior = .utilityWindow
-    let fx = HoverEffectView(frame: NSRect(origin: .zero, size: size))
-    fx.material = .hudWindow
-    fx.blendingMode = .behindWindow
-    fx.state = .active
-    fx.wantsLayer = true
-    fx.layer?.cornerRadius = 14
-    fx.layer?.masksToBounds = true
-    fx.autoresizingMask = [.width, .height]
-    panel.contentView = fx
-    DebugFlags.conceal(panel)
-    return (panel, fx)
-}
-
-/// Top-center bar (contract §7): listening partials, text input (double-tap ⌘),
-/// a status line while working, and the answer (auto-dismiss; hover pauses;
-/// click or Esc dismisses). Plain material; Phase 8 restyles it.
+/// The result bar (spec 11.3): one glass pill at the top center. It shows what Timmy hears, takes typed requests, says
+/// what it is doing, and then grows with the answer as the words arrive.
 final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
-    enum Mode: Equatable { case hidden, listening, input, status, answer }
+    enum Mode: Equatable { case hidden, listening, input, status, streaming, answer }
 
     var onSubmit: ((String) -> Void)?
     var onCancelInput: (() -> Void)?
     /// Our text field became key (true) or stopped being key (false).
     var onInputKeyChange: ((Bool) -> Void)?
-    /// "Show details" was clicked: open the panel.
-    var onShowDetails: (() -> Void)?
+    /// "Open in panel" was clicked: the full chat for an answer, the live steps while working.
+    var onExpand: ((_ answered: Bool) -> Void)?
+    /// The voice key as text, for the listening hint.
+    var voiceKey: () -> String = { "the voice key" }
+    /// Setting: how long answers stay (AnswerTiming).
+    var holdFactor: () -> Double = { 1 }
 
     private(set) var mode: Mode = .hidden
-    private let width: CGFloat = 560
+    /// A confirmation or takeover card is up in the bar's place: the working pill steps aside for it.
+    var covered = false { didSet { if covered != oldValue { coverChanged() } } }
+
     private let panel: KeyablePanel
-    private let fx: HoverEffectView
-    private let caption = makeLabel("", size: 11, weight: .semibold, color: .secondaryLabelColor, wraps: false)
-    private let body = makeLabel("", size: 15, weight: .regular)
+    private let fx: PopupSurface
+    private let dot = DotView(frame: NSRect(x: 0, y: 0, width: 22, height: 22))
+    private let body = AnswerText()
+    private let hint = makeLabel("", size: 11, color: .secondaryLabelColor, wraps: false)
     private let field = NSTextField()
-    private let level = NSLevelIndicator()
-    private var details: NSButton!
+    private var copyButton: NSButton!
+    private var expandButton: NSButton!
     private var dismissTimer: Timer?
     private var hovering = false
-    private var answerSeconds: TimeInterval = 8
+    private var source = ""
+    private var holdSeconds: TimeInterval?
+    private var speaking = false
+
+    private var w = Spring(120), h = Spring(TopBar.pill)
+    private var link: CADisplayLink?
+    private var ticker: Timer?
+    private var lastTick: CFTimeInterval = 0
+    private(set) var stats = BarStats()
+
+    static let pill: CGFloat = 40
+    static let maxWidth: CGFloat = 560
+    private static let maxText: CGFloat = 320
+    private static let left: CGFloat = 42, right: CGFloat = 14, button: CGFloat = 26
 
     override init() {
-        (panel, fx) = makeTransientPanel(size: NSSize(width: 560, height: 64))
+        (panel, fx) = makeTransientPanel(size: NSSize(width: 120, height: TopBar.pill))
         super.init()
         panel.delegate = self
-        body.maximumNumberOfLines = 12
-        body.lineBreakMode = .byWordWrapping
+        panel.setAccessibilityLabel("Timmy")
+        hint.lineBreakMode = .byTruncatingTail
         field.placeholderString = "Ask Timmy…"
         field.font = .systemFont(ofSize: 16)
         field.isBordered = false
@@ -167,93 +101,175 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         field.action = #selector(submit)
         field.cell?.isScrollable = true
         field.cell?.wraps = false
-        level.levelIndicatorStyle = .continuousCapacity
-        level.minValue = 0
-        level.maxValue = 1
-        level.isHidden = true
-        details = FirstClickButton(title: "Show details", target: self, action: #selector(showDetails))
-        details.isBordered = false
-        details.controlSize = .small
-        details.attributedTitle = NSAttributedString(string: "Show details", attributes: [
-            .font: NSFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: NSColor.linkColor])
-        details.setAccessibilityLabel("Show details in Timmy's panel")
-        details.sizeToFit()
-        details.isHidden = true
-        for v in [caption, body, field, level, details] as [NSView] {
-            v.translatesAutoresizingMaskIntoConstraints = true
-            fx.addSubview(v)
-        }
+        field.setAccessibilityLabel("Ask Timmy")
+        copyButton = iconButton("doc.on.doc", "Copy the answer", #selector(copyAnswer))
+        expandButton = iconButton("arrow.up.left.and.arrow.down.right", "Open in Timmy's panel", #selector(expand))
+        for v in [dot, body, hint, field, copyButton, expandButton] as [NSView] { fx.content.addSubview(v) }
+        fx.scroller = body
         fx.onHover = { [weak self] inside in self?.hover(inside) }
-        fx.onClick = { [weak self] in
-            if self?.mode == .answer { self?.hide() }
-        }
+        fx.onClick = { [weak self] p in self?.clicked(p) }
         fx.onDropped = { [weak self] in
             guard let self else { return }
             PopupPlacer.bar.dropped(self.panel)
             self.hover(NSMouseInRect(NSEvent.mouseLocation, self.panel.frame, false))
+            self.layout()
         }
-        field.setAccessibilityLabel("Ask Timmy")
+        // A display was unplugged, or the resolution changed: come back on screen.
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil,
+                                               queue: .main) { [weak self] _ in
+            if let self, self.mode != .hidden { self.layout() }
+        }
+    }
+
+    private func iconButton(_ symbol: String, _ label: String, _ action: Selector) -> NSButton {
+        let b = FirstClickButton(image: NSImage(systemSymbolName: symbol, accessibilityDescription: label) ?? NSImage(),
+                                 target: self, action: action)
+        b.isBordered = false
+        b.symbolConfiguration = .init(pointSize: 12, weight: .medium)
+        b.contentTintColor = .secondaryLabelColor
+        b.toolTip = label
+        b.setAccessibilityLabel(label)
+        return b
     }
 
     // MARK: modes
 
+    /// What the microphone has heard so far.
     func showListening(_ partial: String) {
-        mode = .listening
-        cancelDismiss()
-        caption.stringValue = "LISTENING · press the voice key to send, Esc to discard"
-        body.stringValue = partial.isEmpty ? "…" : partial
-        body.textColor = partial.isEmpty ? .secondaryLabelColor : .labelColor
-        level.isHidden = false
-        layout(showField: false)
-        panel.orderFrontRegardless()
+        enter(.listening, dot: .listening)
+        source = partial.isEmpty ? "Listening…" : partial
+        hint.stringValue = "\(voiceKey()) sends  ·  esc discards"
+        layout()
+        show()
     }
 
-    func setLevel(_ v: Float) { level.doubleValue = Double(v) }
+    func setLevel(_ v: Float) {
+        guard mode == .listening, !Look.reduceMotion else { return }
+        dot.level = CGFloat(min(max(v, 0), 1))
+    }
 
     func showInput() {
-        mode = .input
-        cancelDismiss()
-        caption.stringValue = "ASK TIMMY · Return to send, Esc to cancel"
+        enter(.input, dot: .idle)
         field.stringValue = ""
-        level.isHidden = true
-        layout(showField: true)
+        hint.stringValue = "return sends  ·  esc cancels"
+        layout()
+        if !DebugFlags.offscreen { panel.alphaValue = 1 }
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(field)
     }
 
-    func showStatus(_ text: String, caption cap: String = "TIMMY") {
+    /// A compact line while working. `heard`: the voice request, kept in view underneath.
+    func showStatus(_ text: String, heard: String = "") {
         guard mode != .input else { return }
-        mode = .status
-        cancelDismiss()
-        caption.stringValue = cap
-        body.stringValue = text
-        body.textColor = .secondaryLabelColor
-        level.isHidden = true
-        layout(showField: false)
-        panel.orderFrontRegardless()
+        enter(.status, dot: .thinking)
+        source = text
+        hint.stringValue = heard
+        layout()
+        show()
     }
 
-    func showAnswer(_ text: String, isError: Bool = false, seconds: TimeInterval? = nil) {
-        let wasInput = mode == .input
-        mode = .answer
-        if wasInput { dropKey() }
-        caption.stringValue = isError ? "TIMMY · PROBLEM" : "TIMMY"
-        body.stringValue = text
-        body.textColor = isError ? .systemRed : .labelColor
-        level.isHidden = true
-        layout(showField: false)
-        panel.orderFrontRegardless()
-        let words = Double(text.split(separator: " ").count)
-        answerSeconds = seconds ?? min(25, max(6, 4 + words * 0.3))
-        scheduleDismiss(answerSeconds)
+    /// The answer so far, exactly as the model has written it.
+    func showStreaming(_ text: String) {
+        guard mode != .input else { return }
+        let t = CACurrentMediaTime()
+        enter(.streaming, dot: .thinking)
+        source = text
+        hint.stringValue = ""
+        layout()
+        body.scrollToEnd()
+        show()
+        stats.token(CACurrentMediaTime() - t)
+    }
+
+    /// The finished answer. `announce`: read it to VoiceOver (not when Timmy says it aloud).
+    func showAnswer(_ text: String, isError: Bool = false, seconds: TimeInterval? = nil, announce: Bool = true) {
+        if mode == .input { dropKey() }
+        enter(.answer, dot: isError ? .error : .idle)
+        source = text
+        hint.stringValue = ""
+        layout()
+        show()
+        holdSeconds = seconds ?? AnswerTiming.seconds(text, factor: holdFactor())
+        scheduleDismiss(holdSeconds)
+        if announce && NSWorkspace.shared.isVoiceOverEnabled {
+            NSAccessibility.post(element: panel, notification: .announcementRequested, userInfo: [
+                .announcement: (isError ? "Timmy had a problem. " : "") + MarkdownLite.plain(text),
+                .priority: NSAccessibilityPriorityLevel.high.rawValue])
+        }
+    }
+
+    // MARK: speech
+
+    func speechStarted() {
+        guard mode == .answer else { return }
+        speaking = true
+        dot.set(.speaking)
+        cancelDismiss()
+    }
+
+    /// The sentence that starts to play right now.
+    @discardableResult
+    func speechSentence(_ text: String) -> NSRange? {
+        guard mode == .answer, speaking else { return nil }
+        return body.speak(text)
+    }
+
+    func speechEnded() {
+        guard speaking else { return }
+        speaking = false
+        body.clearSpoken()
+        guard mode == .answer else { return }
+        dot.set(.idle)
+        scheduleDismiss(holdSeconds)
+    }
+
+    // MARK: showing and hiding
+
+    private func enter(_ m: Mode, dot state: DotState) {
+        if m != mode {
+            // Growth only ever ratchets up within one mode; a new mode starts from what it needs.
+            if Look.reduceMotion && mode != .hidden { crossFade() }
+            if mode == .hidden { w = Spring(72); h = Spring(TopBar.pill); stats = BarStats() }
+            floorWidth = m == .answer && mode == .streaming ? floorWidth : (m == .streaming && mode == .status ? w.target : 0)
+            floorHeight = m == .answer && mode == .streaming ? floorHeight : 0
+            mode = m
+        }
+        if m != .answer { speaking = false }
+        cancelDismiss()
+        dot.level = nil
+        dot.set(state)
+    }
+
+    private func crossFade() {
+        let t = CATransition()
+        t.type = .fade
+        t.duration = 0.18
+        fx.content.wantsLayer = true
+        fx.content.layer?.add(t, forKey: "mode")
+    }
+
+    private func show() {
+        if covered && (mode == .status || mode == .streaming) { return }
+        if !panel.isVisible || panel.alphaValue < 1 { Popup.fadeIn(panel) }
+    }
+
+    private func coverChanged() {
+        guard mode == .status || mode == .streaming else { return }
+        if covered { Popup.fadeOut(panel) { [weak self] in self?.covered ?? true } } else { show() }
     }
 
     func hide() {
         let wasInput = mode == .input
         mode = .hidden
+        speaking = false
         cancelDismiss()
-        panel.orderOut(nil)
-        if wasInput { onInputKeyChange?(false) }
+        stopAnimating()
+        if wasInput {
+            panel.orderOut(nil)      // at once: the user's app gets its keyboard back
+            onInputKeyChange?(false)
+        } else {
+            Popup.fadeOut(panel) { [weak self] in self?.mode == .hidden }
+        }
     }
 
     /// Give keyboard focus back to the user's app (ordering a key window out
@@ -269,64 +285,149 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
 
     // MARK: layout
 
-    private func layout(showField: Bool) {
-        let pad: CGFloat = 16
-        let inner = width - 2 * pad
-        caption.sizeToFit()
-        let capH = max(14, caption.frame.height)
-        var contentH: CGFloat
-        if showField {
-            contentH = 26
+    private var floorWidth: CGFloat = 0, floorHeight: CGFloat = 0
+
+    /// Place everything for the size the bar is heading for, then let it spring there.
+    private func layout() {
+        let input = mode == .input
+        let buttons: [NSButton] = mode == .answer ? [copyButton, expandButton]
+            : (mode == .status || mode == .streaming ? [expandButton] : [])
+        for b in [copyButton!, expandButton!] { b.isHidden = !buttons.contains(b) }
+        let trailing = TopBar.right + (buttons.isEmpty ? 0 : CGFloat(buttons.count) * TopBar.button + 2)
+        let inner = TopBar.maxWidth - TopBar.left - trailing
+        field.isHidden = !input
+        body.isHidden = input
+        hint.isHidden = hint.stringValue.isEmpty
+        hint.sizeToFit()
+
+        var width = TopBar.maxWidth, height = TopBar.pill
+        if input {
+            let hw = ceil(hint.frame.width)
+            field.frame = NSRect(x: TopBar.left, y: 9, width: width - TopBar.left - hw - 28, height: 22)
+            hint.frame = NSRect(x: width - hw - 16, y: 13, width: hw, height: 14)
         } else {
-            body.preferredMaxLayoutWidth = inner
-            contentH = min(320, ceil(body.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: inner, height: 10_000)).height ?? 20))
+            let soft = mode == .status || source == "Listening…"
+            let need = body.set(source, streaming: mode == .streaming || mode == .listening,
+                                color: soft ? .secondaryLabelColor : .labelColor, width: inner)
+            let textH = min(TopBar.maxText, need.height)
+            let hintW = hint.isHidden ? 0 : min(inner, ceil(hint.frame.width))
+            width = max(floorWidth, min(TopBar.maxWidth, TopBar.left + max(need.width, hintW, 24) + trailing + 2))
+            let hintH: CGFloat = hint.isHidden ? 0 : 17
+            height = max(floorHeight, TopBar.pill, textH + hintH + 22)
+            let y = need.height < 24 && hintH == 0 ? (TopBar.pill - need.height) / 2 : 11
+            body.frame = NSRect(x: TopBar.left, y: y, width: inner, height: textH)
+            hint.frame = NSRect(x: TopBar.left, y: y + textH + 3, width: hintW, height: 14)
+            if mode == .streaming || mode == .listening { floorWidth = width; floorHeight = height }
         }
-        let levelH: CGFloat = level.isHidden ? 0 : 8
-        let height = pad + capH + 4 + contentH + (levelH > 0 ? 6 + levelH : 0) + pad - 2
-        var y = height - pad + 2 - capH
-        caption.frame = NSRect(x: pad, y: y, width: inner, height: capH)
-        details.isHidden = !(mode == .status || mode == .answer)
-        if !details.isHidden {
-            let w = details.frame.width
-            details.frame = NSRect(x: width - pad - w, y: y - 1, width: w, height: capH + 2)
-            caption.frame.size.width = inner - w - 8
+        dot.frame = NSRect(x: 12, y: 9, width: 22, height: 22)
+        for (i, b) in buttons.enumerated() {
+            b.frame = NSRect(x: width - TopBar.right + 4 - CGFloat(buttons.count - i) * TopBar.button, y: 7,
+                             width: TopBar.button, height: TopBar.button)
         }
-        y -= 4 + contentH
-        body.isHidden = showField
-        field.isHidden = !showField
-        if showField {
-            field.frame = NSRect(x: pad, y: y, width: inner, height: contentH)
-        } else {
-            body.frame = NSRect(x: pad, y: y, width: inner, height: contentH)
-        }
-        if !level.isHidden {
-            level.frame = NSRect(x: pad, y: pad - 6, width: 120, height: levelH)
-        }
-        let size = NSSize(width: width, height: height)
-        if fx.dragging {      // the text changed mid-drag: stay in the user's hand
-            let f = panel.frame
-            panel.setFrame(NSRect(x: f.minX, y: f.maxY - height, width: width, height: height), display: true)
-            return
-        }
-        // Stay on the display it's already on; a new pop-up or question opens where the pointer is.
-        guard let screen = (panel.isVisible && mode != .input ? panel.screen : nil) ?? activeScreen() else { return }
-        panel.setFrame(PopupPlacer.bar.frame(size: size, on: screen), display: true)
+        w.target = width
+        h.target = height
+        if Look.reduceMotion { w = Spring(width); h = Spring(height) }
+        if w.settled && h.settled { stopAnimating(); place() } else { animate(); place() }
     }
 
-    /// The bar's place while visible (cards keep clear of it).
-    var frame: NSRect? { mode == .hidden ? nil : panel.frame }
-    var debugFx: HoverEffectView { fx }
+    private func place() {
+        let size = NSSize(width: 2 * (w.value / 2).rounded(), height: h.value.rounded())
+        fx.cornerRadius = PillShape.cornerRadius(height: size.height)
+        let old = fx.content.bounds.width
+        panel.setFrame(target(size), display: false)
+        // Buttons ride on the right edge while it moves; everything else keeps its place.
+        for b in [copyButton!, expandButton!] where !b.isHidden {
+            let i: CGFloat = b === copyButton ? 2 : 1
+            b.frame.origin.x = size.width - TopBar.right + 4 - i * TopBar.button
+        }
+        if old != size.width || !w.settled { panel.invalidateShadow() }
+    }
 
-    @objc private func showDetails() {
-        onShowDetails?()
-        if mode == .answer { hide() }
+    private func target(_ size: NSSize) -> NSRect {
+        if fx.dragging {      // the text changed mid-drag: stay in the user's hand
+            let f = panel.frame
+            return NSRect(x: (f.midX - size.width / 2).rounded(), y: f.maxY - size.height, width: size.width, height: size.height)
+        }
+        // Stay on the display it's already on; a new pop-up or question opens where the pointer is.
+        guard let screen = (panel.isVisible && mode != .input ? panel.screen : nil) ?? activeScreen() else { return panel.frame }
+        return PopupPlacer.bar.frame(size: size, on: screen)
+    }
+
+    private func animate() {
+        guard link == nil && ticker == nil else { return }
+        lastTick = CACurrentMediaTime()
+        if DebugFlags.offscreen {      // a concealed window gets no display callbacks
+            ticker = Timer.scheduledTimer(withTimeInterval: 1 / 60, repeats: true) { [weak self] _ in self?.tick() }
+        } else {
+            link = fx.displayLink(target: self, selector: #selector(tick))
+            link?.add(to: .main, forMode: .common)
+        }
+    }
+
+    @objc private func tick() {
+        let now = CACurrentMediaTime(), dt = now - lastTick
+        lastTick = now
+        w.step(CGFloat(dt))
+        h.step(CGFloat(dt))
+        place()
+        stats.frame(gap: dt, work: CACurrentMediaTime() - now)
+        if w.settled && h.settled { stopAnimating() }
+    }
+
+    private func stopAnimating() {
+        link?.invalidate()
+        link = nil
+        ticker?.invalidate()
+        ticker = nil
+    }
+
+    var isAnimating: Bool { link != nil || ticker != nil }
+
+    /// Where the bar is, or is heading (cards keep clear of it). Nil when it isn't showing.
+    var frame: NSRect? {
+        if mode == .hidden || (covered && (mode == .status || mode == .streaming)) { return nil }
+        return target(NSSize(width: w.target, height: h.target))
+    }
+    var debugFx: PopupSurface { fx }
+    var debugText: String { mode == .input ? field.stringValue : body.string }
+    var debugSpoken: String? { body.spokenText }
+    func snapshot(to path: String) { fx.snapshot(to: path) }
+    /// Jump to where the springs are heading (self-tests).
+    func debugSettle() { w = Spring(w.target); h = Spring(h.target); stopAnimating(); place() }
+
+    // MARK: clicks
+
+    private func clicked(_ p: NSPoint) {
+        guard mode == .answer else { return }
+        if let url = body.link(at: p, in: fx.content) {
+            alog("bar: opening a link")
+            NSWorkspace.shared.open(url)
+            return
+        }
+        hide()
+    }
+
+    @objc private func expand() {
+        let answered = mode == .answer
+        onExpand?(answered)
+        if answered { hide() }
+    }
+
+    @objc private func copyAnswer() {
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(MarkdownLite.copyText(source), forType: .string)
+        copyButton.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: "Copied")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            self?.copyButton.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: "Copy the answer")
+        }
     }
 
     // MARK: dismiss
 
-    private func scheduleDismiss(_ s: TimeInterval) {
+    private func scheduleDismiss(_ s: TimeInterval?) {
         cancelDismiss()
-        guard !hovering else { return }
+        guard let s, !hovering, !speaking else { return }
         dismissTimer = Timer.scheduledTimer(withTimeInterval: s, repeats: false) { [weak self] _ in
             if self?.mode == .answer, self?.fx.dragging == false { self?.hide() }
         }
@@ -341,8 +442,10 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         if fx.dragging { return }      // sorted out when it's dropped
         hovering = inside
         guard mode == .answer else { return }
-        if inside { cancelDismiss() } else { scheduleDismiss(3) }
+        if inside { cancelDismiss() } else { scheduleDismiss(holdSeconds.map { min($0, 3) }) }
     }
+
+    var willDismiss: Bool { dismissTimer != nil }
 
     // MARK: input
 
@@ -383,5 +486,22 @@ final class TopBar: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         onInputKeyChange?(false)
         // Clicking elsewhere while typing cancels the input, like other launcher bars.
         if mode == .input { cancelInput() }
+    }
+}
+
+/// What the bar cost to draw (docs/measurements): kept in memory, logged with `-debugBarStats YES`.
+struct BarStats {
+    private(set) var tokens = 0, frames = 0
+    private(set) var tokenWork = 0.0, tokenMax = 0.0, frameWork = 0.0, frameMax = 0.0, gapMax = 0.0
+
+    mutating func token(_ s: Double) { tokens += 1; tokenWork += s; tokenMax = max(tokenMax, s) }
+    mutating func frame(gap: Double, work: Double) {
+        frames += 1; frameWork += work; frameMax = max(frameMax, work); gapMax = max(gapMax, gap)
+    }
+
+    var line: String {
+        String(format: "tokens=%d avg=%.2fms max=%.2fms · frames=%d avg=%.2fms max=%.2fms longest gap=%.1fms",
+               tokens, 1000 * tokenWork / Double(max(1, tokens)), 1000 * tokenMax,
+               frames, 1000 * frameWork / Double(max(1, frames)), 1000 * frameMax, 1000 * gapMax)
     }
 }

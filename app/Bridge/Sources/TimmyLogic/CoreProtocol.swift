@@ -118,9 +118,46 @@ public enum EventText {
             return "final: " + clip(d["summary"] as? String ?? "", 160)
         case "speech_start": return "speaking"
         case "speech_end": return ((d["stopped"] as? Bool) ?? false) ? "speech stopped" : "speech done"
-        case "chat_token": return nil
+        case "chat_token", "answer_token", "answer_reset", "speech_sentence": return nil
         case "shutdown": return "core shutting down"
         default: return nil
+        }
+    }
+
+    /// What a tool call is doing, in plain words ("Opening Notes…"). Nothing from a page or a file is quoted.
+    static func doing(_ tool: String, _ args: JSONDict) -> String {
+        func arg(_ k: String, _ n: Int = 40) -> String? {
+            (args[k] as? String).map { clip($0.trimmingCharacters(in: .whitespacesAndNewlines), n) }.flatMap { $0.isEmpty ? nil : $0 }
+        }
+        func host(_ k: String) -> String? { arg(k, 400).flatMap { URL(string: $0)?.host }.map { $0.replacingOccurrences(of: "www.", with: "") } }
+        switch tool {
+        case "": return "Working…"
+        case "web_search": return arg("query").map { "Searching for “\($0)”…" } ?? "Searching…"
+        case "fs_search": return "Looking for files…"
+        case "fs_list": return "Looking in a folder…"
+        case "fs_read": return "Reading a file…"
+        case "fs_write": return "Writing a file…"
+        case "fs_move": return "Moving files…"
+        case "fs_trash": return "Moving files to the Trash…"
+        case "read_notes", "write_note": return tool == "read_notes" ? "Checking my notes…" : "Making a note…"
+        case "open_app": return "Opening \(arg("name") ?? arg("app") ?? "the app")…"
+        case "open_url", "browser_open": return host("url").map { "Opening \($0)…" } ?? "Opening the page…"
+        case "browser_read", "browser_snapshot", "browser_wait_for", "browser_scroll": return "Reading the page…"
+        case "browser_click", "browser_type", "browser_press", "browser_back", "browser_tabs": return "Using the browser…"
+        case "browser_download": return "Downloading…"
+        case "screenshot", "browser_screenshot", "look", "ocr", "ui_tree": return "Looking at the screen…"
+        case "ui_act", "input_click", "input_type", "input_key", "input_scroll", "window_manage": return "Using the app…"
+        case "calendar_events": return "Checking your calendar…"
+        case "system_info": return "Checking your Mac…"
+        case "disk_scan": return "Measuring the disk…"
+        case "run_shell": return "Running a command…"
+        case "applescript", "shortcuts_run": return "Running an automation…"
+        case "clipboard_read", "clipboard_write": return "Using the clipboard…"
+        case "set_timer", "list_timers", "cancel_timer": return "Checking timers…"
+        case "calc": return "Doing the maths…"
+        case "activate_skill", "find_tools": return "Finding the right tool…"
+        case "final_answer": return "Writing the answer…"
+        default: return "Using \(tool.replacingOccurrences(of: "_", with: " "))…"
         }
     }
 
@@ -131,8 +168,7 @@ public enum EventText {
             return (d["route"] as? String) == "chat" ? "Thinking…" : "Working on it…"
         case "plan": return "Planning…"
         case "tool_call":
-            let tool = (d["tool"] as? String ?? "").replacingOccurrences(of: "_", with: " ")
-            return tool.isEmpty ? "Working…" : "Using \(tool)…"
+            return doing(d["tool"] as? String ?? "", d["args"] as? JSONDict ?? [:])
         case "needs_user", "takeover_request": return "Needs you"
         case "confirm": return d["confirm_id"] != nil ? "Waiting for your OK" : nil
         default: return nil

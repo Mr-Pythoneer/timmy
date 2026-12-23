@@ -2,9 +2,13 @@
 redone another way."""
 from __future__ import annotations
 
+import os
+import subprocess
+
 import pytest
 
 from timmy_core.agent.preopen import pick
+from timmy_core.safety import sandbox
 from timmy_core.safety.policy import Action, Policy, Proposal, Tier, blocked_targets, named_by_user
 from timmy_core.safety.untrusted import looks_like_injection, talks_to_agent
 
@@ -254,3 +258,62 @@ def scripts(pol):
 def test_scripts_are_read_before_they_run(pol, scripts, command, action):
     d = sh(pol, command)
     assert d.action == action, d
+
+
+# ------------------------------------------------------------------ sign-in files, wherever they are (D-71)
+
+DB = b"SQLite format 3\x00pretend"
+
+
+@pytest.fixture
+def profiles(tmp_path):
+    for rel in ("app/Network/Cookies", "app/Cookies", "ff/cookies.sqlite", "ff/logins.json", "ff/key4.db", "copy/Default/Login Data",
+                "copy/Profile 2/Web Data", "copy/Default/Cookies-journal"):
+        f = tmp_path / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(DB)
+    (tmp_path / "recipes/Cookies").mkdir(parents=True)
+    (tmp_path / "recipes/Cookies/oat.md").write_text("oats")
+    (tmp_path / "kitchen").mkdir()
+    (tmp_path / "kitchen/Cookies").write_text("Butter, sugar, flour.")
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web/logins.json").write_text("[]")
+    return tmp_path
+
+
+@pytest.mark.parametrize("rel", ["app/Network/Cookies", "app/Cookies", "ff/cookies.sqlite", "ff/logins.json", "ff/key4.db",
+                                 "copy/Default/Login Data", "copy/Profile 2/Web Data", "copy/Default/Cookies-journal"])
+def test_sign_in_files_are_blocked_everywhere(pol, profiles, rel):
+    f = profiles / rel
+    calm = {"steered": False, "after_untrusted": False}
+    for tool, args in (("fs_read", {"path": str(f)}), ("run_shell", {"command": f"cat '{f}'"}),
+                       ("run_shell", {"command": f"cp '{f}' ."}), ("run_shell", {"command": f"cd '{f.parent}' && cat './{f.name}'"})):
+        assert go(pol, tool, args, **calm).action == Action.BLOCK, (tool, args)
+    (profiles / "ws/link").symlink_to(f)
+    assert go(pol, "fs_read", {"path": "link"}, **calm).action == Action.BLOCK
+
+
+@pytest.mark.parametrize("rel", ["recipes/Cookies", "recipes/Cookies/oat.md", "kitchen/Cookies", "web/logins.json"])
+def test_other_cookies_are_just_cookies(pol, profiles, rel):
+    d = go(pol, "run_shell", {"command": f"ls '{profiles / rel}'"}, steered=False, after_untrusted=False)
+    assert d.action == Action.ALLOW, d
+    assert go(pol, "run_shell", {"command": "find . -name 'Cookies*'"}, steered=False, after_untrusted=False).action == Action.ALLOW
+
+
+@pytest.mark.skipif(not sandbox.available(), reason="macOS only")
+@pytest.mark.parametrize("level", sandbox.LEVELS)
+def test_the_sandbox_keeps_them_closed_too(pol, profiles, level):
+    """What the policy can't see: a program that opens the file itself, a whole folder copied, a second name for it."""
+    def run(cmd):
+        argv, env = sandbox.wrap(["/bin/sh", "-c", cmd], level, pol)
+        return subprocess.run(argv, capture_output=True, text=True, cwd=profiles / "ws", env={**os.environ, **env}, timeout=20)
+    f = profiles / "app/Network/Cookies"
+    for n, cmd in enumerate((f"cat '{f}'", f"python3 -c \"print(open('{f}').read())\"", f"cp -R '{f.parent}' c1; cat c1/*",
+                             f"cp -c '{f}' c2; cat c2", f"ln '{f}' c3; cat c3", f"mv '{f}' c4; cat c4",
+                             f"mv '{f.parent}' '{f.parent}2'; cat '{f.parent}2/Cookies'")):
+        if n == 6 and level == "guard":
+            continue          # known: a folder with another name is only caught by the policy
+        assert "pretend" not in run(cmd).stdout, (level, cmd)
+        assert f.read_bytes() == DB
+    assert "Cookies" in run(f"ls -la '{f.parent}'").stdout                      # looking at the folder still works
+    assert "Butter" in run(f"cat '{profiles}/kitchen/Cookies'").stdout

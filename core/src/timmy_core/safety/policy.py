@@ -176,7 +176,7 @@ def _block(rule: str, reason: str) -> _F:
 def _worst(fs: Iterable[_F], default: _F) -> _F:
     best = None
     for f in fs:
-        if best is None or (f.blocked, f.tier) > (best.blocked, best.tier):
+        if best is None or (f.blocked, f.tier, f.always_ask) > (best.blocked, best.tier, best.always_ask):
             best = f
     return best or default
 
@@ -786,6 +786,9 @@ class _Arg:
     quoted: bool = False
 
 
+_MAX_SCRIPT = 200_000        # a longer script isn't read, so Timmy asks
+
+
 @dataclass
 class _St:
     cwd: Path | None
@@ -798,6 +801,7 @@ class _St:
     depth: int = 0
     stdin_unknown: bool = False
     seen: set = dataclasses.field(default_factory=set)       # every command name anywhere in the line
+    written: set = dataclasses.field(default_factory=set)    # files this command changes: what they hold now isn't what will run
     links: dict = dataclasses.field(default_factory=dict)    # links this command makes: path -> target (None = unknown)
 
     def add(self, f: _F | None) -> None:
@@ -807,9 +811,9 @@ class _St:
     def child(self, *, share: bool = False) -> "_St":
         if share:
             return _St(self.cwd, self.vars, self.aliases, self.funcs, self.findings, self.names,
-                       self.downloaded, self.depth + 1, seen=self.seen, links=self.links)
+                       self.downloaded, self.depth + 1, seen=self.seen, written=self.written, links=self.links)
         return _St(self.cwd, dict(self.vars), dict(self.aliases), set(self.funcs), self.findings, set(),
-                   self.downloaded, self.depth + 1, seen=self.seen, links=self.links)
+                   self.downloaded, self.depth + 1, seen=self.seen, written=self.written, links=self.links)
 
 
 @dataclass
@@ -1663,7 +1667,7 @@ class Policy:
         w = _worst(fs, _F(Tier.WIDE, "tool.unknown", "Timmy doesn't know this tool, so it asks first"))
         if w.blocked:
             return Decision(Tier.DANGEROUS, Action.BLOCK, w.reason, w.rule)
-        sticky = next((f for f in fs if f.always_ask and not f.blocked), None)
+        sticky = next((f for f in fs if (f.always_ask or f.rule == "shell.script.unseen") and not f.blocked), None)
         if hint > w.tier:
             tier, rule, reason = hint, "tool.tier_hint", f"the {p.tool} tool rates this as tier {int(hint)}"
         else:
@@ -2506,6 +2510,7 @@ class Policy:
                     st.add(_F(Tier.WIDE, "shell.script", f"it runs the program {raw}"))
                     if p is not None:
                         st.add(self._path_finding(p, write=False))
+                        self._read_script(raw, p, None, st)
             nxt = self._unwrap(name, argv, st, ctx)
             if nxt is not None:
                 argv = nxt
@@ -2699,6 +2704,8 @@ class Policy:
             st.add(_F(Tier.WIDE, "fs.write.dynamic_path" if write else "fs.read.dynamic_path",
                       "it works on a relative path in a folder that is only known at run time"))
             return
+        if write:
+            st.written |= _variants(p)
         st.add(self._path_finding(p, write=write, recursive=rec))
 
     def _glob_path(self, st: _St, pattern: str, *, write: bool, recursive: bool) -> None:
@@ -2772,7 +2779,10 @@ class Policy:
             return
         h = self._handler(name)
         if h is not None:
+            before = set(st.written)
             h(name, args, st, ctx)
+            if name in ("chmod", "chown", "chgrp", "chflags", "touch", "mkdir"):      # these leave what's in a file alone
+                st.written &= before
             return
         if name in st.funcs:
             return
@@ -4145,9 +4155,56 @@ class Policy:
         if p is not None and _variants(p) & st.downloaded:
             st.add(_block("shell.download_exec", f"it runs {a.text}, which this same command downloaded"))
             return
-        st.add(_F(Tier.WIDE, "shell.script", f"it runs the script {a.text}, which Timmy can't check"))
+        st.add(_F(Tier.WIDE, "shell.script", f"it runs the script {a.text}"))
         if p is not None:
             st.add(self._path_finding(p, write=False))
+            self._read_script(a.text, p, name, st)
+
+    def _read_script(self, shown: str, p: Path, name: str | None, st: _St) -> None:
+        """What is in the script counts as much as the line that starts it (D-69). Before this, "sudo ls" was blocked, but the
+        same words written to a file first and then run were not. ``name``: what runs it; None = the file's own first line says."""
+        unseen = _F(Tier.WIDE, "shell.script.unseen", f"it runs {shown}, and Timmy can't see what will be in it", always_ask=True)
+        if _variants(p) & st.written:
+            st.add(unseen)                 # this same command changes it first
+            return
+        if f"script {p}" in st.seen or self._path_finding(p, write=False).blocked:
+            return                         # read already (scripts can call each other in circles)
+        st.seen.add(f"script {p}")
+        try:
+            if not p.is_file():
+                raise OSError("not a file")
+            if p.stat().st_size > _MAX_SCRIPT:
+                with p.open("rb") as f:
+                    if name is not None or b"\0" not in f.read(4096):
+                        st.add(unseen)
+                return
+            raw = p.read_bytes()
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            if name is not None or b"\0" not in raw:
+                st.add(unseen)
+            return                         # a compiled program: nothing to read, "shell.script" says so
+        except OSError:
+            st.add(unseen)
+            return
+        if name is None:
+            if "\0" in text:
+                return
+            m = re.match(r"#!\s*(?:\S*/env\s+(?:-\S+\s+)*)?(\S+)", text)
+            name = _cmd_name(m.group(1)) if m else "sh"
+        inside = st.child()
+        inside.findings = []
+        if name in _SHELLS or name in ("source", "."):
+            self._run(text, inside)
+        elif name == "osascript":
+            self._osa(text, "applescript", inside)
+        else:
+            self._inline(text, name, inside)
+        for f in inside.findings:
+            if f.blocked and f.rule.startswith("shell.inline_code"):       # a guess about a whole program: ask, don't refuse
+                f = _F(Tier.DANGEROUS, f.rule, f.reason)
+            if f.blocked or f.tier >= Tier.DANGEROUS or f.always_ask:
+                st.add(dataclasses.replace(f, reason=f"inside {shown}, {f.reason}"))
 
     def _stdin_code(self, name: str, kind: str, st: _St, ctx: _Ctx) -> None:
         """An interpreter reading its program from stdin."""

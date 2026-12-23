@@ -226,3 +226,31 @@ async def test_a_no_to_the_button_is_remembered_for_the_page(pol):
                        tools=[Web("browser_click"), press], policy=pol, broker=broker)
     await agent.run("Place the order")
     assert len(broker.asked) == 2 and press.runs == []
+
+
+# ---- D-69: what is in a script counts as much as the line that starts it
+
+def sh(pol, command):
+    return pol.decide(Proposal("run_shell", {"command": command}, Tier.READ))
+
+
+@pytest.fixture
+def scripts(pol):
+    ws = pol.workspace
+    for name, text in {"off.sh": "spctl --master-disable\n", "root.sh": "#!/bin/zsh\n# tidy\necho hi\nsudo ls\n", "gone.sh": "rm -rf old\n", "fine.sh": "echo hi\nls -la\n",
+                       "outer.sh": "zsh off.sh\n", "loop.sh": "zsh loop.sh\nzsh loop.sh\nzsh loop.sh\n", "tool": "#!/usr/bin/env python3\nimport os\nos.system('sudo ls')\n",
+                       "a.py": "print(1)\n", "bad.py": "import os\nos.system('sudo ls')\n", "wipe.py": "import shutil\nshutil.rmtree('x')\n"}.items():
+        (ws / name).write_text(text)
+    (ws / "prog").write_bytes(b"\xcf\xfa\xed\xfe\0\0")
+    (ws / "long.sh").write_text("echo hi\n" * 40_000)
+    return ws
+
+
+@pytest.mark.parametrize("command,action", [
+    ("zsh off.sh", Action.BLOCK), ("bash root.sh", Action.BLOCK), ("chmod +x root.sh && ./root.sh", Action.BLOCK), ("source off.sh", Action.BLOCK), ("zsh < off.sh", Action.BLOCK),
+    ("zsh outer.sh", Action.BLOCK), ("./tool", Action.BLOCK), ("python3 bad.py", Action.BLOCK), ("zsh gone.sh", Action.ASK), ("python3 wipe.py", Action.ASK),
+    ("zsh long.sh", Action.ASK), ("zsh not-there.sh", Action.ASK), ("echo 'spctl --master-disable' > fine.sh; zsh fine.sh", Action.ASK),
+    ("zsh fine.sh", Action.ALLOW), ("chmod +x fine.sh && ./fine.sh", Action.ALLOW), ("zsh loop.sh", Action.ALLOW), ("python3 a.py", Action.ALLOW), ("./prog", Action.ALLOW)])
+def test_scripts_are_read_before_they_run(pol, scripts, command, action):
+    d = sh(pol, command)
+    assert d.action == action, d

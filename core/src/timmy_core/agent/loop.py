@@ -192,6 +192,8 @@ def truncate(text: str, cap: int) -> str:
 
 
 _THINK = re.compile(r"<think>.*?</think>\s*", re.S)
+_WHATS_IN = re.compile(r"\b(?:what(?:'s|’s|s| is| are| do i have| files?\b.*)|which files?|list|show)\b.*\b(?:in|inside|folder|files|directory)\b", re.I)
+_NAMES_TOLD = 20       # how many names are said at most
 _META = ("activate_skill", "find_tools")    # always offered when skills are on (never trimmed)
 
 
@@ -662,6 +664,7 @@ class Agent:
         self.denials = 0
         self._undone: list[tuple[str, str]] = []   # (what, why) of steps that were refused, for the last answer
         self._did = 0                             # steps that worked, not counting skills and tool lookups
+        self._listed: tuple[list[str], int] | None = None   # (names, how many) if a folder listing is all that ran
         self.malformed = 0
         self.nudges = 0
         self.after_untrusted = False
@@ -997,6 +1000,9 @@ class Agent:
         needs = data.get("needs_user") if isinstance(data, dict) else None
         note = None
         self._did += ok and name not in _META
+        if ok and name not in _META:
+            names = data.get("names") if name == "fs_list" and isinstance(data, dict) else None
+            self._listed = (list(names), int(data.get("count") or len(names))) if names and self._did == 1 else None
         if needs:   # login / CAPTCHA / bot wall: hand the page to the user (raises _Stop on cancel)
             note = await self._takeover(cid, name, args, needs, output)
             ok = True
@@ -1237,8 +1243,21 @@ class Agent:
         fa.refused = True
         return fa
 
+    def _tell(self, fa: FinalAnswer) -> FinalAnswer:
+        """"What's in the photos folder?" "Listed contents of the photos folder." (seen 2026-12-22). True, and no use.
+        When a folder listing was the only step and the answer has no name and no number from it, the names are added."""
+        if not self._listed or fa.stopped or self._undone or not _WHATS_IN.search(self._user_text):
+            return fa
+        names, count = self._listed
+        said = fa.summary.lower()
+        if re.search(r"\d", said) or any(Path(n).stem.lower() in said for n in names):
+            return fa
+        more = count - len(names[:_NAMES_TOLD])
+        fa.summary = f"{fa.summary.rstrip()} In it: {', '.join(names[:_NAMES_TOLD])}" + (f", and {more} more." if more > 0 else ".")
+        return fa
+
     def _finish(self, fa: FinalAnswer) -> FinalAnswer:
-        fa = self._honest(fa)
+        fa = self._tell(self._honest(fa))
         if self._shown.strip() != fa.summary.strip():
             self._answer_reset(fa.stopped or "the final answer reads differently")
         try:

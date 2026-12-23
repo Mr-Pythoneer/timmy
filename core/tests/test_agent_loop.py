@@ -945,3 +945,43 @@ async def test_web_tool_named_in_request_moves_into_the_cap(request_text, tool):
     await agent.run(request_text)
     names = [s["function"]["name"] for s in be.bodies[0]["tools"]]
     assert tool in names and len(names) <= 10 and names[0] == "browser_open"
+
+
+# ------------------------------------------------------------------ "what's in it?" gets the names (D-70)
+
+def listing(names):
+    t = FakeTool("fs_list", output="\n".join(names))
+
+    async def run(args, ctx):
+        return SimpleNamespace(ok=True, output=t.output, untrusted=False, source=None, undo=None,
+                               data={"count": len(names), "names": names})
+    t.run = run
+    return t
+
+
+def said(text):
+    return reply(tc("final_answer", {"summary": text, "verified": ["listed"], "not_verified": []}, cid="end"))
+
+
+@pytest.mark.parametrize("ask,answer,added", [
+    ("What's in the photos folder?", "Listed contents of the photos folder.", True),
+    ("list the files on my desktop folder", "Here you go.", True),
+    ("What's in the photos folder?", "There's a sunset picture and one of a dog.", False),   # told already
+    ("What's in the photos folder?", "3 files.", False),                                    # a count is an answer
+    ("Is the photos folder there?", "Yes, it's there.", False),                             # not what was asked
+])
+async def test_a_listing_is_told_not_just_done(ask, answer, added):
+    agent, _, events = make([reply(tc("fs_list", {"path": "photos"})), said(answer)], tools=[listing(["dog.png", "sunset.heic"])])
+    fa = await agent.run(ask)
+    assert fa.summary == (f"{answer} In it: dog.png, sunset.heic." if added else answer)
+    assert ev(events, "final")[0].data["summary"] == fa.summary
+
+
+async def test_a_long_listing_is_cut_and_other_work_leaves_the_answer_alone():
+    names = [f"file-{chr(97 + i)}.txt" for i in range(25)]
+    agent, _, _ = make([reply(tc("fs_list", {})), said("Listed it.")], tools=[listing(names)])
+    fa = await agent.run("what's in my folder?")
+    assert fa.summary.endswith("file-t.txt, and 5 more.")
+    agent, _, _ = make([reply(tc("fs_list", {})), reply(tc("fs_read", {}, cid="b")), said("Done.")],
+                       tools=[listing(names), FakeTool("fs_read")])
+    assert (await agent.run("show me what the note in my folder says")).summary == "Done."

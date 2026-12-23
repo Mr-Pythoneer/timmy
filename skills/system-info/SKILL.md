@@ -8,7 +8,7 @@ metadata:
 ---
 # System info
 
-Start with `system_info` what=battery | memory | cpu | disk | apps | os | sound (or all). It answers most questions in one call: "what's using my memory" is memory, "why is my Mac slow or hot" is cpu and memory.
+Start with `system_info` what=battery | memory | cpu | disk | apps | os | sound | appearance (or all). It answers most questions in one call: "what's using my memory" is memory, "why is my Mac slow or hot" is cpu and memory, "is dark mode on" is appearance.
 
 Read-only shell commands for the rest (`run_shell`):
 - battery detail: `pmset -g batt`

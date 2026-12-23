@@ -725,6 +725,7 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - **A head start** (`warm`, `docs/ipc.md`): when you press the talk key or open the text field, the model loads and reads the top while you are still talking. Only into memory that is free: nothing is pushed out for a guess. Closed still means off.
 - **`system_info` names the apps** that use the most memory and CPU. Without that the model wrote 16 shell commands in a row to find out (145 s).
 - **One broken reply:** the reader split lines at U+2028, a rare invisible character that was in a note. That cut a reply in half and ended the run. Now it only splits at real line ends.
+- Measured on the installed app, typed, from a cold start: "What do I have next?" 0.3 s, battery 0.2 s, a question for the model 11.8 s the first time and 5 to 8 s after that. All 38 everyday test tasks together: 1,011 s before, 725 s now.
 - Measured and *not* used, because they didn't help here: KV cache in f16, bigger batches, closer checkpoints, guessing repeated text (`ngram-mod`).
 - What this doesn't change: how fast the model writes, about 15 to 25 word pieces a second. Long answers still take a while, and a hot or busy Mac is slower.
 

@@ -36,7 +36,7 @@ Do these two things before you start the clock:
 
 Press **Cmd+F4**. Say "what's my battery at?" Press **Cmd+F4** again to send, or just stop talking.
 
-The bar shows your words, then the answer, and Timmy speaks it. The first request is slow, because the models have to load: 16.9 s in one test ([PHASE6-REPORT](docs/measurements/2026-12-21-PHASE6-REPORT.md)). Do it once before showing someone.
+The bar shows your words, then the answer, and Timmy speaks it. Everyday questions like this one take well under a second to look up, because no model is needed (D-65). The first request that does need the model is slower, because it has to load: about 12 s in one test on an M4 MacBook Air. Do one of those before showing someone.
 
 If nothing happens, hold fn as well. See "F-keys" in SETUP.md.
 

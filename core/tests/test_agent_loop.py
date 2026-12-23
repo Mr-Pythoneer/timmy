@@ -1081,3 +1081,25 @@ async def test_a_conversation_that_never_fits_says_so_plainly():
     agent.backend = be
     fa = await agent.run("list the files")
     assert fa.stopped == "error" and "too much to keep in mind" in fa.summary and "HTTP" not in fa.summary and be.refused == 3
+
+
+async def test_typing_a_copy_is_stopped_and_points_to_the_copy_tool():
+    typed = {"path": "thesis.bak.md", "content": "[Content of thesis.md]"}
+    write, copy = FakeTool("fs_write", "files"), FakeTool("fs_copy", "files")
+    agent, be, _ = make([reply(tc("fs_write", typed)), reply(tc("fs_copy", {"src": "thesis.md", "dst": "thesis.bak.md"}, cid="b")),
+                         reply(tc("fs_write", {"path": "index.md", "content": "- thesis"}, cid="c")), final("copied")], tools=[write, copy])
+    await agent.run("Make a backup copy of thesis.md called thesis.bak.md and note it in index.md.")
+    assert len(copy.runs) == 1 and [c["path"] for c in write.runs] == ["index.md"]           # after a real copy, writing is fine
+    assert "typing a file is not a copy" in be.bodies[1]["messages"][-1]["content"]
+
+
+async def test_a_new_text_of_its_own_still_goes_through():
+    args = {"path": "slogans.md", "content": "Buy more bikes"}
+    write = FakeTool("fs_write", "files")
+    agent, _, _ = make([reply(tc("fs_write", args)), reply(tc("fs_write", args, cid="b")), final("ok")], tools=[write, FakeTool("fs_copy", "files")])
+    await agent.run("Write ad copy for my bike shop to slogans.md")
+    assert len(write.runs) == 1
+    write = FakeTool("fs_write", "files")
+    agent, _, _ = make([reply(tc("fs_write", args)), final("ok")], tools=[write, FakeTool("fs_copy", "files")])
+    await agent.run("Write slogans to slogans.md")                                              # no word about copying: never stopped
+    assert len(write.runs) == 1

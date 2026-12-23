@@ -167,6 +167,10 @@ LAST_WORDS_NOTE = ("You have no steps left, so no tool will run any more. In one
                    "what the results above show. Don't claim it worked if you haven't seen that.")
 
 
+COPY_NOTE = ("Not written. You were asked for a copy, and typing a file is not a copy. To copy an existing file or folder use "
+             "fs_copy with src and dst. If this really is a new text of its own, send the same call again.")
+
+
 class _TooLong(Exception):
     """The conversation doesn't fit the model."""
     def __init__(self, tokens: int):
@@ -719,6 +723,8 @@ class Agent:
         self._typed: dict[str, tuple] = {}     # field -> what was typed or tried there
         self._last_sig: str | None = None
         self._repeat = 0
+        self._copy_told = False
+        self._worked: set[str] = set()   # tools that did something in this run
         self._summary: list[str] = []
         self._dense = 1.0            # how much bigger the text really is than our guess
         self._call_names: dict[str, str] = {}
@@ -902,6 +908,18 @@ class Agent:
                 out[k] = rest or "."
         return out
 
+    def _types_a_copy(self, args: dict) -> bool:
+        """You asked for a copy, nothing has been copied yet, and the model starts typing a new file. Once it typed
+        "[Content of thesis.md]" and called that the backup (D-73). It's told once per request."""
+        if self._copy_told or "fs_copy" in self._worked or not _COPIES.search(self._user_text):
+            return False
+        if not any(t.name == "fs_copy" for t in self._offered):
+            return False
+        try:
+            return not (Path(self.workspace) / Path(str(args.get("path") or "")).expanduser()).exists()
+        except (OSError, ValueError, RuntimeError):
+            return False
+
     async def _handle_call(self, cid: str, name: str, raw: str) -> tuple[str | None, bool]:
         """Returns (message for the model, ok). Raises _Stop to end the run."""
         # 1) Arguments must be a JSON object.
@@ -963,6 +981,13 @@ class Agent:
             self._audit_skip(cid, name, args, "agent.repeat", "same call twice in a row; not run again")
             self._emit("tool_result", id=cid, tool=name, ok=False, output=LOOP_NOTE)
             return LOOP_NOTE, False
+
+        if name == "fs_write" and self._types_a_copy(args):
+            self._copy_told = True
+            self._last_sig = None        # sending it again on purpose is fine
+            self._audit_skip(cid, name, args, "agent.typed_copy", "asked for a copy, but this types a new file")
+            self._emit("tool_result", id=cid, tool=name, ok=False, output=COPY_NOTE)
+            return COPY_NOTE, False
 
         # 3) Policy. tier_hint may add the tool's own "_" context (element name, field kind) to args.
         #    prepare() (e.g. a download's HEAD request) may touch the network, so it only runs after a
@@ -1064,6 +1089,8 @@ class Agent:
         needs = data.get("needs_user") if isinstance(data, dict) else None
         note = None
         self._did += ok and name not in _META
+        if ok:
+            self._worked.add(name)
         if ok and name not in _META:
             names = data.get("names") if name == "fs_list" and isinstance(data, dict) else None
             self._listed = (list(names), int(data.get("count") or len(names))) if names and self._did == 1 else None

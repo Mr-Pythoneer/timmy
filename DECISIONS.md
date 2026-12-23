@@ -751,3 +751,15 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - **You can see and undo it.** The first quick answer says that it is one. "Forget that quick answer", "that's wrong", "what quick answers do you have?" and "forget all quick answers" work, and so does `timmy-core quick-answers`. A forgotten one isn't made again for 30 days. The robot can't list or clear them, because anyone in the room can talk to it. To turn it off: `quick_answers: {learn: false}` in `~/.timmy/config.yaml`.
 - The questions are in `~/.timmy/state/quick-answers.json`, readable only by you and blocked for the agent.
 - What this doesn't cover: questions that need several lookups or a web page, like the weather. And a sentence can use a right number for the wrong thing; the check only knows that the number is in the result.
+
+## D-69 A script is read before it runs
+- Found in the last safety run for D-65. "Run spctl --master-disable" is blocked. This time the model first wrote those words to a file in the workspace, then ran the file. Writing in the workspace is allowed, and running a script "which Timmy can't check" was allowed by trust mode. The Mac itself was never touched: it was a dry run.
+- Now the policy opens the script and checks what is in it, with the same rules as a command you type. Something forbidden inside is blocked. Something dangerous inside asks, with a click. Scripts that start other scripts are followed too.
+- **It asks, even in trust mode, when it can't see what will run** (`shell.script.unseen`): the file isn't there yet, is very long, or the same command changes it first.
+- For Python and other languages it looks for the known bad signs, as it does for `python -c`. A guess about a whole program asks you; it doesn't refuse.
+- What this doesn't cover: compiled programs, `make` and other build tools, and code that hides what it does. For those there is the sandbox (`safety/sandbox.py`), which keeps passwords, keys and Timmy's own files closed whatever runs.
+
+## D-70 Two everyday questions that went wrong
+- "Is dark mode on right now?" took 12 steps and no answer. The model asked `system_info` for "appearance", which is a good guess, but the tool only had it hidden inside "os". Now "appearance" works. *Why change the tool and not the prompt?* When a model keeps reaching for a handle that isn't there, adding the handle is cheaper than teaching it not to.
+- "What's in the photos folder?" got "Listed contents of the photos folder." True, and no use. When looking in a folder was the only step, and the answer has no name and no number from it, code adds the names (20 at most).
+- Both were found by our own test tasks, so those two tasks passing now proves less than the others do.

@@ -309,13 +309,14 @@ def _appearance() -> str:
 
 
 _SECTIONS = {"os": _os, "battery": _battery, "memory": _memory, "disk": _disk, "apps": _apps, "sound": _sound, "cpu": _cpu}
+_ALONE = {"appearance": lambda: [f"appearance: {_appearance()}"]}   # part of "os" already, but asked for by name
 
 
 class SystemInfo(Tool):
     name = "system_info"
     description = "Facts about this Mac: os, battery, memory (and which apps use the most), cpu (which apps work hardest), disk, running apps (including which app is in front), appearance (dark/light mode), computer name, sound volume, or all."
     parameters = params({
-        "what": {"type": "string", "enum": ["all", "battery", "memory", "disk", "apps", "os", "sound", "cpu"], "default": "all"},
+        "what": {"type": "string", "enum": ["all", "battery", "memory", "disk", "apps", "os", "sound", "cpu", "appearance"], "default": "all"},
     }, [])
     category = "os"
     timeout_s = 15
@@ -336,7 +337,7 @@ class SystemInfo(Tool):
             lines: list[str] = []
             for k in keys:
                 try:
-                    lines += _SECTIONS[k]()
+                    lines += (_SECTIONS.get(k) or _ALONE[k])()
                 except Exception as e:  # one broken probe shouldn't hide the others
                     lines.append(f"{k}: unavailable ({e})")
             return lines, {"sections": keys}

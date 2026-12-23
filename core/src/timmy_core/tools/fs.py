@@ -229,6 +229,7 @@ class FsList(Tool):
         depth = max(1, min(int(args.get("depth") or 1), 5))
         pattern = args.get("pattern")
         lines: list[str] = []
+        names: list[str] = []
         total = 0
         skipped = 0
 
@@ -259,6 +260,7 @@ class FsList(Tool):
                     if len(lines) < self.MAX_ENTRIES:
                         name = rel + ("/" if kind == "d" else "")
                         lines.append(f"{kind}  {name}" + (f"  {extra}" if extra else ""))
+                        names.append(name)
                 if kind == "d" and level < depth:
                     walk(full, level + 1)
 
@@ -271,7 +273,7 @@ class FsList(Tool):
         if not total:
             lines.append("(empty)" if not pattern else f"(nothing matches {pattern})")
         return ToolResult(ok=True, output="\n".join([head, *lines]),
-                          data={"count": total, "path": str(root)})
+                          data={"count": total, "path": str(root), "names": names})
 
 
 # ---------------------------------------------------------------- fs_read

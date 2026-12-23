@@ -92,3 +92,8 @@ async def test_system_info_sections(tmp_path, what, needle):
 async def test_system_info_all(tmp_path):
     res = await info.run({}, make_ctx(tmp_path))
     assert res.ok and "memory:" in res.output and "uptime" in res.output
+
+
+async def test_appearance_can_be_asked_for_by_name(tmp_path):
+    r = await info.run({"what": "appearance"}, make_ctx(tmp_path))
+    assert r.ok and r.output in ("appearance: dark mode", "appearance: light mode")

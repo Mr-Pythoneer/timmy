@@ -126,7 +126,19 @@ Look at `skills/mcp-demo/`. An MCP server is a separate program that offers tool
 - Its output always counts as untrusted.
 - If it fails, read `~/.timmy/logs/mcp-mcp-demo.log`.
 
-### 4. Check it
+
+### 4. A bridge to an app
+
+A bridge gives Timmy a few exact tools for one Mac app. There is one file per app in `core/src/timmy_core/bridges/`; `music.py` is a good one to read first. To add one:
+
+1. Make `myapp.py` with `bridge = Bridge("My App", "its.bundle.id", about="""when to use which tool""")`.
+2. Put `@bridge.tool(0)` above each function. The number is the tier: 0 reads, 1 small and easily undone, 2 changes something, 3 sends. The docstring is what the model reads.
+3. For AppleScript use `bridge.osa("…", value)`, and `item 1 of argv` inside the script. **Never** put a value into the script text itself: a title with a quote in it could turn into code.
+4. Add `SAMPLES`, one example call per tool. `tests/test_bridges.py` then checks your file by itself. It compiles the scripts without running them, so nothing on your Mac moves.
+
+The bridge opens together with the app's drawer. Try whether the model picks your tool with `eval/bridges/run_bridge_eval.py`: the answers there are made up, so no app is touched.
+
+### 5. Check it
 
 ```sh
 uv run python -c "from timmy_core.skills import parse_skill; print(parse_skill('../skills/timers/SKILL.md', strict=True))"
@@ -134,7 +146,7 @@ uv run python -c "from timmy_core.skills import parse_skill; print(parse_skill('
 
 Change the path to your skill. `strict=True` turns mistakes in the file into errors. `core/tests/test_skills.py` has the tests.
 
-### 5. Optional: open it right away
+### 6. Optional: open it right away
 
 Normally the model spends one step opening a drawer. For requests that can mean only one thing, `TRIGGERS` in `core/src/timmy_core/agent/preopen.py` opens it before the first step. This halved the GPU time of "what's my battery at?" ([efficiency](measurements/2026-12-21-efficiency.md)). Keep your pattern narrow: "text my mom" is about messages, "text book" is not.
 

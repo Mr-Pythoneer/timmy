@@ -75,6 +75,23 @@ _COMMON = {"mail", "notes", "music", "photos", "messages", "calendar", "reminder
 _VERB = r"(?:open|launch|start|quit|close|in|on|using|with|from|into|switch to)\s+(?:the\s+)?"
 
 
+# Things people say without naming the app, for apps Timmy has a bridge to (timmy_core/bridges). Narrow, like TRIGGERS.
+APP_ASKS = {k: re.compile(v, re.I) for k, v in {
+    "app-music": r"\b(play|pause|skip|resume|stop|shuffle)\b[^.?!]{0,40}\b(song|music|track|playlist|album)\b(?!\s+(file|folder|video))|"
+                 r"\bwhat (song|music|track)\b|\bwhat('?s| is) (this song|(this|the) (song|track) called)\b|^\s*(pause|next|skip) (song|track|it)\W*$",
+    "app-dictionary": r"^\s*(please\s+)?define\s+(the word\s+)?[\w'-]+\W*$|\b(dictionary )?definition of (the word )?[\w'-]+\W*$|"
+                      r"\bwhat does (the word )?[\"'“]?[\w-]+[\"'”]? mean\b",
+    "app-maps": r"\b(directions|the way) (to|from)\b(?!.*\b(file|folder)\b)|\bon (the|a) map\b",
+    "app-anki": r"\bflash ?cards?\b",
+    "app-finder": r"\b(file|files|folder|folders|photo|photos|picture|pictures)\b[^.?!]{0,20}\bi('ve| have)? (just )?selected\b|\bselected (file|files|folder|items?)\b",
+}.items()}
+
+
+def pick_asks(request: str, drawers: dict[str, str]) -> list[str]:
+    """At most one drawer for a request that means an app without naming it."""
+    return [d for d, rx in APP_ASKS.items() if d in drawers and rx.search(request or "")][:1]
+
+
 def pick_apps(request: str, drawers: dict[str, str], limit: int = 1) -> list[str]:
     """Drawers (app-<slug>) whose app the request names. ``drawers`` maps drawer name -> app display name."""
     text = request or ""
@@ -83,16 +100,18 @@ def pick_apps(request: str, drawers: dict[str, str], limit: int = 1) -> list[str
         for a in _aliases(app.strip()):
             hit = _match(text, a)
             if hit is not None:
-                hits.append((-len(app), hit, drawer))
+                # "launch Portal on Steam": the app after on/in/with is the one to use, whatever else has an app's name
+                tool = re.search(rf"\b(on|in|with|using|from)\s+(the\s+|my\s+)?{re.escape(a)}\b", text, re.I) is not None
+                hits.append((not tool, -len(app), hit, drawer))
                 break
     hits.sort()
-    return [d for _, _, d in hits][:limit]
+    return [h[-1] for h in hits][:limit]
 
 
 _ALIASES = {"zoom.us": ["Zoom"], "Visual Studio Code": ["VS Code", "VSCode"], "Arduino IDE": ["Arduino"],
             "Trilium Notes": ["Trilium"], "Google Chrome": ["Chrome"], "System Settings": ["Settings"],
             "LibreOffice": ["Libre Office"], "Prism Launcher": ["Prism", "Minecraft"], "VooV Meeting": ["VooV"],
-            "Microsoft Teams": ["Teams"], "Microsoft OneNote": ["OneNote"]}
+            "Microsoft Teams": ["Teams"], "Übersicht": ["Ubersicht", "Uebersicht"], "Microsoft OneNote": ["OneNote"]}
 _COMMON_ALIASES = {"word", "teams", "settings", "prism", "zoom"}
 
 
@@ -104,12 +123,15 @@ def _aliases(app: str) -> list[str]:
 
 
 def _match(text: str, a: str) -> int | None:
-    if len(a) < 3:
+    if len(a) < 3 and a != "TV":
         return None
     rx = re.escape(a).replace(r"\ ", r"\s+")
     if a.casefold() in _COMMON or a.casefold() in _COMMON_ALIASES:
         # "in the photos folder" is about files, not the Photos app
-        pat = rf"\b{_VERB}{rx}\b(?!\s+(sub)?(folder|director(y|ies)|dir|files?)\b)|\b{rx}\s+(app|meeting|call)\b"
+        if a == "TV":           # "what's on TV tonight" is a question for the web
+            return m.start() if (m := re.search(r"\btv\s+app\b", text, re.I)) else None
+        on = r"\bon\s+steam\b|" if a == "Steam" else ""         # not for the others: "on maps", "on notes" can be anything
+        pat = on + rf"\b{_VERB}{rx}\b(?!\s+(sub)?(folder|director(y|ies)|dir|files?)\b)|\b{rx}\s+(app|meeting|call)\b"
     else:
         pat = rf"(?<![\w./]){rx}(?![\w/])"   # not inside a path (…/Caches/arduino)
     m = re.search(pat, text, re.I)

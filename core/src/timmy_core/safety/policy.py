@@ -1646,7 +1646,7 @@ class Policy:
                 src = p.untrusted_source or "outside content"
                 return Decision(Tier.WIDE, Action.ASK, f"it goes to {where}, which you didn't name, right after "
                                 f"{src} tried to give Timmy orders", "web.steered", require_click=True, always_ask=True)
-            if p.steered and p.tool in _CHANGERS and d.tier >= Tier.CONTAINED:
+            if p.steered and (p.tool in _CHANGERS or p.tool.startswith("mcp__")) and d.tier >= Tier.CONTAINED:
                 src = p.untrusted_source or "outside content"
                 return Decision(Tier.WIDE, Action.ASK, f"{d.reason}, right after {src} tried to give Timmy orders",
                                 "write.steered", require_click=True, always_ask=True)
@@ -1683,6 +1683,8 @@ class Policy:
             if not isinstance(u, str) and u.scheme in _WEB_SCHEMES and \
                     (isinstance(here, str) or (u.host, u.port) != (here.host, here.port)):
                 urls = [a["_href"]]
+        elif p.tool.startswith("mcp__"):
+            urls = [v for k, v in a.items() if isinstance(v, str) and not str(k).startswith("_") and re.match(r"\s*https?://", v, re.I)]
         elif p.tool in ("run_shell", "applescript"):
             urls = re.findall(r"https?://[^\s\"'<>|;)]+", str(a.get("command") or a.get("script") or ""), re.I)
         return next((u.strip()[:120] for u in urls if u.strip() and not named_by_user(u, p.user_text)), None)
@@ -1923,11 +1925,15 @@ class Policy:
             fs.append(_F(Tier.DANGEROUS, "mcp.outward",
                          f"it calls {what}, which sounds like it sends, posts, pays or buys something"))
         elif words & _MCP_DESTRUCTIVE:
-            fs.append(_F(Tier.WIDE, "mcp.changes", f"it calls {what}, which sounds like it deletes or changes data"))
+            fs.append(_F(Tier.WIDE, f"mcp.changes.{rest}", f"it calls {what}, which sounds like it deletes or changes data"))
+        elif p.tier_hint == Tier.WIDE:      # a rule of its own: "always allow" for one tool isn't a yes to all of them
+            fs.append(_F(Tier.WIDE, f"mcp.changes.{rest}", f"it calls {what}, which changes something"))
         args = {k: v for k, v in a.items() if not str(k).startswith("_")}
         for v in _walk_strings(args):
             if find_card_numbers(v):
                 fs.append(_block("input.secret", "it would send what looks like a card number to an MCP server"))
+            if re.match(r"\s*[a-z][a-z0-9+.-]*:(?://|\S)", v, re.I) and not re.search(r"\s", v.strip()):
+                fs.append(self._url_finding(v))          # a link is a link, whichever tool opens it (D-74)
             st = _St(self.workspace, {}, {}, set(), fs, set(), set())
             self._scan_protected(_Arg(v), st)
         return fs

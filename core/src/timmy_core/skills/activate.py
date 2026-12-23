@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable
 
@@ -92,6 +92,7 @@ class SkillManager:
                 log_dir = Path("~/.timmy/logs").expanduser()
         self.log_dir = Path(log_dir)
         self.active: dict[str, ActiveSkill] = {}
+        self.workspace: Path | None = None     # where an app bridge may put new files; the agent fills it in
         self.on_event: Callable[[str, dict], None] | None = None
         self.offered: Callable[[], set[str]] = lambda: set()
         self._builtin_tools = builtin_tools
@@ -167,7 +168,10 @@ class SkillManager:
                 act.visible.append(tool.name)
                 taken.add(tool.name)
             if skill.mcp is not None:
-                server = McpServer(skill.name, skill.mcp, skill.path, log_dir=self.log_dir, idle_s=self.idle_s)
+                spec = skill.mcp
+                if self.workspace is not None and skill.name.startswith("app-"):
+                    spec = replace(spec, env={**spec.env, "TIMMY_WORKSPACE": str(self.workspace)})
+                server = McpServer(skill.name, spec, skill.path, log_dir=self.log_dir, idle_s=self.idle_s)
                 try:
                     defs = await server.list_tools()
                 except Exception as e:  # noqa: BLE001
@@ -185,6 +189,8 @@ class SkillManager:
                     act.own[tool.name] = tool
                     act.visible.append(tool.name)
                     taken.add(tool.name)
+                if skill.name.startswith("app-"):    # the app's own tools first: the slots for tools can run out
+                    act.visible.sort(key=lambda n: n not in act.own)
             if skill.mcp is not None and act.server is None and not act.own and not act.visible:
                 return ToolResult(ok=False, output=f"The {skill.name} skill couldn't open. " + " ".join(notes),
                                   data={"error": "skill_failed"})

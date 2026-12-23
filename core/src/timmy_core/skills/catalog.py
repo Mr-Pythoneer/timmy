@@ -410,9 +410,32 @@ def discover(dirs: Iterable[tuple[Path, bool]], *, strict: bool = False) -> Cata
                 # generated from app metadata: instructions only. Code here was put there by something else.
                 warnings.append(f"{md}: its code was ignored; app drawers hold instructions only")
                 s.python_tools, s.mcp = [], None
+            if root.name == GENERATED and builtin:
+                _add_bridge(s)
             warnings.extend(f"{md}: {w}" for w in s.warnings)
             skills.append(s)
     return Catalog(skills, warnings)
+
+
+def _add_bridge(s: Skill) -> None:
+    """An app drawer whose app has a bridge (timmy_core/bridges) gets its tools. What to start comes from our own code,
+    never from the drawer's file (D-74)."""
+    from .. import bridges
+    name = bridges.by_drawer().get(s.name)
+    if name is None:
+        return
+    try:
+        b = bridges.load(name)
+    except Exception as e:  # noqa: BLE001 - a broken bridge leaves the drawer as it was
+        s.warnings.append(f"its bridge didn't load: {type(e).__name__}: {e}")
+        return
+    s.mcp = McpSpec(command="{python}", args=["-m", "timmy_core.bridges", name], tier_map=dict(b.tiers), default_tier=2)
+    s.tools = [t for t in s.tools if t in ("open_app", "ui_tree", "ui_act")]       # the model has room for ten tools
+    rest = s.body.split("\n", 1)[1].strip() if s.body.startswith("# ") else s.body
+    if len(rest) > 900:
+        rest = rest[:900].rsplit("\n", 1)[0] + "\n…"
+    s.body = (f"# {b.app}\n\nUse this app's own tools (mcp__{s.name}__…) first; they're exact and quick.\n{b.about}\n\n"
+              f"Only if they can't do it:\n{rest}")
 
 
 def builtin_dir() -> Path:

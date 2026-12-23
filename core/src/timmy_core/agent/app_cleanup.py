@@ -143,6 +143,12 @@ class AppCleanup:
         self.calls = []
 
     def note_call(self, tool: str, args: Any) -> None:
+        if tool.startswith("mcp__app-"):           # an app bridge: its tools never say which app they start
+            from ..bridges import by_drawer, load
+            name = by_drawer().get(tool.split("__")[1])
+            if name is not None and not load(name).keep_open:
+                self.calls.append(load(name).bundle)
+            return                                 # words in its arguments aren't apps Timmy opened
         try:
             self.calls.append(f"{tool} {json.dumps(args, default=str)[:4000]}")
         except Exception:

@@ -1,0 +1,39 @@
+# request, and the bridge tool (app/tool) that has to be used. `has`: words the call's arguments must contain.
+- {ask: "what song is playing right now?", want: [music/now_playing]}
+- {ask: "play some Daft Punk music in the Music app", want: [music/play], has: daft punk}
+- {ask: "add milk to my reminders app list", want: [reminders/add_reminder], has: milk}
+- {ask: "look in the Notes app for my pancake recipe", want: [notes/search_notes], has: pancake}
+- {ask: "what's Anna's phone number? look in Contacts", want: [contacts/find_contact], has: anna}
+- {ask: "find my beach pictures in the Photos app", want: [photos/search_photos], has: beach}
+- {ask: "which file do I have selected in Finder?", want: [finder/selection]}
+- {ask: "what tabs do I have open in Chrome?", want: [chrome/tabs]}
+- {ask: "open wikipedia.org in Safari", want: [safari/open_page], has: wikipedia}
+- {ask: "read me the document I have open in Word", want: [word/read_text]}
+- {ask: "what's in cells A1 to C5 in Excel?", want: [excel/read_range], has: "a1:c5"}
+- {ask: "how many slides does my open PowerPoint have?", want: [powerpoint/slides]}
+- {ask: "do I have unread mail in Outlook?", want: [outlook/unread_count, outlook/recent]}
+- {ask: "which virtual machines do I have in UTM?", want: [utm/machines]}
+- {ask: "start my Windows machine in UTM", want: [utm/start_machine], has: windows}
+- {ask: "which Minecraft instances do I have?", want: [prism_launcher/instances]}
+- {ask: "what games did I install with itch?", want: [itch/installed_games]}
+- {ask: "launch Portal on Steam", want: [steam/start_game], has: portal}
+- {ask: "how many flashcards do I have to review?", want: [anki/decks]}
+- {ask: "search Trilium for photosynthesis", want: [trilium/search_notes], has: photosynthesis}
+- {ask: "what's the newest story on Scanner?", want: [scanner/latest_stories]}
+- {ask: "what do I still owe in Tax Collector?", want: [tax_collector/tasks]}
+- {ask: "define ephemeral", want: [dictionary/define], has: ephemeral}
+- {ask: "show me directions to Toronto Pearson airport", want: [maps/directions], has: pearson}
+- {ask: "which VS Code extensions do I have?", want: [vscode/extensions]}
+- {ask: "what are my Hammerspoon hotkeys?", want: [hammerspoon/hotkeys]}
+- {ask: "which models do I have in LM Studio?", want: [lm_studio/models]}
+- {ask: "what were my last PyCharm projects?", want: [pycharm/recent_projects]}
+- {ask: "what objects are in robot.blend? use Blender", want: [blender/blend_info], has: robot.blend}
+- {ask: "check bracket.scad for errors with OpenSCAD", want: [openscad/check_scad], has: bracket.scad}
+- {ask: "turn report.docx into a pdf with LibreOffice", want: [libreoffice/convert_document], has: report.docx}
+- {ask: "make a jpg from sunset.nef with darktable", want: [darktable/develop_photo], has: sunset.nef}
+- {ask: "slice box.stl for my A1 mini in BambuStudio", want: [bambu/slice_model], has: mini}
+- {ask: "what board is plugged in? check with Arduino", want: [arduino_ide/connected_boards]}
+- {ask: "which tracks are in my open Audacity project?", want: [audacity/tracks]}
+- {ask: "make a picture of a red bicycle with Draw Things", want: [draw_things/make_image], has: bicycle}
+- {ask: "which class did I record last in ClassCapture?", want: [classcapture/recordings, classcapture/recording_summary]}
+- {ask: "show tomorrow in Ledger", want: [ledger/classes, ledger/open_day], has: tomorrow}

@@ -17,6 +17,7 @@ import os
 import plistlib
 import re
 import hashlib
+import unicodedata
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,7 +25,8 @@ from typing import Any, Iterable
 
 APP_DIRS = [Path("/Applications"), Path("/System/Applications"), Path("/System/Applications/Utilities"),
             Path("~/Applications").expanduser()]
-_IDENT = re.compile(r"^[A-Za-z][A-Za-z0-9 ._+&'-]{0,48}$")
+FINDER = Path("/System/Library/CoreServices/Finder.app")       # the one app people use that lives with the system's own parts
+_IDENT = re.compile(r"^[A-Za-zÀ-ɏ][A-Za-z0-9À-ɏ ._+&'-]{0,48}$")        # À-ɏ: Latin letters with accents (Übersicht)
 _SKIP_SUITES = {"Standard Suite", "Text Suite", "Type Definitions", "Type Names", "Required Suite",
                 "Miscellaneous Standards", "Internet suite", "Microsoft Office Suite"}
 
@@ -115,12 +117,13 @@ class AppInfo:
 
 
 def slug(name: str) -> str:
-    s = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    plain = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))      # Ü -> U
+    s = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
     return ("app-" + s)[:64].rstrip("-")
 
 
 def _ident(x: Any) -> str | None:
-    x = str(x or "").strip()
+    x = unicodedata.normalize("NFC", str(x or "")).strip()       # the disk may store Ü as U and two dots
     return x if _IDENT.match(x) else None
 
 
@@ -244,7 +247,7 @@ def scan(dirs: Iterable[Path] = APP_DIRS) -> list[AppInfo]:
     for d in dirs:
         if not d.is_dir():
             continue
-        for app in sorted(d.glob("*.app")):
+        for app in sorted(d.glob("*.app")) + ([FINDER] if d == APP_DIRS[1] else []):
             info = inspect_app(app)
             if info and info.bundle_id.startswith(OWN_BUNDLE):       # "hey Timmy, …" is not about the Timmy app
                 continue
@@ -253,7 +256,7 @@ def scan(dirs: Iterable[Path] = APP_DIRS) -> list[AppInfo]:
     return list(seen.values())
 
 
-SCAN_VERSION = 3       # bump when the drawers' text changes, so they are rewritten once
+SCAN_VERSION = 4       # bump when the drawers' text changes, so they are rewritten once
 
 
 def fingerprint(dirs: Iterable[Path] = APP_DIRS) -> str:

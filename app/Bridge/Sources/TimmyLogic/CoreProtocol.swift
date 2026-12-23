@@ -158,6 +158,9 @@ public enum EventText {
         case "calc": return "Doing the maths…"
         case "activate_skill", "find_tools": return "Finding the right tool…"
         case "final_answer": return "Writing the answer…"
+        case let t where t.hasPrefix("mcp__app-"):      // an app bridge: "mcp__app-google-chrome__tabs"
+            let app = t.dropFirst("mcp__app-".count).components(separatedBy: "__")[0]
+            return "Using \(app.split(separator: "-").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " "))…"
         default: return "Using \(tool.replacingOccurrences(of: "_", with: " "))…"
         }
     }

@@ -271,6 +271,7 @@ class Agent:
         try:
             skills.on_event = lambda kind, data: self._emit(kind, **data)
             skills.offered = lambda: {t.name for t in getattr(self, "_offered", [])}
+            skills.workspace = self.workspace
         except Exception:
             pass
         return skills
@@ -1129,7 +1130,7 @@ class Agent:
         if self.skills is None or "activate_skill" not in self._all_tools():
             return
         try:
-            from .preopen import LEDGER_ASKS, pick, pick_apps
+            from .preopen import LEDGER_ASKS, pick, pick_apps, pick_asks
             cat = self.skills.catalog
             builtin = {n for n in cat.names() if getattr(cat.get(n), "builtin", False)}
             names = pick(request, builtin)
@@ -1141,7 +1142,7 @@ class Agent:
             names = [n for n in names if n not in swaps]
             by_app = {title.casefold(): n for n, title in drawers.items()}
             own = [by_app[a.casefold()] for a in mine.apps_for(request) if a.casefold() in by_app]
-            names += [d for d in dict.fromkeys(own + pick_apps(request, drawers)) if d not in names]
+            names += [d for d in dict.fromkeys(own + (pick_apps(request, drawers) or pick_asks(request, drawers))) if d not in names]
             if "claude" in names:                # its own tool beats clicking around in the app
                 names = [n for n in names if n != "app-claude"]
         except Exception as e:

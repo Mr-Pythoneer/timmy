@@ -437,5 +437,12 @@ def test_app_drawers_cannot_bring_code(tmp_path):
                                 "    mcp: {command: /bin/echo}\n---\nhi\n")
     data = yaml.safe_load((CONFIG_DIR / "timmy.example.yaml").read_text())
     data["paths"]["home"] = str(tmp_path)
-    s = load_catalog(Config(data, {})).get("app-notes")
+    other = tmp_path / "app-drawers" / "app-nobridge"
+    other.mkdir()
+    (other / "SKILL.md").write_text((d / "SKILL.md").read_text().replace("app-notes", "app-nobridge"))
+    cat = load_catalog(Config(data, {}))
+    s = cat.get("app-notes")
+    # Notes has a bridge: what starts is Timmy's own module, never what the file says (D-74)
+    assert not s.python_tools and (s.mcp.command, s.mcp.args, s.mcp.env) == ("{python}", ["-m", "timmy_core.bridges", "notes"], {})
+    s = cat.get("app-nobridge")
     assert s is None or (not s.python_tools and s.mcp is None)

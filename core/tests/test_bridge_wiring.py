@@ -158,3 +158,14 @@ def test_the_app_after_on_or_in_is_the_one_to_use():
 def test_writing_to_someone_always_asks():
     for app, tool in (("mail", "make_draft"), ("outlook", "draft"), ("messages", "send_message"), ("arduino_ide", "upload_sketch")):
         assert bridges.load(app).tiers[tool] == 3, app
+
+
+def test_questions_about_what_is_in_an_app_go_to_the_tools():
+    from timmy_core.router.rules import apply_rules
+    for q in ("what's Anna's phone number? look in Contacts", "what's in cells A1 to C5 in Excel?", "what's the newest story on Scanner?",
+              "what do I still owe in Tax Collector?", "who wrote the last note in the Notes app?"):
+        assert apply_rules(q).route == "tool", q
+    for q in ("what is Blender?", "what is a macro in Excel?", "what does vlookup do in Excel?", "what's the difference between Word and Pages?",
+              "how do I add a slide in PowerPoint?", "what is a fifth in music?", "write a poem about steam", "define ephemeral",
+              "why is there so much code in Excel?", "what is the word for fear of heights?"):
+        assert apply_rules(q).route == "chat", q

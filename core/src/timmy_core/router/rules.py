@@ -121,6 +121,16 @@ _LOCAL_DATA = _rx(r"\bmy (calendar|schedule|reminders?|notes?|emails?|inbox|mess
                   r"swift|png|jpe?g|heic|key|pages|xlsx?|pptx?|zip)\b|\b(notes|docs|documents|desktop|downloads)"
                   r"/[\w./-]+")
 
+# "What's in A1 to C5 in Excel?": Timmy can look there (timmy_core/bridges). Names that are also ordinary words need "app"
+# ("tempo in music"). A question about a word or an idea stays chat: "what is a macro in Excel?".
+_IN_APP = _rx(r"\b(in|on|from|with|using|to) (my |the )?(contacts|reminders|finder|safari|(google )?chrome|(microsoft )?(word|excel|"
+              r"powerpoint|outlook)|blender|openscad|libre ?office|darktable|audacity|bambu ?studio|arduino( ide)?|draw things|"
+              r"(vs|visual studio) ?code|pycharm|xcode|utm|unity( hub)?|lm studio|hammerspoon|(ü|u|ue)bersicht|kitty|qflipper|steam|"
+              r"prism( launcher)?|itch|anki|trilium( notes)?|ledger|scanner|class ?capture|tax collector|quicktime( player)?|textedit)"
+              r"(?=[?.!,]|$| (app|right now|now|today|tomorrow|still|again|please)\b)|"
+              r"\b(in|on|from|with|using) (my |the )?(music|photos|pages|maps|preview|notes|arc|tv|dictionary|messages|mail) app\b")
+_ABOUT_WORDS = _rx(r"^(what('s| is| are) (a|an|the difference|the point|the meaning)\b|what does\b.*\b(do|mean)\b|explain\b|why\b)")
+
 _HOWTO = _rx(r"^(how (do|can|should|would|could|to) (i|you|u|we|one|people)?\b|how to\b|how does\b|how do\b|"
              r"how is\b|how are\b|"
              r"what('s| is) the (best |easiest |fastest |quickest )?(shortcut|keyboard shortcut|command|way|trick|"
@@ -261,6 +271,8 @@ def apply_rules(text: str, has_image: bool = False) -> RuleHit | None:
         return RuleHit("tool", 0.88 if re.search(r"^(what|whats|what's|do i|did i|is|are|any|when|where|who|"
                                                  r"how many|which)\b", core) else 0.75,
                        reason="needs the user's own data")
+    if _IN_APP.search(core) and not _ABOUT_WORDS.search(core) and not pasted:
+        return RuleHit("tool", 0.88, reason="asks for something in one of the user's apps")
     if re.search(r"\b(look (it |this |that )?up|search (for|online)|find (me|out)|google it)\b", core):
         return RuleHit("tool", 0.88, needs_browser=True, reason="asks for a lookup")
 

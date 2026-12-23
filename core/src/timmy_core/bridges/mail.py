@@ -98,7 +98,8 @@ set out to out & "." & rs & "." & (content of m as text) & rs''', int(id), launc
             + "\n" + re.sub(r"\n\s*\n\s*\n+", "\n\n", body).strip())
 
 
-@bridge.tool(2)
+# Tier 3 although nothing is sent: writing a mail for you has always asked first (policy rule osa.send).
+@bridge.tool(3)
 def make_draft(to: str, subject: str, body: str) -> str:
     """Open a new mail on the screen, filled in but not sent. to: one or more addresses with commas between."""
     people = [x for x in re.split(r"[,;\s]+", to.strip()) if x]

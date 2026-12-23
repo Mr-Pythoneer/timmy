@@ -151,3 +151,10 @@ def test_the_app_after_on_or_in_is_the_one_to_use():
     assert pick_apps("launch Portal", d) == ["app-portal"]
     assert pick_apps("open the Blender manual in Chrome", d) == ["app-google-chrome"]
     assert pick_apps("let off some steam", d) == []
+    assert pick_apps("In settings.ini, change blue to green", {"app-system-settings": "System Settings"}) == []
+    assert pick_apps("open settings.", {"app-system-settings": "System Settings"}) == ["app-system-settings"]
+
+
+def test_writing_to_someone_always_asks():
+    for app, tool in (("mail", "make_draft"), ("outlook", "draft"), ("messages", "send_message"), ("arduino_ide", "upload_sketch")):
+        assert bridges.load(app).tiers[tool] == 3, app

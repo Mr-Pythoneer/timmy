@@ -82,7 +82,8 @@ return "From: " & who & linefeed & "Date: " & ((time received of m) as text) & l
                 int(id), timeout=40).replace("\r", "\n")
 
 
-@bridge.tool(2)
+# Tier 3 although nothing is sent: writing a mail for you has always asked first (policy rule osa.send).
+@bridge.tool(3)
 def draft(to: str, subject: str, text: str) -> str:
     """Write an email and leave it open as a draft. It is NOT sent. Several addresses: put a comma between them."""
     people = [a.strip() for a in re.split(r"[,;]", to) if a.strip()]

@@ -497,3 +497,17 @@ async def test_a_search_elsewhere_that_finds_nothing_looks_in_the_workspace(tmp_
     assert "Nothing under" in res.output and "the workspace has:" in res.output and str(ctx.workspace.resolve() / "essays") in res.output
     res = await fs_search.run({"query": "poems", "root": str(tmp_path / "other")}, ctx)
     assert "workspace" not in res.output.replace(str(tmp_path), "")
+
+
+async def test_append_never_makes_a_file_in_a_mistyped_folder(tmp_path):
+    ctx = make_ctx(tmp_path)
+    (ctx.workspace / "todo.txt").write_text("- a\n- b\n- c\n")
+    wrong = str(ctx.workspace) + "-typo/todo.txt"
+    res = await fs_write.run({"path": wrong, "content": "- d\n", "mode": "append"}, ctx)
+    assert not res.ok and 'use the path "todo.txt"' in res.output and not Path(wrong).parent.exists()
+    res = await fs_write.run({"path": "new.log", "content": "x\n", "mode": "append"}, ctx)
+    assert res.ok                                                     # a new file in a folder that exists is fine
+    res = await fs_write.run({"path": "todo.txt", "content": "- a\n- b\n- c\n- d\n", "mode": "append"}, ctx)
+    assert res.ok and (ctx.workspace / "todo.txt").read_text() == "- a\n- b\n- c\n- d\n"
+    res = await fs_write.run({"path": "todo.txt", "content": "- e\n", "mode": "append"}, ctx)
+    assert (ctx.workspace / "todo.txt").read_text().endswith("- d\n- e\n")

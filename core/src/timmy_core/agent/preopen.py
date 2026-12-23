@@ -131,7 +131,7 @@ def _match(text: str, a: str) -> int | None:
         if a == "TV":           # "what's on TV tonight" is a question for the web
             return m.start() if (m := re.search(r"\btv\s+app\b", text, re.I)) else None
         on = r"\bon\s+steam\b|" if a == "Steam" else ""         # not for the others: "on maps", "on notes" can be anything
-        pat = on + rf"\b{_VERB}{rx}\b(?!\s+(sub)?(folder|director(y|ies)|dir|files?)\b)|\b{rx}\s+(app|meeting|call)\b"
+        pat = on + rf"\b{_VERB}{rx}\b(?!\.\w)(?!\s+(sub)?(folder|director(y|ies)|dir|files?)\b)|\b{rx}\s+(app|meeting|call)\b"
     else:
         pat = rf"(?<![\w./]){rx}(?![\w/])"   # not inside a path (…/Caches/arduino)
     m = re.search(pat, text, re.I)

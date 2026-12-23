@@ -11,6 +11,28 @@ Incognito windows are never listed or touched. It can't read what is on a page."
 CELL, ROW = "\x1f", "\x1e"
 
 
+@bridge.tool(1)
+def open_page(url: str) -> str:
+    """Open a website in this browser, in a new tab. url like https://example.com"""
+    url = web_address(url)
+    bridge.osa('''set u to item 1 of argv
+set w to missing value
+repeat with i from 1 to count of windows
+if not (incognito of window i) then
+set w to window i
+exit repeat
+end if
+end repeat
+if w is missing value then
+make new tab with properties {URL:u}
+else
+tell w to make new tab with properties {URL:u}
+set index of w to 1
+end if
+activate''', url, launch=True)
+    return f"Opened {url} in a new tab."
+
+
 @bridge.tool(0)
 def tabs(text: str = "") -> str:
     """The open tabs, title and address. With text: only the tabs that have it in their title or address."""
@@ -41,28 +63,6 @@ set w to window 1
 if incognito of w then error "The window in front is incognito, so it stays private."
 set t to active tab of w
 return title of t & linefeed & URL of t''')
-
-
-@bridge.tool(1)
-def open_page(url: str) -> str:
-    """Open a web address (http or https) in a new tab and show it."""
-    url = web_address(url)
-    bridge.osa('''set u to item 1 of argv
-set w to missing value
-repeat with i from 1 to count of windows
-if not (incognito of window i) then
-set w to window i
-exit repeat
-end if
-end repeat
-if w is missing value then
-make new tab with properties {URL:u}
-else
-tell w to make new tab with properties {URL:u}
-set index of w to 1
-end if
-activate''', url, launch=True)
-    return f"Opened {url} in a new tab."
 
 
 @bridge.tool(1)

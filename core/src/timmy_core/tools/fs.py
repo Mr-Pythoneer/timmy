@@ -419,6 +419,12 @@ class FsWrite(Tool):
             return ToolResult(ok=False, output=f"That would make an empty file called {p.name}, not a folder. Folders make "
                               f"themselves: fs_move a file to \"{p.name}/\" and the folder is created around it.",
                               data={"error": "not_a_folder"})
+        if mode == "append" and not exists and not p.parent.exists():
+            # A mistyped folder: the line went into a new file somewhere else, and Timmy said "added" (eval f04).
+            near = ctx.workspace / p.name
+            return ToolResult(ok=False, output=f"There is no file {p} to add to, and no such folder. "
+                              + (f"Did you mean {p.name}? That one is in the workspace: use the path \"{p.name}\"." if near.is_file()
+                                 else "Check the path with fs_search."), data={"error": "not_found"})
         created_dirs: list[str] = []
         d = p.parent
         missing = []
@@ -437,7 +443,9 @@ class FsWrite(Tool):
             old_binary = is_binary(old_bytes[:TEXT_SNIFF])
             old_text = "" if old_binary else old_bytes.decode("utf-8", "replace")
             backup = quarantine(p, ctx)
-        new_text = (old_text + content) if (mode == "append" and exists) else content
+        # "Append" with the whole old text typed again in front would have everything in it twice.
+        again = old_text.count("\n") >= 2 and content.startswith(old_text)
+        new_text = (old_text + content) if (mode == "append" and exists and not again) else content
         if mode == "append" and exists and old_binary:
             with open(p, "ab") as f:
                 f.write(content.encode("utf-8"))

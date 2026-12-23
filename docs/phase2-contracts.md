@@ -142,6 +142,7 @@ Registry (`tools/__init__.py`): `ALL_TOOLS: dict[str, Tool]`, `get_tool(name)`, 
 | `fs_read(path, start_line?, max_lines?)` | files | text only, 8 k cap. Binary → metadata. Outside the workspace → untrusted. |
 | `fs_write(path, content, mode?="overwrite"\|"append"\|"create")` | files | Existing file: `data.diff` = unified diff, and the old copy goes to `~/.timmy/quarantine/<ts>/…` (undo). Creates parent dirs. |
 | `fs_move(src, dst)` | files | refuses to overwrite unless `overwrite=true` (old dst → quarantine). |
+| `fs_copy(src, dst)` | files | an exact copy of a file or folder, made by `/bin/cp` and compared with the original. Same rules for overwriting as `fs_move`. Added later (D-73). |
 | `fs_trash(path)` | files | Moves to the macOS Trash via Finder AppleScript (`tell application "Finder" to delete POSIX file …`), falling back to `~/.Trash/<name> <ts>`. Undo info recorded. **There is no permanent-delete tool**; that goes through `run_shell rm`, which is Tier 3. |
 | `fs_search(query, root?, kind?="name"\|"content", limit?=50)` | files | name: `mdfind -onlyin` (falling back to os.walk); content: pure-Python grep with a size cap. |
 | `clipboard_read()` / `clipboard_write(text)` | os | pbpaste/pbcopy. Read is Tier 1 and is untrusted. |

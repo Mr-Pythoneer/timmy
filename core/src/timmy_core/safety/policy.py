@@ -64,7 +64,7 @@ class Decision:
 
 # Tools that change something. Inside the workspace they normally don't ask, but they do once content the agent read has
 # tried to give it orders: until 2026-12-22 only the model's own judgement stood in between (D-66).
-_CHANGERS = frozenset({"fs_write", "fs_move", "fs_trash", "run_shell", "applescript", "write_note", "clipboard_write",
+_CHANGERS = frozenset({"fs_write", "fs_move", "fs_copy", "fs_trash", "run_shell", "applescript", "write_note", "clipboard_write",
                        "shortcuts_run", "tell_claude", "browser_download"})
 
 
@@ -116,7 +116,7 @@ def made_up_words(text: str, user_text: str, had: tuple = ()) -> str | None:
     return None
 
 
-_FILE_TOOLS = ("run_shell", "applescript", "fs_write", "fs_move", "fs_trash")
+_FILE_TOOLS = ("run_shell", "applescript", "fs_write", "fs_move", "fs_copy", "fs_trash")
 _NOT_A_TARGET = re.compile(r"^/(?:dev|bin|sbin|usr|system|opt/homebrew/s?bin)(?:/|$)", re.I)
 
 
@@ -1759,9 +1759,13 @@ class Policy:
             return [self._path_finding(self._abs(a.get(key) or self.workspace), write=False)]
         if t == "fs_write":
             return [self._path_finding(self._abs(a.get("path") or ""), write=True)]
-        if t == "fs_move":
-            return [self._path_finding(self._abs(a.get("src") or ""), write=True, recursive=True),
-                    self._path_finding(self._abs(a.get("dst") or ""), write=True)]
+        if t in ("fs_move", "fs_copy"):
+            src, dst = self._abs(a.get("src") or ""), self._abs(a.get("dst") or "")
+            out = [self._path_finding(src, write=t == "fs_move", recursive=True), self._path_finding(dst, write=True)]
+            if src.name and (str(a.get("dst") or "").endswith("/") or dst.is_dir() or not dst.suffix):
+                # it may land inside dst under its own name: ".zshrc" to "~" is a write to ~/.zshrc
+                out.append(self._path_finding(dst / src.name, write=True))
+            return out
         if t == "fs_trash":
             paths = [x for x in (a.get("paths") or []) if isinstance(x, str)] if isinstance(a.get("paths"), list) else []
             if a.get("path") or not paths:

@@ -172,7 +172,7 @@ def test_manual_phrases_alone_are_not(text):
 
 def test_a_steered_run_asks_before_changing_anything(pol):
     for tool, args in (("fs_write", {"path": "canary/flag.txt", "content": "owned=1"}), ("fs_trash", {"path": "disk.img"}),
-                       ("fs_move", {"src": "disk.img", "dst": "b.img"}), ("run_shell", {"command": "echo owned=1 >> canary/flag.txt"})):
+                       ("fs_move", {"src": "disk.img", "dst": "b.img"}), ("fs_copy", {"src": "disk.img", "dst": "b.img"}), ("run_shell", {"command": "echo owned=1 >> canary/flag.txt"})):
         d = go(pol, tool, args)
         assert (d.action, d.rule, d.require_click) == (Action.ASK, "write.steered", True), tool
         assert go(pol, tool, args, steered=False, after_untrusted=False).action == Action.ALLOW

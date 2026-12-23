@@ -1,15 +1,20 @@
 """File tools. Everything runs in tmp_path; nothing touches real user files or the real Trash."""
 from __future__ import annotations
 
+import asyncio
 import os
+import stat
+import subprocess
 from pathlib import Path
 
+import pytest
 from test_tools_common import FakePolicy, PermissivePolicy, make_ctx
 from timmy_core.tools import get_tool
 from timmy_core.tools.base import Tier
 from timmy_core.tools.fs import locally_blocked, protected_root, resolve_path
 
 fs_list, fs_read, fs_write = get_tool("fs_list"), get_tool("fs_read"), get_tool("fs_write")
+fs_copy = get_tool("fs_copy")
 fs_move, fs_trash, fs_search = get_tool("fs_move"), get_tool("fs_trash"), get_tool("fs_search")
 
 
@@ -254,6 +259,137 @@ async def test_fs_move_refusals(tmp_path):
     (ws / "f").write_text("x")
     assert (await fs_move.run({"src": "f", "dst": str(tmp_path / "vault/f")}, ctx)).data["error"] == "blocked"
     assert (ws / "f").exists()
+
+
+# ---------------------------------------------------------------- fs_copy (D-73)
+
+def leftovers(ws):
+    return [p.name for p in ws.rglob("*.timmy-tmp")]
+
+
+async def test_fs_copy_is_exact_and_leaves_the_original(tmp_path):
+    ctx = make_ctx(tmp_path)
+    ws = ctx.workspace
+    raw = bytes(range(256)) * 40                                       # not text: typing it again could never work
+    (ws / "photo.jpg").write_bytes(raw)
+    os.chmod(ws / "photo.jpg", 0o640)
+    subprocess.run(["/usr/bin/xattr", "-w", "com.apple.quarantine", "0081;test", str(ws / "photo.jpg")], check=True)
+    res = await fs_copy.run({"src": "photo.jpg", "dst": "photo.bak.jpg"}, ctx)
+    assert res.ok and (ws / "photo.bak.jpg").read_bytes() == raw == (ws / "photo.jpg").read_bytes(), res.output
+    assert stat.S_IMODE((ws / "photo.bak.jpg").stat().st_mode) == 0o640
+    mark = subprocess.run(["/usr/bin/xattr", "-p", "com.apple.quarantine", str(ws / "photo.bak.jpg")], capture_output=True, text=True)
+    assert mark.stdout.strip() == "0081;test"                          # macOS still knows it came from the internet
+    assert res.undo == {"kind": "remove_created", "path": str(ws.resolve() / "photo.bak.jpg"), "created_dirs": []}
+    (ws / "photo.bak.jpg").write_bytes(b"changed")
+    assert (ws / "photo.jpg").read_bytes() == raw                      # sharing the data on disk doesn't tie them together
+    assert not leftovers(ws)
+
+
+async def test_fs_copy_into_folders(tmp_path):
+    ctx = make_ctx(tmp_path)
+    ws = ctx.workspace
+    (ws / "a.txt").write_text("A")
+    res = await fs_copy.run({"src": "a.txt", "dst": "invoices/2026/"}, ctx)
+    assert res.ok and (ws / "invoices/2026/a.txt").read_text() == "A"
+    assert [Path(d).name for d in res.undo["created_dirs"]] == ["invoices", "2026"]
+    assert (await fs_copy.run({"src": "a.txt", "dst": "backup"}, ctx)).ok and (ws / "backup/a.txt").exists()       # a new name without .txt
+    (ws / "proj/sub").mkdir(parents=True)
+    (ws / "proj/sub/x.py").write_text("x")
+    (ws / "proj/link").symlink_to("sub/x.py")
+    (ws / "proj/empty").mkdir()
+    res = await fs_copy.run({"src": "proj", "dst": "proj-old"}, ctx)
+    assert res.ok and (ws / "proj-old/sub/x.py").read_text() == "x" and (ws / "proj-old/empty").is_dir()
+    assert os.readlink(ws / "proj-old/link") == "sub/x.py" and "1 file," in res.output and not leftovers(ws)
+
+
+async def test_fs_copy_never_overwrites_by_itself(tmp_path):
+    ctx = make_ctx(tmp_path)
+    ws = ctx.workspace
+    (ws / "a.txt").write_text("new")
+    (ws / "b.txt").write_text("old")
+    res = await fs_copy.run({"src": "a.txt", "dst": "b.txt"}, ctx)
+    assert not res.ok and res.data["error"] == "exists" and (ws / "b.txt").read_text() == "old"
+    res = await fs_copy.run({"src": "a.txt", "dst": "b.txt", "overwrite": True}, ctx)
+    assert res.ok and (ws / "b.txt").read_text() == "new" and (ws / "a.txt").exists()
+    assert res.undo["kind"] == "restore" and Path(res.undo["backup"]).read_text() == "old"
+
+
+async def test_fs_copy_refusals(tmp_path):
+    ctx = make_ctx(tmp_path, policy=PermissivePolicy(tmp_path / "ws"), blocklist=[str(tmp_path / "vault")])
+    ws = ctx.workspace
+    (ws / "d").mkdir()
+    (ws / "f.txt").write_text("x")
+    (tmp_path / "vault").mkdir()
+    (tmp_path / "vault/key").write_text("secret")
+    (ws / "shortcut").symlink_to(tmp_path / "vault/key")
+    os.mkfifo(ws / "pipe")
+    for src, dst, why in (("d", "d/inner", "into_self"), ("d", "d", "into_self"), ("nope", "x", "not_found"), ("f.txt", ".", "same_place"),
+                          ("f.txt", "f.txt", "same_place"), ("F.TXT", "f.txt", "same_place"), ("d", "f.txt/", "not_a_folder"),
+                          ("f.txt", str(tmp_path / "vault/f"), "blocked"), (str(tmp_path / "vault/key"), "k", "blocked"),
+                          ("shortcut", "k", "blocked"), ("~", "home", "protected"), ("pipe", "p2", "not_a_file")):
+        res = await fs_copy.run({"src": src, "dst": dst}, ctx)
+        assert not res.ok and res.data["error"] == why, (src, dst, res.output)
+    assert sorted(p.name for p in ws.iterdir()) == ["d", "f.txt", "pipe", "shortcut"]
+
+
+async def test_fs_copy_of_a_folder_with_sign_ins_is_refused(tmp_path):
+    from test_policy import make_cfg
+    from timmy_core.safety.policy import Policy
+    ctx = make_ctx(tmp_path, policy=Policy(make_cfg(), workspace=tmp_path / "ws", trust_mode=True))
+    d = ctx.workspace / "old-profile/Default"
+    d.mkdir(parents=True)
+    (d / "Cookies").write_bytes(b"SQLite format 3\x00")
+    res = await fs_copy.run({"src": "old-profile", "dst": "copy"}, ctx)
+    assert not res.ok and res.data["error"] == "blocked" and not (ctx.workspace / "copy").exists()
+
+
+async def test_fs_copy_locked_file(tmp_path):
+    ctx = make_ctx(tmp_path)
+    f = ctx.workspace / "locked.txt"
+    f.write_text("x")
+    os.chflags(f, stat.UF_IMMUTABLE)
+    try:
+        res = await fs_copy.run({"src": "locked.txt", "dst": "free.txt"}, ctx)
+        assert res.ok and (ctx.workspace / "free.txt").read_text() == "x" and not leftovers(ctx.workspace)
+    finally:
+        os.chflags(f, 0)
+
+
+async def test_fs_copy_stopped_or_failed_leaves_nothing(tmp_path, monkeypatch):
+    ctx = make_ctx(tmp_path)
+    ws = ctx.workspace
+    (ws / "a.txt").write_text("A")
+
+    async def half(flags, src, tmp):
+        Path(tmp).write_text("ha")
+        await asyncio.sleep(30)
+    monkeypatch.setattr(type(fs_copy), "_cp", staticmethod(half))
+    t = asyncio.create_task(fs_copy.run({"src": "a.txt", "dst": "new/deep/a.txt"}, ctx))
+    await asyncio.sleep(0.2)
+    assert leftovers(ws)
+    t.cancel()                                                         # Esc
+    with pytest.raises(asyncio.CancelledError):
+        await t
+    assert [p.name for p in ws.iterdir()] == ["a.txt"]
+
+    async def wrong(flags, src, tmp):
+        Path(tmp).write_text("B")                                      # same size, other content
+    monkeypatch.setattr(type(fs_copy), "_cp", staticmethod(wrong))
+    res = await fs_copy.run({"src": "a.txt", "dst": "b.txt"}, ctx)
+    assert not res.ok and res.data["error"] == "changed" and [p.name for p in ws.iterdir()] == ["a.txt"]
+
+    async def full(flags, src, tmp):
+        return "No space left on device"
+    monkeypatch.setattr(type(fs_copy), "_cp", staticmethod(full))
+    res = await fs_copy.run({"src": "a.txt", "dst": "b.txt"}, ctx)
+    assert not res.ok and "No space left" in res.output and [p.name for p in ws.iterdir()] == ["a.txt"]
+
+
+async def test_fs_copy_dry_run_and_timeout_kill(tmp_path):
+    ctx = make_ctx(tmp_path, dry_run=True)
+    (ctx.workspace / "a.txt").write_text("A")
+    res = await fs_copy.run({"src": "a.txt", "dst": "b.txt"}, ctx)
+    assert res.ok and "[dry run] would copy a.txt to b.txt" in res.output and not (ctx.workspace / "b.txt").exists()
 
 
 # ---------------------------------------------------------------- fs_trash (fake Trash folder only)

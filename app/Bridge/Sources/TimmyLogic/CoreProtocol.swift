@@ -138,6 +138,7 @@ public enum EventText {
         case "fs_read": return "Reading a file…"
         case "fs_write": return "Writing a file…"
         case "fs_move": return "Moving files…"
+        case "fs_copy": return "Copying files…"
         case "fs_trash": return "Moving files to the Trash…"
         case "read_notes", "write_note": return tool == "read_notes" ? "Checking my notes…" : "Making a note…"
         case "open_app": return "Opening \(arg("name") ?? arg("app") ?? "the app")…"

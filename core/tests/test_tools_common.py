@@ -170,6 +170,7 @@ SAMPLE_ARGS = {
     "applescript": {"script": "return 1"},
     "fs_trash": {"path": "a.txt"},
     "fs_move": {"src": "a.txt", "dst": "b.txt"},
+    "fs_copy": {"src": "a.txt", "dst": "b.txt"},
     "window_manage": {"action": "list"},
     "screenshot": {},
     "input_click": {"x": 1, "y": 2},
@@ -206,7 +207,7 @@ SAMPLE_ARGS = {
 
 CONTRACT_NAMES = {
     "run_shell", "applescript", "shortcuts_run", "open_app", "open_url", "fs_list", "fs_read", "fs_write",
-    "fs_move", "fs_trash", "fs_search", "clipboard_read", "clipboard_write", "notify", "system_info",
+    "fs_move", "fs_copy", "fs_trash", "fs_search", "clipboard_read", "clipboard_write", "notify", "system_info",
     "window_manage", "ui_tree", "ui_act", "screenshot", "ocr", "input_click", "input_type", "input_key",
     "input_scroll", "read_notes", "write_note", "final_answer",
     "browser_open", "browser_snapshot", "browser_read", "browser_click", "browser_type", "browser_press",
@@ -249,7 +250,7 @@ def test_tools_for_is_stable_limited_and_keeps_final_answer():
     assert a[0] == "final_answer"
     files = [t.name for t in tools_for({"files"}, limit=20)]
     assert files[0] == "final_answer"
-    assert set(files) - {"final_answer"} == {"fs_list", "fs_read", "fs_write", "fs_move", "fs_trash", "fs_search"}
+    assert set(files) - {"final_answer"} == {"fs_list", "fs_read", "fs_write", "fs_move", "fs_copy", "fs_trash", "fs_search"}
     assert len(tools_for({"os", "files", "ui", "meta"}, limit=3)) == 3
     web = [t.name for t in tools_for({"web"})]
     assert web[0] == "final_answer" and web[1:7] == ["browser_open", "browser_snapshot", "browser_click",

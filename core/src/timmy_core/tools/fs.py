@@ -1,4 +1,4 @@
-"""File tools: fs_list, fs_read, fs_write, fs_move, fs_trash, fs_search.
+"""File tools: fs_list, fs_read, fs_write, fs_move, fs_copy, fs_trash, fs_search.
 
 Paths: ``~`` is expanded and relative paths are taken from the workspace.
 Tiers come from ``ctx.policy.path_tier`` (the policy may raise them further).
@@ -13,11 +13,15 @@ from __future__ import annotations
 
 import asyncio
 import difflib
+import filecmp
 import fnmatch
 import os
+import re
 import shutil
+import stat
 import tempfile
 import time
+import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -375,7 +379,8 @@ def _atomic_write(p: Path, data: bytes, mode_from: Path | None) -> None:
 class FsWrite(Tool):
     name = "fs_write"
     description = ("Write a text file. mode: overwrite (default), append, or create (fails if it exists). "
-                   "Creates parent folders. The old version is kept in quarantine so it can be undone.")
+                   "Creates parent folders. The old version is kept in quarantine so it can be undone. "
+                   "To copy a file use fs_copy; never retype it.")
     parameters = params({
         "path": {"type": "string"},
         "content": {"type": "string"},
@@ -539,6 +544,197 @@ class FsMove(Tool):
             out += " The file that was there is in quarantine."
         return ToolResult(ok=True, output=out, undo=undo,
                           data={"src": str(src), "dst": str(dst), "replaced": str(replaced) if replaced else None})
+
+
+# ---------------------------------------------------------------- fs_copy
+
+_MAY_HOLD_SIGN_INS = re.compile(r"cookies|web data|login data|logins\.json|key\d\.db", re.I)     # worth a closer look
+_COMPARE_BYTES = 64 * 1024 * 1024       # up to this size a copied file is compared byte by byte, above it by size
+
+
+def _contents(p: Path) -> dict[str, int]:
+    """{relative path: size} of everything in p ("" is p itself); folders and links count as -1."""
+    if not p.is_dir() or p.is_symlink():
+        return {"": p.lstat().st_size}
+    out = {"": -1}
+
+    def stop(e: OSError) -> None:
+        raise e
+    for d, dirs, files in os.walk(p, onerror=stop):
+        for n in dirs + files:
+            f = Path(d) / n
+            st = f.lstat()
+            out[f.relative_to(p).as_posix()] = st.st_size if stat.S_ISREG(st.st_mode) else -1
+    return out
+
+
+def _discard(p: Path) -> None:
+    """Remove our own half-made copy. A copy of a locked file is locked too."""
+    if not os.path.lexists(p):
+        return
+    for f in [p, *(p.rglob("*") if p.is_dir() and not p.is_symlink() else [])]:
+        try:
+            os.chflags(f, 0, follow_symlinks=False)
+        except OSError:
+            pass
+    if p.is_dir() and not p.is_symlink():
+        shutil.rmtree(p, ignore_errors=True)
+    else:
+        p.unlink(missing_ok=True)
+
+
+class FsCopy(Tool):
+    """Without this the model "copied" by reading a file and typing it again, or by typing something else (D-73)."""
+    name = "fs_copy"
+    description = ("Copy, duplicate or back up a file or folder, exactly, of any kind. If dst is a folder (existing, ending in "
+                   "'/', or a new name without an extension while src has one), the copy goes inside it and the folder is created. "
+                   "Won't replace an existing file unless overwrite=true (the old one goes to quarantine).")
+    parameters = params({
+        "src": {"type": "string"},
+        "dst": {"type": "string"},
+        "overwrite": {"type": "boolean", "default": False},
+    }, ["src", "dst"])
+    category = "files"
+    timeout_s = 600
+    priority = 12
+
+    def tier_hint(self, args: dict, ctx: ToolContext) -> Tier:
+        def t() -> Tier:
+            return max(path_tier(resolve_path(args.get("src", ""), ctx), ctx, write=False),
+                       path_tier(resolve_path(args.get("dst", ""), ctx, follow=False), ctx, write=True))
+        return _safe_tier(t)
+
+    def plain(self, args: dict) -> str:
+        s = f"Copy {args.get('src', '')} to {args.get('dst', '')}"
+        if args.get("overwrite"):
+            s += ", replacing what is there (old copy kept in quarantine)"
+        return s + "."
+
+    async def _run(self, args: dict, ctx: ToolContext) -> ToolResult:
+        ready = await asyncio.to_thread(self._check, args, ctx)
+        if isinstance(ready, ToolResult):
+            return ready
+        src, dst, had = ready
+        made: list[Path] = []
+        d = dst.parent
+        while not d.exists():
+            made.append(d)
+            d = d.parent
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dst.parent / f".{dst.name[:80]}.{uuid.uuid4().hex[:8]}.timmy-tmp"
+        done = False
+        try:
+            # Apple's cp keeps what Python's copy loses: Finder tags, and the "downloaded from the internet" mark that makes
+            # macOS check a program. -c shares the data on the same disk, so even a big folder is instant.
+            quick = ["-c"] if src.stat().st_dev == dst.parent.stat().st_dev else []
+            why = await self._cp([*quick, "-pR"], src, tmp)
+            if why and quick:
+                _discard(tmp)
+                why = await self._cp(["-pR"], src, tmp)
+            if why:
+                return ToolResult(ok=False, output=f"Couldn't copy {src}: {why}. Nothing was left behind.", data={"error": "copy_failed"})
+            same = await asyncio.to_thread(self._same, src, tmp, had)
+            if not same:
+                return ToolResult(ok=False, output=f"{src} changed while it was being copied, so the copy was thrown away. Try again.",
+                                  data={"error": "changed"})
+            replaced = None
+            if os.path.lexists(dst):
+                if not args.get("overwrite"):        # it appeared while we were copying
+                    return self._exists(dst)
+                replaced = quarantine(dst, ctx, move=True)
+            flags = tmp.lstat().st_flags
+            if flags & (stat.UF_IMMUTABLE | stat.UF_APPEND):       # a locked file can't be renamed
+                os.chflags(tmp, flags & ~(stat.UF_IMMUTABLE | stat.UF_APPEND))
+            os.rename(tmp, dst)
+            done = True
+        finally:                 # also when you press Esc halfway
+            if not done:
+                _discard(tmp)
+                for m in made:
+                    try:
+                        m.rmdir()
+                    except OSError:
+                        break
+        size, files = sum(n for n in had.values() if n > 0), sum(n >= 0 for n in had.values())
+        what = human_size(size) if "" in had and had[""] >= 0 else f"{files} file{'s' * (files != 1)}, {human_size(size)}"
+        out = f"Copied {src} → {dst} ({what}; checked, it's the same)."
+        if replaced:
+            out += " The file that was there is in quarantine."
+        undo = {"kind": "restore", "path": str(dst), "backup": str(replaced)} if replaced else \
+               {"kind": "remove_created", "path": str(dst), "created_dirs": [str(m) for m in reversed(made)]}
+        return ToolResult(ok=True, output=out, undo=undo,
+                          data={"src": str(src), "dst": str(dst), "files": files, "bytes": size, "replaced": str(replaced) if replaced else None})
+
+    @staticmethod
+    def _exists(dst: Path) -> ToolResult:
+        return ToolResult(ok=False, output=f"{dst} already exists. Pass overwrite=true to replace it (the old one goes to quarantine), "
+                                           "or pick another name.", data={"error": "exists"})
+
+    def _check(self, args: dict, ctx: ToolContext) -> ToolResult | tuple[Path, Path, dict[str, int]]:
+        """Everything that can be known before copying: (src, dst, what's in src), or why not."""
+        src = resolve_path(args["src"], ctx)                       # a link: what it points at is copied
+        dst = resolve_path(args["dst"], ctx, follow=False)
+        for p in (src, dst):
+            if is_blocked(p, ctx) or is_blocked(p.resolve(), ctx):
+                return blocked_result(p)
+        if not src.exists():
+            return ToolResult(ok=False, output=f"{src} does not exist", data={"error": "not_found"})
+        if not (src.is_dir() or src.is_file()):
+            return ToolResult(ok=False, output=f"{src} is not a file or a folder", data={"error": "not_a_file"})
+        if src.is_dir() and protected_root(src, ctx) and src != workspace_of(ctx):
+            return ToolResult(ok=False, output=f"Refused: {src} is your whole home folder or Timmy's own. Pick a folder inside it.",
+                              data={"error": "protected"})
+        raw_dst = str(args["dst"])
+        if raw_dst.endswith("/") and os.path.lexists(dst) and not dst.is_dir():
+            return ToolResult(ok=False, output=f"{dst} is a file, not a folder, so nothing can go inside it. Pick another "
+                              "folder name.", data={"error": "not_a_folder"})
+        new_folder = not os.path.lexists(dst) and (raw_dst.endswith("/") or (not dst.suffix and src.suffix and src.is_file()))
+        if new_folder or dst.is_dir():
+            dst = dst / src.name
+            if is_blocked(dst, ctx):
+                return blocked_result(dst)
+        if dst == src or (dst.exists() and os.path.samefile(dst, src)):
+            return ToolResult(ok=False, output=f"That is {src} itself. Give the copy another name or folder.", data={"error": "same_place"})
+        if src.is_dir() and is_under(dst.resolve(), src):
+            return ToolResult(ok=False, output="Can't copy a folder into itself.", data={"error": "into_self"})
+        if os.path.lexists(dst) and not args.get("overwrite"):
+            return self._exists(dst)
+        try:
+            had = _contents(src)
+        except OSError as e:
+            return ToolResult(ok=False, output=f"Can't read all of {src}: {e.strerror} ({e.filename})", data={"error": "unreadable"})
+        for rel in had:
+            if rel and _MAY_HOLD_SIGN_INS.search(rel.rsplit("/", 1)[-1]) and is_blocked(src / rel, ctx):
+                return blocked_result(src / rel)
+        there = dst.parent
+        while not there.exists():
+            there = there.parent
+        size = sum(n for n in had.values() if n > 0)
+        free = shutil.disk_usage(there).free
+        if there.stat().st_dev != src.stat().st_dev and size > free:
+            return ToolResult(ok=False, output=f"Not enough room: {human_size(size)} to copy, {human_size(free)} free there.",
+                              data={"error": "no_space"})
+        return src, dst, had
+
+    @staticmethod
+    async def _cp(flags: list[str], src: Path, tmp: Path) -> str | None:
+        """None if it worked, else what cp said."""
+        proc = await asyncio.create_subprocess_exec("/bin/cp", *flags, str(src), str(tmp), stdin=asyncio.subprocess.DEVNULL,
+                                                    stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+        try:
+            _, err = await proc.communicate()
+        except BaseException:
+            if proc.returncode is None:
+                proc.kill()
+                await proc.wait()
+            raise
+        return None if proc.returncode == 0 else (err.decode("utf-8", "replace").strip().splitlines() or ["cp failed"])[0][:300]
+
+    @staticmethod
+    def _same(src: Path, copy: Path, had: dict[str, int]) -> bool:
+        if _contents(copy) != had or _contents(src) != had:
+            return False
+        return had[""] < 0 or had[""] > _COMPARE_BYTES or filecmp.cmp(src, copy, shallow=False)
 
 
 # ---------------------------------------------------------------- fs_trash

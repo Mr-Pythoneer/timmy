@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from .base import Tier, Tool, ToolContext, ToolResult
 from .browser import BROWSER_TOOLS
-from .fs import FsList, FsMove, FsRead, FsSearch, FsTrash, FsWrite
+from .fs import FsCopy, FsList, FsMove, FsRead, FsSearch, FsTrash, FsWrite
 from .notes import FinalAnswer, ReadNotes, WriteNote
 from .osa import AppleScript, Notify, ShortcutsRun
 from .shell import RunShell
@@ -20,7 +20,7 @@ from .ui import (InputClick, InputKey, InputScroll, InputType, Ocr, Screenshot, 
 
 _CLASSES: list[type[Tool]] = [
     FinalAnswer, RunShell, FsRead, FsList, FsWrite, UiTree, UiAct, FsSearch, OpenApp, AppleScript,
-    FsTrash, FsMove, WindowManage, Screenshot, InputClick, InputType, InputKey, ClipboardRead,
+    FsTrash, FsMove, FsCopy, WindowManage, Screenshot, InputClick, InputType, InputKey, ClipboardRead,
     ClipboardWrite, OpenUrl, Notify, SystemInfo, Ocr, InputScroll, ShortcutsRun, ReadNotes, WriteNote,
     *BROWSER_TOOLS, ActivateSkill, FindTools,   # Phase 4 drawers: the loop adds these itself, see agent/loop.py
 ]

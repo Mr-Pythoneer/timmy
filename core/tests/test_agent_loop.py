@@ -993,6 +993,7 @@ async def test_a_long_listing_is_cut_and_other_work_leaves_the_answer_alone():
     ("fs_write", {"path": "ws/a.txt", "content": "ws/x"}, {"path": "a.txt", "content": "ws/x"}),       # only the path
     ("fs_write", {"path": "./WS/sub/a.txt"}, {"path": "sub/a.txt"}),
     ("fs_move", {"src": "ws/a", "dst": "ws/b"}, {"src": "a", "dst": "b"}),
+    ("fs_copy", {"src": "ws/a", "dst": "ws/b"}, {"src": "a", "dst": "b"}),
     ("fs_list", {"path": "ws"}, {"path": "."}),
     ("run_shell", {"command": "ls ws", "cwd": "ws/"}, {"command": "ls ws", "cwd": "."}),
     ("fs_write", {"path": "ws"}, {"path": "ws"}),                         # a file with that name: fine
@@ -1027,3 +1028,21 @@ async def test_policy_log_and_tool_see_the_same_path(tmp_path):
     await agent.run("write a.txt")
     assert w.runs == [{"path": "a.txt"}] and pol.proposals[0].args["path"] == "a.txt"
     assert [r["args"]["path"] for r in agent.audit.records if r["kind"] == "proposal"] == ["a.txt"]
+
+
+# ------------------------------------------------------------------ the copy tool is at hand when it's needed (D-73)
+
+@pytest.mark.parametrize("request_text,want", [
+    ("Make a backup copy of thesis.md called thesis.bak.md.", True), ("duplicate my essay", True), ("back up my notes folder", True),
+    ("copy them into a folder called invoices and write a list to index.md", True), ("back my project up", True),
+    ("Find all the .txt files in my workspace that mention 'invoice', copy them into a folder called invoices.", True),
+    ("read notes.md", False), ("move report.pdf to Documents", False), ("go back to the last page", False)])
+def test_copy_words_bring_the_copy_tool(tmp_path, request_text, want):
+    cfg = FakeCfg()
+    cfg.data["paths"] = {"home": str(tmp_path / "home")}
+    a = Agent(cfg, FakeBackend([]), FakeManager(), policy=FakePolicy(), audit=FakeAudit(), broker=RecordingBroker(),
+              workspace=tmp_path, tool_ctx=SimpleNamespace(dry_run=False), plan=False)
+    names = [t.name for t in a._select_tools(request_text)]
+    assert ("fs_copy" in names) is want and len(names) <= 9, names
+    if want:
+        assert {"fs_read", "fs_write", "fs_list"} <= set(names)

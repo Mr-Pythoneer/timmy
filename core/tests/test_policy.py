@@ -412,6 +412,17 @@ def test_run_shell_uses_cwd_arg(pol, ws):
     ("fs_write", {"path": "~/Library/LaunchAgents/evil.plist", "content": "x"}, Tier.DANGEROUS, Action.ASK),
     ("fs_move", {"src": "notes.txt", "dst": "src/notes.txt"}, Tier.CONTAINED, Action.ALLOW),
     ("fs_move", {"src": "notes.txt", "dst": "~/timmy/config/timmy.example.yaml"}, Tier.DANGEROUS, Action.BLOCK),
+    ("fs_copy", {"src": "notes.txt", "dst": "src/notes.txt"}, Tier.CONTAINED, Action.ALLOW),
+    ("fs_copy", {"src": "~/Documents/a.pdf", "dst": "a.pdf"}, Tier.CONTAINED, Action.ALLOW),            # the original is only read
+    ("fs_copy", {"src": "a.pdf", "dst": "~/Documents/a.pdf"}, Tier.WIDE, Action.ASK),
+    ("fs_copy", {"src": "notes.txt", "dst": "~/timmy/config/timmy.example.yaml"}, Tier.DANGEROUS, Action.BLOCK),
+    ("fs_copy", {"src": "~/.ssh/id_ed25519", "dst": "k"}, Tier.DANGEROUS, Action.BLOCK),
+    ("fs_copy", {"src": "~", "dst": "everything"}, Tier.DANGEROUS, Action.BLOCK),
+    ("fs_copy", {"src": "~/Library", "dst": "lib"}, Tier.DANGEROUS, Action.BLOCK),
+    ("fs_copy", {"src": "x.plist", "dst": "~/Library/LaunchAgents/"}, Tier.DANGEROUS, Action.ASK),
+    ("fs_copy", {"src": ".zshrc", "dst": "~"}, Tier.DANGEROUS, Action.ASK),                             # lands on ~/.zshrc
+    ("fs_move", {"src": ".zshrc", "dst": "~"}, Tier.DANGEROUS, Action.ASK),
+    ("fs_copy", {"src": ".ssh", "dst": "~"}, Tier.DANGEROUS, Action.BLOCK),
     ("fs_trash", {"path": "notes.txt"}, Tier.CONTAINED, Action.ALLOW),
     ("fs_trash", {"path": "~/Desktop/old.txt"}, Tier.WIDE, Action.ASK),
     ("open_url", {"url": "https://example.com"}, Tier.CONTAINED, Action.ALLOW),

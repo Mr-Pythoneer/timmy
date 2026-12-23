@@ -196,8 +196,10 @@ _THINK = re.compile(r"<think>.*?</think>\s*", re.S)
 _WHATS_IN = re.compile(r"\b(?:what(?:'s|’s|s| is| are| do i have| files?\b.*)|which files?|list|show)\b.*\b(?:in|inside|folder|files|directory)\b", re.I)
 # where a tool takes a path. Not fs_trash: there a wrong guess would throw something away, and an error costs nothing.
 _PATH_ARGS = {"fs_list": ("path",), "fs_read": ("path",), "fs_write": ("path",), "fs_move": ("src", "dst"),
+              "fs_copy": ("src", "dst"),
               "fs_search": ("root",), "run_shell": ("cwd",)}
 _FOLDER_TOOLS = {"fs_list", "fs_search", "run_shell"}      # here the workspace itself makes sense
+_COPIES = re.compile(r"\b(?:cop(?:y|ies|ied|ying)|duplicat\w*|back(?:ing|ed)?[ -]?ups?|back(?:ing|ed)?(?: \S+){1,4} up)\b", re.I)
 _NAMES_TOLD = 20       # how many names are said at most
 _META = ("activate_skill", "find_tools")    # always offered when skills are on (never trimmed)
 
@@ -377,6 +379,13 @@ class Agent:
             chosen = [t for t in chosen if t not in extra]
             web_first = [t for t in chosen if getattr(t, "category", "") == "web"][:7]
             chosen = web_first + extra + [t for t in chosen if t not in web_first]
+        # Every tool costs reading time, so the copy tool only comes along when the words ask for it. Then it goes right
+        # behind the basic file tools: without it at hand the model "copies" by typing (D-73).
+        cp = self._all_tools().get("fs_copy")
+        chosen = [t for t in chosen if t.name != "fs_copy"]
+        if cp is not None and "files" in cats and _COPIES.search(request):
+            chosen.insert(max((i + 1 for i, t in enumerate(chosen[:6]) if t.name in self._keep), default=0), cp)
+            self._keep.add("fs_copy")
         fin = next((t for t in chosen if t.name == "final_answer"), None) or self._all_tools().get("final_answer")
         if fin is not None:
             try:

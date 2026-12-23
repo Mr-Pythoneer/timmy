@@ -1046,3 +1046,38 @@ def test_copy_words_bring_the_copy_tool(tmp_path, request_text, want):
     assert ("fs_copy" in names) is want and len(names) <= 9, names
     if want:
         assert {"fs_read", "fs_write", "fs_list"} <= set(names)
+
+
+# ------------------------------------------------------------------ a conversation that's bigger than we guessed (D-73)
+
+class FullBackend(FakeBackend):
+    """Counts a token for every 2 characters, like a list of odd file names, and refuses what doesn't fit."""
+    refused = 0
+
+    async def chat(self, model, body, **kw):
+        n = sum(len(m.get("content") or "") for m in body["messages"]) // 2
+        if n > self.fits:
+            self.refused += 1
+            raise RuntimeError('HTTP 400 {"error":{"code":400,"message":"request exceeds the available context size",'
+                               f'"type":"exceed_context_size_error","n_prompt_tokens":{n},"n_ctx":{self.fits}}}}}')
+        return await super().chat(model, body, **kw)
+
+
+async def test_a_conversation_that_turns_out_too_long_is_shortened_not_dropped():
+    be = FullBackend([reply(tc("fs_list", {"path": str(i)}, cid=f"c{i}")) for i in range(5)] + [final("all listed")])
+    be.fits = 8000
+    agent, _, events = make([], tools=[FakeTool("fs_list", "files", output="a_1.x " * 900)])
+    agent.backend = be
+    agent._ctx_tokens = lambda: be.fits
+    fa = await agent.run("list the files")
+    assert fa.summary == "all listed" and fa.stopped is None and be.refused >= 1
+    assert not [e for e in events if e.kind == "error"]
+
+
+async def test_a_conversation_that_never_fits_says_so_plainly():
+    be = FullBackend([])
+    be.fits = 10
+    agent, _, _ = make([], tools=[FakeTool("fs_list", "files")])
+    agent.backend = be
+    fa = await agent.run("list the files")
+    assert fa.stopped == "error" and "too much to keep in mind" in fa.summary and "HTTP" not in fa.summary and be.refused == 3

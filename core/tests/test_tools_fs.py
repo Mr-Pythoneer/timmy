@@ -487,3 +487,13 @@ async def test_fs_search_refuses_blocked_root(tmp_path):
     ctx = make_ctx(tmp_path, policy=PermissivePolicy(tmp_path / "ws"), blocklist=[str(vault)])
     res = await fs_search.run({"query": "id", "root": str(vault)}, ctx)
     assert not res.ok and res.data["error"] == "blocked"
+
+
+async def test_a_search_elsewhere_that_finds_nothing_looks_in_the_workspace(tmp_path):
+    ctx = make_ctx(tmp_path)
+    (ctx.workspace / "essays").mkdir()
+    (tmp_path / "other").mkdir()
+    res = await fs_search.run({"query": "essays", "root": str(tmp_path / "other")}, ctx)
+    assert "Nothing under" in res.output and "the workspace has:" in res.output and str(ctx.workspace.resolve() / "essays") in res.output
+    res = await fs_search.run({"query": "poems", "root": str(tmp_path / "other")}, ctx)
+    assert "workspace" not in res.output.replace(str(tmp_path), "")

@@ -167,6 +167,13 @@ LAST_WORDS_NOTE = ("You have no steps left, so no tool will run any more. In one
                    "what the results above show. Don't claim it worked if you haven't seen that.")
 
 
+class _TooLong(Exception):
+    """The conversation doesn't fit the model."""
+    def __init__(self, tokens: int):
+        super().__init__(f"{tokens} tokens")
+        self.tokens = tokens
+
+
 class _Stop(Exception):
     def __init__(self, why: str, detail: str = ""):
         super().__init__(why)
@@ -564,7 +571,7 @@ class Agent:
             n += len(m.get("content") or "") + 16
             for tc in m.get("tool_calls") or []:
                 n += len(tc["function"].get("arguments") or "") + 32
-        return int(n / CHARS_PER_TOKEN)
+        return int(n / CHARS_PER_TOKEN * getattr(self, "_dense", 1.0))
 
     def _fit(self) -> None:
         """Fold the oldest tool results into a rolling summary until we're under ctx-2048 tokens."""
@@ -630,6 +637,24 @@ class Agent:
             return _message(await self.backend.chat(self.model, body))
 
     async def _chat(self, thinking: bool, answer: bool = False, **extra: Any) -> dict:
+        """One model turn. Our count of tokens is a guess, and lists of odd file names are bigger than they look. If the
+        server says it's too much, use its count, shorten, and ask again."""
+        for _ in range(2):
+            try:
+                return await self._chat_once(thinking, answer, **extra)
+            except _TooLong as e:
+                self._dense *= max(1.1, e.tokens / max(1, self._size()))
+                self._answer_reset("shortening the conversation")
+                self._fit()
+                if "tools" in extra:             # shortening may have moved tools back to the top
+                    extra["tools"] = self._schemas()
+        try:
+            return await self._chat_once(thinking, answer, **extra)
+        except _TooLong as e:
+            self._emit("error", where="model", error=repr(e))
+            raise _Stop("error", "this was too much to keep in mind at once") from None
+
+    async def _chat_once(self, thinking: bool, answer: bool = False, **extra: Any) -> dict:
         """`answer`: this turn may write the user's answer, so stream it if the backend can."""
         from ..cli import chat_body  # lazy: cli imports this module
         full = chat_body(self.cfg, self.model, self.messages, thinking, **extra)
@@ -649,6 +674,10 @@ class Agent:
         except _Stop:
             raise
         except Exception as e:
+            if "exceed_context_size" in str(e):
+                m = re.search(r"n_prompt_tokens\D{1,6}(\d+)", str(e))
+                self._audit("error", summary="the conversation didn't fit the model, shortening it")
+                raise _TooLong(int(m.group(1)) if m else 0) from None
             self._audit("error", summary=f"model call failed: {e!r}"[:500])
             self._emit("error", where="model", error=repr(e))
             raise _Stop("error", f"model call failed: {e}") from None
@@ -691,6 +720,7 @@ class Agent:
         self._last_sig: str | None = None
         self._repeat = 0
         self._summary: list[str] = []
+        self._dense = 1.0            # how much bigger the text really is than our guess
         self._call_names: dict[str, str] = {}
         self._request_text = with_time(request)
         self._think_next = False

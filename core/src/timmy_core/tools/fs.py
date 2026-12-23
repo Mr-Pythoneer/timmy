@@ -874,6 +874,12 @@ class FsSearch(Tool):
             method = "walk"
             paths, note = await asyncio.to_thread(self._walk_names, query, root, limit, ctx)
         out = "\n".join(paths) if paths else f"Nothing under {root} is named like \"{query}\"."
+        ws = workspace_of(ctx)
+        if not paths and root != ws and not is_under(root, ws):
+            # "my essays folder" is often in the workspace, and Spotlight doesn't know files made a moment ago
+            near, _ = await asyncio.to_thread(self._walk_names, query, ws, 5, ctx)
+            if near:
+                out += " But the workspace has:\n" + "\n".join(near)
         if len(paths) >= limit:
             out += f"\n[stopped at {limit} results]"
         if note:
@@ -968,5 +974,5 @@ class FsSearch(Tool):
         return hits, note
 
 
-__all__ = ["FsList", "FsRead", "FsWrite", "FsMove", "FsTrash", "FsSearch", "resolve_path",
+__all__ = ["FsList", "FsRead", "FsWrite", "FsMove", "FsCopy", "FsTrash", "FsSearch", "resolve_path",
            "is_blocked", "path_tier", "quarantine", "in_workspace", "workspace_of"]

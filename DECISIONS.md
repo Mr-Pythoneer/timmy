@@ -786,3 +786,4 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - It never replaces a file unless told to, and then the old one goes to quarantine. The original is only read.
 - Same rules as moving, and one hole closed for both: the policy judged the folder you named, not the file that ends up in it. ".zshrc" to "~" is a write to `~/.zshrc`, which runs in every shell. Now that asks.
 - The tool only comes along when you say copy, duplicate or back up. Every extra tool makes the model read more.
+- Found while testing it: asked to back up "my essays folder", Timmy once searched the whole home folder, and the long lists of odd file names no longer fit the model. The size was only guessed, so the guess said "fits" and the task died with a raw error. Now the server's own count is used to shorten the conversation and ask again. And a search elsewhere that finds nothing also looks in the workspace.

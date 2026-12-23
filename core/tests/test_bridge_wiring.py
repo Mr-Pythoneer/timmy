@@ -45,7 +45,7 @@ def test_no_bridge_for_apps_timmy_must_not_operate():
 
 async def test_the_real_server_starts_and_answers(tmp_path):
     """The whole way: drawer → server process → tools. `control` with a wrong word answers without touching Music."""
-    sm = SkillManager(drawers(tmp_path, ("app-music", "Music")), log_dir=tmp_path / "logs")
+    sm = SkillManager(drawers(tmp_path, ("app-music", "Music"), ("app-notes", "Notes")), log_dir=tmp_path / "logs")
     sm.workspace = tmp_path / "ws"
     try:
         res = await sm.activate("app-music")
@@ -53,6 +53,11 @@ async def test_the_real_server_starts_and_answers(tmp_path):
         tool = sm.tools()["mcp__app-music__control"]
         out = await sm.active["app-music"].server.call("control", {"action": "explode"})
         assert out.ok and out.untrusted and "action is one of" in out.output and tool.tier == 1
+        assert (await sm.activate("app-notes")).ok
+        # Why something didn't work has to arrive too: without it Timmy tried Scanner 15 times and then searched the web
+        for again in (False, True):
+            out = await sm.active["app-notes"].server.call("search_notes", {"text": " "})      # stops before it opens Notes
+            assert not out.ok and "Say what to look for" in out.output and ("won't help" in out.output) == again, out.output
         assert sm.active["app-music"].server.params().env["TIMMY_WORKSPACE"] == str(tmp_path / "ws")
     finally:
         await sm.close()

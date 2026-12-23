@@ -51,11 +51,18 @@ class Bridge:
         import functools
 
         from mcp.server.mcpserver import MCPServer
+        from mcp.server.mcpserver.exceptions import ToolError
         server = MCPServer(f"timmy-{self.app.lower().replace(' ', '-')}", log_level="WARNING")
+        said: list[str] = []
         for name, (fn, _) in self.tools.items():
             @functools.wraps(fn)
             def call(*a: Any, _fn: Callable = fn, **k: Any) -> str:
-                return clip(_fn(*a, **k))
+                try:
+                    return clip(_fn(*a, **k))
+                except BridgeError as e:        # any other error's text is hidden by the MCP library; this one is for the user
+                    said.append(str(e))
+                    raise ToolError(clip(e) + ("" if said.count(str(e)) < 2 else
+                                    " (The same answer again: trying once more won't help. Tell the user this.)")) from None
             call.__annotations__ = {**fn.__annotations__, "return": str}
             server.add_tool(call, name=name, structured_output=False)
         server.run("stdio")

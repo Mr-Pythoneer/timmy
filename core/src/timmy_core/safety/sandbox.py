@@ -35,6 +35,13 @@ _SETUID_ASKED = {"crontab": "/usr/bin/crontab", "at": "/usr/bin/at", "atq": "/us
 # Apps refuse Apple events from a sandboxed program (error -10004, measured), so a named `osascript` runs outside.
 # The policy has read its script by then; an unnamed one can't start at all below "guard".
 _OSASCRIPT = "/usr/bin/osascript"
+# Cookie stores and saved passwords by name, wherever they are (policy.sign_in_file has the same list). Only what is in
+# them is off limits, so listing or searching a folder that has one still works. The price: a desktop app you start
+# from a command can't keep its own cookies.
+_SIGN_IN = (r"/(Default|Network|Profile [0-9]+|Guest Profile)/(Cookies|Web Data)(-journal|-wal|-shm)?$",
+            r"/Library/Application Support/[^/]+/Cookies(-journal|-wal|-shm)?$",
+            r"/(Login Data|Login Data For Account|cookies\.sqlite|key[34]\.db)(-journal|-wal|-shm)?$",
+            r"/Cookies\.binarycookies$")
 # system places the policy won't read for you, but ordinary programs need (the time zone lives in /var/db)
 _NOT_ENFORCED = {Path("/private/var/db")}
 _NEVER = ("/usr/bin/sudo", "/usr/bin/su", "/usr/bin/login", "/usr/bin/security")
@@ -102,6 +109,7 @@ def profile(level: str, policy: Any, names: Iterable[str] = ()) -> str:
     if level != "read":
         lines.append(f"(allow file-write* {_paths([policy.workspace])})")
     lines.append(f"(deny file-read* file-write* {_paths(secret)})")
+    lines.append("(deny file-read-data file-write* " + " ".join(f'(regex #"{r}")' for r in _SIGN_IN) + ")")
     lines.append(f"(deny network-outbound {_paths([policy.run_dir])})")
     lines.append("(deny process-exec " + " ".join(f"(literal {_q(p)})" for p in _NEVER) + ")")
     lines.append("(allow process-exec (with no-sandbox) " + " ".join(f"(literal {_q(p)})" for p in outside) + ")")

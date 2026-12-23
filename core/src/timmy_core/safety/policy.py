@@ -961,6 +961,36 @@ def _variants(p: str | Path) -> set[str]:
     return {v.casefold() for v in out | more}
 
 
+# Files that hold sign-ins, whatever folder they are in: every browser and most desktop apps (Slack, Discord, Claude)
+# keep one, and a copied browser profile has them too. safety/sandbox.py denies the same names.
+_SIGN_IN_FILES = {"cookies.binarycookies", "cookies.sqlite", "key4.db", "key3.db", "login data", "login data for account"}
+_PROFILE_DIR = re.compile(r"default|network|profile \d+|guest profile", re.I)
+
+
+def sign_in_file(p: Path) -> bool:
+    """Is this a cookie store or a list of saved passwords? "Cookies" alone can also be a recipe or a folder, so there the
+    file has to look like the database it is, or sit where browsers put it."""
+    try:
+        for f in dict.fromkeys((p, p.resolve(strict=False))):
+            name = re.sub(r"-(?:journal|wal|shm)$", "", f.name.casefold())
+            if name in _SIGN_IN_FILES:
+                return not f.is_dir()
+            if name == "logins.json" and (f.parent / "key4.db").exists():
+                return True
+            if name in ("cookies", "web data"):
+                if f.is_dir():
+                    continue
+                if _PROFILE_DIR.fullmatch(f.parent.name):
+                    return True
+                if f.is_file():
+                    with open(f, "rb") as h:
+                        if h.read(15) == b"SQLite format 3":
+                            return True
+    except (OSError, RuntimeError, ValueError):
+        return True          # it has one of those names, or can't be looked at: treat it as one
+    return False
+
+
 def _under(c: str, p: str) -> bool:
     if p == "/":
         return True
@@ -1486,6 +1516,8 @@ class Policy:
         for label, pvs in self._protected:
             if any(_under(c, q) for c in vs for q in pvs):
                 return label
+        if sign_in_file(p):
+            return f"{p.name}, where an app keeps your sign-ins"
         return None
 
     def _covers_protected(self, p: Path) -> str | None:

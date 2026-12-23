@@ -4,6 +4,7 @@ Differences that matter (DECISIONS D-02):
 - One model per server process, so load() restarts the server with that model.
 - No idle unload of its own, but our ModelManager owns idle timers anyway.
 - Its default host is 0.0.0.0. We always pass --host 127.0.0.1.
+- Only the Phase 1 benchmarks use it, so Timmy doesn't install it (D-72). For those: `uv run --with mlx-vlm==0.8.5 …`.
 Model names: catalog entries with `mlx_dir` (relative to models_root/mlx).
 """
 from __future__ import annotations

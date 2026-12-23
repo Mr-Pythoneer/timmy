@@ -985,3 +985,45 @@ async def test_a_long_listing_is_cut_and_other_work_leaves_the_answer_alone():
     agent, _, _ = make([reply(tc("fs_list", {})), reply(tc("fs_read", {}, cid="b")), said("Done.")],
                        tools=[listing(names), FakeTool("fs_read")])
     assert (await agent.run("show me what the note in my folder says")).summary == "Done."
+
+
+# ------------------------------------------------------------------ the workspace's own name in front of a path (D-72)
+
+@pytest.mark.parametrize("tool,args,want", [
+    ("fs_write", {"path": "ws/a.txt", "content": "ws/x"}, {"path": "a.txt", "content": "ws/x"}),       # only the path
+    ("fs_write", {"path": "./WS/sub/a.txt"}, {"path": "sub/a.txt"}),
+    ("fs_move", {"src": "ws/a", "dst": "ws/b"}, {"src": "a", "dst": "b"}),
+    ("fs_list", {"path": "ws"}, {"path": "."}),
+    ("run_shell", {"command": "ls ws", "cwd": "ws/"}, {"command": "ls ws", "cwd": "."}),
+    ("fs_write", {"path": "ws"}, {"path": "ws"}),                         # a file with that name: fine
+    ("fs_write", {"path": "ws//etc/x"}, {"path": "etc/x"}),               # never turns into an absolute path
+    ("fs_write", {"path": "ws/../up.txt"}, {"path": "ws/../up.txt"}),     # nor climbs higher than it said
+    ("fs_write", {"path": "/tmp/ws/a"}, {"path": "/tmp/ws/a"}), ("fs_write", {"path": "wsx/a"}, {"path": "wsx/a"}),
+    ("fs_trash", {"path": "ws/a"}, {"path": "ws/a"}), ("fs_write", {"path": None}, {"path": None})])
+def test_the_workspace_is_not_put_inside_itself(tmp_path, tool, args, want):
+    agent, _, _ = make([])
+    agent.workspace = tmp_path / "ws"
+    agent.workspace.mkdir()
+    agent._user_text = "write it down"
+    assert agent._unnest(tool, args) == want
+
+
+def test_a_real_folder_with_that_name_is_left_alone(tmp_path):
+    agent, _, _ = make([])
+    agent.workspace = tmp_path / "ws"
+    agent.workspace.mkdir()
+    agent._user_text = "make a folder called ws and put a.txt in it"
+    assert agent._unnest("fs_write", {"path": "ws/a.txt"}) == {"path": "ws/a.txt"}
+    agent._user_text = "write a.txt"
+    (agent.workspace / "ws").mkdir()
+    assert agent._unnest("fs_write", {"path": "ws/a.txt"}) == {"path": "ws/a.txt"}
+
+
+async def test_policy_log_and_tool_see_the_same_path(tmp_path):
+    w, pol = FakeTool("fs_write"), FakePolicy()
+    agent, _, _ = make([reply(tc("fs_write", {"path": "ws/a.txt"})), final()], tools=[w], policy=pol)
+    agent.workspace = tmp_path / "ws"
+    agent.workspace.mkdir()
+    await agent.run("write a.txt")
+    assert w.runs == [{"path": "a.txt"}] and pol.proposals[0].args["path"] == "a.txt"
+    assert [r["args"]["path"] for r in agent.audit.records if r["kind"] == "proposal"] == ["a.txt"]

@@ -53,6 +53,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
+import os
 import re
 import time
 import uuid
@@ -193,6 +194,10 @@ def truncate(text: str, cap: int) -> str:
 
 _THINK = re.compile(r"<think>.*?</think>\s*", re.S)
 _WHATS_IN = re.compile(r"\b(?:what(?:'s|’s|s| is| are| do i have| files?\b.*)|which files?|list|show)\b.*\b(?:in|inside|folder|files|directory)\b", re.I)
+# where a tool takes a path. Not fs_trash: there a wrong guess would throw something away, and an error costs nothing.
+_PATH_ARGS = {"fs_list": ("path",), "fs_read": ("path",), "fs_write": ("path",), "fs_move": ("src", "dst"),
+              "fs_search": ("root",), "run_shell": ("cwd",)}
+_FOLDER_TOOLS = {"fs_list", "fs_search", "run_shell"}      # here the workspace itself makes sense
 _NAMES_TOLD = 20       # how many names are said at most
 _META = ("activate_skill", "find_tools")    # always offered when skills are on (never trimmed)
 
@@ -839,6 +844,25 @@ class Agent:
         if self.malformed >= 2:
             raise _Stop("error", f"the model sent malformed tool calls twice ({why})")
 
+    def _unnest(self, name: str, args: dict) -> dict:
+        """The prompt says "Workspace: /Users/you/timmy-workspace", and now and then the model writes to
+        "timmy-workspace/a.txt". That is relative, so the file landed in a second timmy-workspace inside the first.
+        Taken off here, before the policy and the log, so all of them see the path that is really used."""
+        ws = self.workspace.name
+        if name not in _PATH_ARGS or not ws or os.path.lexists(self.workspace / ws) or \
+                re.search(rf"\b(?:called|named)\s+\W?{re.escape(ws)}\b", self._user_text, re.I):
+            return args                     # there really is such a folder, or you asked for one
+        out = dict(args)
+        for k in _PATH_ARGS[name]:
+            v = args.get(k)
+            if not isinstance(v, str) or ".." in v.split("/"):
+                continue
+            first, _, rest = v.removeprefix("./").partition("/")
+            rest = rest.lstrip("/")
+            if first.casefold() == ws.casefold() and (rest or name in _FOLDER_TOOLS):
+                out[k] = rest or "."
+        return out
+
     async def _handle_call(self, cid: str, name: str, raw: str) -> tuple[str | None, bool]:
         """Returns (message for the model, ok). Raises _Stop to end the run."""
         # 1) Arguments must be a JSON object.
@@ -865,6 +889,7 @@ class Agent:
             self._audit_skip(cid, name, args, f"agent.{s.why}", f"not run: {s.detail}")
             raise
         self.steps += 1
+        args = self._unnest(name, args)
         tool = self._all_tools().get(name)
         if tool is None and self.skills is not None:
             tool = await self._open_owner(name)

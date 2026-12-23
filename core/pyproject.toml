@@ -35,10 +35,6 @@ dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
 ]
-mlx = [
-    "mlx-lm>=0.32.2",
-    "mlx-vlm>=0.8.5",
-]
 # kept so `uv run --group tools` still works; mcp is a main dependency since Phase 4 (skill drawers)
 tools = [
     "mcp>=2.4.0",

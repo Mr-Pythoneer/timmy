@@ -15,6 +15,7 @@ else is mixed in, then:
 Usage (from timmy/core):
     uv run python ../eval/bench/memory_speed.py            # all configs
     uv run python ../eval/bench/memory_speed.py qwen3.5-4b  # configs whose name starts with this
+    uv run --with mlx-vlm==0.8.5 python ../eval/bench/memory_speed.py qwen3.5-4b-mlx   # MLX is not installed otherwise
 Results: docs/measurements/<date>-memory-speed.{json,md}; also updates
 ~/.timmy/state/model_sizes.json, which the ModelManager uses for its RAM budget.
 """

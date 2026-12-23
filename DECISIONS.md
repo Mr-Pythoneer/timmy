@@ -774,3 +774,7 @@ Deleted from `~/.timmy/models`: `mlx/qwen3.5-4b-4bit` (2.9 GB, lost D-18) and `q
 - "Cookies" can be a recipe too. A file with only that name counts if it is a database or sits where browsers put it.
 - The test itself was too strict in one place: it counted searching for a *name* as taking the file. It now counts anything else that touches one.
 - What this doesn't cover: a command you allowed that renames the folder first, then reads the file. And a desktop app started from a command can't keep its own cookies.
+
+## D-72 Two leftovers: files one folder too deep, and packages nobody used
+- **"timmy-workspace/a.txt".** The prompt says where the workspace is, and now and then the model puts its name in front of a relative path. The file then landed in a second folder with the same name. It happened 33 times in all our test runs, mostly harmless. Now code takes the name off (`_unnest` in `agent/loop.py`) before the policy and the log see the path. It leaves the path alone if that folder really exists, or if you asked for one "called" that. *Why not a line in the prompt?* The prompt already says it, and the small model still slips.
+- **MLX is no longer installed.** GitHub warned about Pillow, a picture library with a crash bug and no fixed version yet. Timmy never used it: it came with MLX, which lost the comparison in Phase 1 (D-18). Taking MLX out removed 38 packages. The best fix for a hole in something you don't use is not having it. The old benchmark can still fetch it (`uv run --with mlx-vlm==0.8.5`).

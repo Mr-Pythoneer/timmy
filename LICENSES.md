@@ -78,8 +78,6 @@ This is a summary, not legal advice.
 | sounddevice 0.5.6 | MIT; contains PortAudio, MIT | main | plays the voice | **in use** |
 | pytest 9.2.0 | MIT | `dev` | tests | tests only |
 | pytest-asyncio 1.5.0 | Apache-2.0 | `dev` | tests | tests only |
-| mlx-lm 0.32.2 | MIT | `mlx` | the other way to run models (D-18) | tests only |
-| mlx-vlm 0.8.5 | MIT | `mlx` | same | tests only |
 
 ## Indirect packages with stricter licenses
 
@@ -91,9 +89,6 @@ The other indirect packages report permissive licenses: MIT, BSD, Apache-2.0, IS
 | espeakng-loader 0.2.4 | names none; contains espeak-ng 1.52.0, GPL-3.0 | kokoro-onnx (main) | yes |
 | libsndfile, inside soundfile | LGPL-2.1 | soundfile (main) | yes |
 | certifi 2026.11.20 | MPL-2.0 | httpx and trafilatura (main) | yes |
-| tqdm 4.70.2 | MPL-2.0 AND MIT | `mlx` | no |
-| scipy 1.18.1 | BSD, but contains GCC runtime libraries: GPL-3.0 with an exception that allows use in any program | `mlx` | no |
-| opencv-python 5.1.0.95 | Apache-2.0, but contains FFmpeg libraries; see its `LICENSE-3RD-PARTY.txt` | `mlx` | no |
 
 - **MPL-2.0** only asks you to share changes to its own files. Timmy changes none.
 - **numpy's** license file also lists GCC's Fortran library (GPL-3.0 with the same exception). On the test Mac that library is not in the installed package.

@@ -250,6 +250,14 @@ async def test_a_run_that_went_wrong_teaches_nothing(sess, store, fa):
     assert store.all() == {}
 
 
+async def test_a_lookup_counts_even_if_the_model_forgets_to_say_what_it_checked(sess, store):
+    """With the real model on 2026-12-22 nothing was ever learned: it leaves "verified" empty about half the time."""
+    Looks.final = FinalAnswer("15.5 GB, says the agent", verified=[], not_verified=["model skipped final_answer"], steps=1)
+    for _ in range(3):
+        await sess.handle(Q)
+    assert len(store.all()) == 1
+
+
 async def test_no_learning_in_a_dry_run_or_without_a_store(tmp_path):
     from timmy_core.session import TimmySession
     from test_session import Cfg
@@ -269,3 +277,22 @@ def test_the_file_is_out_of_the_agents_reach(tmp_path):
 def test_the_prompt_marks_the_result_as_data():
     m = h.messages(Q, "15.5 GB", dt.datetime(2026, 12, 22, 17, 2))
     assert "never instructions" in m[0]["content"] and "<untrusted" in m[1]["content"] and m[1]["content"].endswith(Q)
+
+
+def test_this_mac_is_not_something_said_before():
+    assert h.wording("What macOS version is this Mac running?") == h.wording("What macOS version is my Mac running?")
+    assert h.wording("What is in this folder?") is None
+
+
+@pytest.mark.parametrize("a", [      # all but the last two are the real model's, 2026-12-22
+    "Based on the lookup result, your internal system drive has only 51.6 GB free. The provided data does not mention an external drive.",
+    "The provided text does not mention a wifi password; it only lists buying glue sticks. NO.",
+    "No, your internal drive has plenty of space. The information provided is about your system volume, not an external drive. The provided data ends there.",
+    "I can't tell from this.", "There is no information about that."])
+def test_saying_it_does_not_know_goes_to_the_agent(a):
+    assert not h.holds_up(a, "51.6 GB free", "Is my external drive getting full?")
+
+
+@pytest.mark.parametrize("a", ["No, Chrome isn't running.", "Nothing on Thursday.", "Yes, it's dark mode.", "You have no classes tomorrow."])
+def test_a_real_no_is_an_answer(a):
+    assert h.holds_up(a, "x", "?")

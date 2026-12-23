@@ -44,6 +44,11 @@ _DATED = re.compile(r"\b(?:19|20)\d\d-\d\d?\b|\b\d{1,2}/\d{1,2}\b|\b(?:jan|feb|m
 _MOVES = re.compile(r"\b(?:now|today|tonight|tomorrow|yesterday|ago|left|soon|next|later|in \w+ (?:minutes?|hours?|days?)|minutes?|hours?)\b", re.I)
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
+# "The provided data does not mention an external drive": the small call saying NO in more words. The agent can look elsewhere.
+_NO_ANSWER = re.compile(r"\bNO\.?$|(?:does not|doesn['’]t|do not|don['’]t|did not|didn['’]t) (?:mention|contain|include|say|show|specify|list|provide|answer|tell)\b|"
+                        r"(?:can ?not|can['’]t|unable to|not able to) (?:answer|tell|determine|say|find|confirm)\b|\bnot (?:mentioned|specified|provided|listed)\b|"
+                        r"(?i:\bno (?:information|mention|data)\b|\b(?:lookup result|(?:provided|given) (?:text|data|information|result)))")
+
 FORGET_ONE = re.compile(r"(?:forget|delete|remove|undo) (?:that|this|the|the last) quick answer", re.I)
 FORGET_ALL = re.compile(r"(?:forget|delete|remove|clear) (?:all )?(?:your |my |the |all )?quick answers", re.I)
 LIST = re.compile(r"(?:what|which) quick answers (?:do you have|have you (?:made|learned|got))|(?:list|show)(?: me)? (?:all )?(?:your |my |the )?quick answers", re.I)
@@ -58,7 +63,7 @@ def _plain(text: str) -> str:
 def wording(text: str) -> str | None:
     """The question without the small words, in the same order ("Boston to Rome" isn't "Rome to Boston").
     None if it isn't a question that can stand on its own."""
-    t = _plain(text).lower()
+    t = re.sub(r"\bthis (mac|macbook|computer|laptop|machine)\b", r"\1", _plain(text).lower())     # not something said before
     if not 0 < len(t) <= 120 or not _ASKS.match(re.sub(r"^what'?s\b", "what", t)) or _DOES.search(t) or _LEANS.search(t):
         return None
     t = re.sub(r"\b(what|which|who|when|where|how)(?:'s|s)\b", r"\1", t).replace("'", "")
@@ -92,7 +97,7 @@ def lookup_in(steps: list[dict], text: str) -> tuple[str, dict] | None:
 def holds_up(answer: str, output: str, question: str) -> bool:
     """Every number in the answer has to be in the lookup's result (or be one of its numbers, rounded)."""
     a = answer.strip()
-    if not a or len(a) > 700 or re.match(r"NO\b|[Nn]o[.!]?$", a):
+    if not a or len(a) > 700 or re.match(r"NO\b|[Nn]o[.!]?$", a) or _NO_ANSWER.search(a):
         return False
     known: set[float] = set()
     for n in _NUMBER.findall(output) + _NUMBER.findall(question):

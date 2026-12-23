@@ -570,7 +570,7 @@ class TimmySession:
                     await cloud_escalate(request)
                 except CloudEscalationDisabled as e:
                     self._emit("escalation", reason=str(e), to="cloud", attempted=False, cloud="disabled")
-        elif image is None:
+        if image is None and not extra.get("escalated"):       # with a doubt about the words too: what counts is the lookup that ran
             self._learn(text, fa)
         out = fa.summary + (f"\n{fa.needs_user}" if fa.needs_user else "")
         self._remember(text, fa.summary)
